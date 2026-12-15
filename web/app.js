@@ -10,6 +10,7 @@ const FIELDS = [
   "refundRate",
   "directCost",
   "fixedMonthly",
+  "annualFixedInflation",
   "cac",
   "organicShare",
   "monthlyChurn",
@@ -20,13 +21,15 @@ const FIELDS = [
   "loanTermMonths",
   "upfrontCapex",
   "targetMonthlyUnits",
+  "receivableDays",
+  "seasonality",
 ];
 
 const BAR_COLORS = ["#38bdf8", "#22c55e", "#f59e0b", "#a855f7", "#ec4899"];
 
 let benchmarksDb = null;
 let lastResult = null;
-let pinnedPlanA = null;
+let pinnedScenarioA = null;
 
 function el(id) {
   return document.getElementById(id);
@@ -35,6 +38,15 @@ function el(id) {
 function fmt(n) {
   if (n === null || n === undefined) return "N/A";
   return Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 });
+}
+
+function fmtDelta(curr, prev, suffix = "") {
+  if (curr === null || curr === undefined || prev === null || prev === undefined) {
+    return "N/A";
+  }
+  const diff = Number(curr) - Number(prev);
+  const sign = diff > 0 ? "+" : "";
+  return `${fmt(curr)}${suffix} (${sign}${fmt(diff)}${suffix})`;
 }
 
 function renderPresets() {
@@ -58,6 +70,7 @@ function applyPreset(input) {
     refundRate: 0,
     directCost: 0,
     fixedMonthly: 0,
+    annualFixedInflation: 0,
     cac: 0,
     organicShare: 0,
     monthlyChurn: 0,
@@ -68,7 +81,11 @@ function applyPreset(input) {
     loanTermMonths: 36,
     upfrontCapex: 0,
     targetMonthlyUnits: 0,
+    receivableDays: 0,
+    seasonality: "flat",
   };
+  el("useTiers").checked = false;
+  el("tiersBox").hidden = true;
   const merged = { ...defaults, ...input };
   for (const field of FIELDS) {
     el(field).value = merged[field];
@@ -80,6 +97,25 @@ function applyPreset(input) {
 }
 
 function readInput() {
+  const useTiers = el("useTiers").checked;
+  let tiers = null;
+  if (useTiers) {
+    tiers = [
+      {
+        name: "Base Tier",
+        price: Number(el("t1Price").value),
+        directCost: Number(el("t1Cost").value),
+        share: Number(el("t1Share").value),
+      },
+      {
+        name: "Premium Combo",
+        price: Number(el("t2Price").value),
+        directCost: Number(el("t2Cost").value),
+        share: Number(el("t2Share").value),
+      },
+    ];
+  }
+
   return {
     archetype: el("archetype").value,
     price: Number(el("price").value),
@@ -89,6 +125,7 @@ function readInput() {
     refundRate: Number(el("refundRate").value),
     directCost: Number(el("directCost").value),
     fixedMonthly: Number(el("fixedMonthly").value),
+    annualFixedInflation: Number(el("annualFixedInflation").value),
     cac: Number(el("cac").value),
     organicShare: Number(el("organicShare").value),
     monthlyChurn: Number(el("monthlyChurn").value),
@@ -99,7 +136,28 @@ function readInput() {
     loanTermMonths: Number(el("loanTermMonths").value),
     upfrontCapex: Number(el("upfrontCapex").value),
     targetMonthlyUnits: Number(el("targetMonthlyUnits").value),
+    receivableDays: Number(el("receivableDays").value),
+    seasonality: el("seasonality").value,
+    tiers,
   };
+}
+
+function syncUrlHash() {
+  const params = new URLSearchParams();
+  for (const field of [...FIELDS, "region"]) {
+    params.set(field, el(field).value);
+  }
+  history.replaceState(null, "", `#${params.toString()}`);
+}
+
+function hydrateFromHash() {
+  if (!window.location.hash || window.location.hash.length <= 1) return;
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  for (const field of [...FIELDS, "region"]) {
+    if (params.has(field)) {
+      el(field).value = params.get(field);
+    }
+  }
 }
 
 function renderCashChart(res) {
@@ -196,38 +254,10 @@ function renderInsights(archetype, region) {
   `;
 }
 
-function buildSimpleSummary(input, res) {
-  const m = res.metrics;
-  const s5 = res.sustainability5Years;
-  const cap = res.guardrails.recommendedDirectiveCap;
-  const verdictPlain =
-    cap === "GO_ELIGIBLE"
-      ? "Looks healthy — your numbers survive both normal and tough months."
-      : cap === "PIVOT"
-        ? "Needs fixes first — the core idea can work, but margins, ad cost, or cash buffer is tight."
-        : "Too risky right now — as set up, you lose money or run out of cash before breaking even.";
-
-  const profitLine =
-    m.contributionMargin > 0
-      ? `You keep <strong>${fmt(m.contributionMargin)}</strong> profit per sale (${m.contributionMarginPct}%), and need <strong>${fmt(m.breakEvenUnitsPerMonth)}</strong> sales/month just to pay fixed bills${m.monthlyLoanEmi > 0 ? " + loan EMI" : ""}.`
-      : `Right now you <strong>lose ${fmt(Math.abs(m.contributionMargin))}</strong> on every single sale before even paying rent or ads.`;
-
-  const horizonLine = s5
-    ? `At ${fmt(input.targetMonthlyUnits)} sales/month, cash lasts <strong>${s5.baseCase.yearsSurvived} years</strong> on normal days (<strong>${s5.stressCase.yearsSurvived} years</strong> if ads cost 50% more and costs rise 15%).`
-    : `Set <em>Target Monthly Units &gt; 0</em> to see how many years your cash lasts.`;
-
-  const loanLine =
-    m.monthlyLoanEmi > 0
-      ? ` Loan EMI is <strong>${fmt(m.monthlyLoanEmi)}/mo</strong> (${m.dscrAtTarget !== null ? `profit covers it ${m.dscrAtTarget}x` : "set monthly units to check safety"}).`
-      : "";
-
-  return `<strong>In Simple Words:</strong> ${verdictPlain} ${profitLine} ${horizonLine}${loanLine}`;
-}
-
-function renderComparison(current) {
-  const panel = el("comparePanel");
-  const clearBtn = el("clearPlanABtn");
-  if (!pinnedPlanA) {
+function renderComparison(res) {
+  const panel = el("scenarioComparePanel");
+  const clearBtn = el("clearScenarioBtn");
+  if (!pinnedScenarioA) {
     panel.hidden = true;
     clearBtn.hidden = true;
     return;
@@ -235,24 +265,18 @@ function renderComparison(current) {
   panel.hidden = false;
   clearBtn.hidden = false;
 
-  const a = pinnedPlanA.res;
-  const b = current.res;
+  const a = pinnedScenarioA;
   const rows = [
-    ["Directive", a.guardrails.recommendedDirectiveCap, b.guardrails.recommendedDirectiveCap],
-    [
-      "5-Yr Survival (Base / Stress)",
-      `${a.sustainability5Years?.baseCase.yearsSurvived ?? "N/A"}y / ${a.sustainability5Years?.stressCase.yearsSurvived ?? "N/A"}y`,
-      `${b.sustainability5Years?.baseCase.yearsSurvived ?? "N/A"}y / ${b.sustainability5Years?.stressCase.yearsSurvived ?? "N/A"}y`,
-    ],
-    ["Profit Kept Per Sale", `${fmt(a.metrics.contributionMargin)} (${a.metrics.contributionMarginPct}%)`, `${fmt(b.metrics.contributionMargin)} (${b.metrics.contributionMarginPct}%)`],
-    ["Sales Needed / Month", fmt(a.metrics.breakEvenUnitsPerMonth), fmt(b.metrics.breakEvenUnitsPerMonth)],
-    ["Monthly Net at Target", fmt(a.metrics.monthlyNetAtTarget), fmt(b.metrics.monthlyNetAtTarget)],
-    ["Monthly Loan EMI", fmt(a.metrics.monthlyLoanEmi), fmt(b.metrics.monthlyLoanEmi)],
-    ["Recommended Min Capital", fmt(a.capitalAllocation.recommendedMinimumCapital), fmt(b.capitalAllocation.recommendedMinimumCapital)],
+    ["Directive", `${res.guardrails.recommendedDirectiveCap} (vs ${a.guardrails.recommendedDirectiveCap})`],
+    ["Base Survival", fmtDelta(res.sustainability5Years?.baseCase.yearsSurvived, a.sustainability5Years?.baseCase.yearsSurvived, " yrs")],
+    ["Stress Survival", fmtDelta(res.sustainability5Years?.stressCase.yearsSurvived, a.sustainability5Years?.stressCase.yearsSurvived, " yrs")],
+    ["LTV : CAC", fmtDelta(res.metrics.ltvToCac, a.metrics.ltvToCac, "x")],
+    ["Monthly Net", fmtDelta(res.metrics.monthlyNetAtTarget, a.metrics.monthlyNetAtTarget)],
+    ["DSCR", fmtDelta(res.metrics.dscrAtTarget, a.metrics.dscrAtTarget, "x")],
   ];
 
-  el("compareBody").innerHTML = rows
-    .map(([label, valA, valB]) => `<tr><td>${label}</td><td>${valA}</td><td><strong>${valB}</strong></td></tr>`)
+  el("scenarioCompareGrid").innerHTML = rows
+    .map(([k, v]) => `<div class="kpi-card"><div class="k">${k}</div><div class="v">${v}</div></div>`)
     .join("");
 }
 
@@ -263,6 +287,7 @@ function recalculate() {
     const res = evaluateViability(input);
     lastResult = { input, res };
     errBanner.hidden = true;
+    syncUrlHash();
 
     const cap = res.guardrails.recommendedDirectiveCap;
     const badge = el("directiveBadge");
@@ -273,8 +298,6 @@ function recalculate() {
     el("baseYears").textContent = s5 ? `${s5.baseCase.yearsSurvived} yrs` : "Set units";
     el("stressYears").textContent = s5 ? `${s5.stressCase.yearsSurvived} yrs` : "Set units";
     el("year1Roi").textContent = s5 && s5.annualizedYear1RoiPct !== null ? `${s5.annualizedYear1RoiPct}%` : "N/A";
-    el("simpleSummary").innerHTML = buildSimpleSummary(input, res);
-    renderComparison({ input, res });
 
     const alerts = el("alertsList");
     alerts.innerHTML = [
@@ -286,22 +309,38 @@ function recalculate() {
       ),
     ].join("");
 
+    const solver = res.recommendations.fixMyBusiness;
+    el("solverSummary").innerHTML = `
+      <span><strong>Target Price for GO:</strong> ${fmt(solver.targetPriceForGo)} (+${solver.priceIncreasePct}%)</span>
+      <span><strong>Max Blended CAC:</strong> ${fmt(solver.maxBlendedCacForGo)}</span>
+      <span><strong>Organic Share Needed:</strong> ${solver.organicShareNeededPct}%</span>
+    `;
+    el("solverActions").innerHTML = solver.actions.map((a) => `<li>${a}</li>`).join("");
+    const applyBtn = el("applyFixPriceBtn");
+    if (solver.priceIncreasePct > 0 && !el("useTiers").checked) {
+      applyBtn.hidden = false;
+      applyBtn.textContent = `Apply GO Price (${fmt(solver.targetPriceForGo)})`;
+    } else {
+      applyBtn.hidden = true;
+    }
+
     const m = res.metrics;
     const s = res.scenarios.stressCase;
     const kpis = [
+      ["Weighted Price / Cost", `${fmt(res.inputs.price)} / ${fmt(res.inputs.directCost)}`],
       ["Contribution Margin", `${fmt(m.contributionMargin)} (${m.contributionMarginPct}%)`],
       ["Blended CAC / LTV", `${fmt(m.blendedCac)} / ${fmt(m.ltv)}`],
       ["LTV : CAC (Base / Stress)", `${m.ltvToCac ?? "N/A"}x / ${s.ltvToCac ?? "N/A"}x`],
       ["Break-Even Units / Mo", fmt(m.breakEvenUnitsPerMonth)],
       ["Working Capital", fmt(res.inputs.workingCapital)],
       ["Monthly Net (Target)", fmt(m.monthlyNetAtTarget)],
-      ["Monthly Loan EMI", fmt(m.monthlyLoanEmi)],
       ["DSCR (Base / Stress)", `${m.dscrAtTarget ?? "N/A"}x / ${s.dscrAtTarget ?? "N/A"}x`],
     ];
     el("kpiGrid").innerHTML = kpis
       .map(([k, v]) => `<div class="kpi-card"><div class="k">${k}</div><div class="v">${v}</div></div>`)
       .join("");
 
+    renderComparison(res);
     renderCashChart(res);
 
     const alloc = res.capitalAllocation;
@@ -330,26 +369,43 @@ function recalculate() {
   }
 }
 
-el("pinPlanABtn").addEventListener("click", () => {
-  if (!lastResult) return;
-  pinnedPlanA = {
-    input: { ...lastResult.input },
-    res: lastResult.res,
-  };
-  renderComparison(lastResult);
+el("useTiers").addEventListener("change", () => {
+  el("tiersBox").hidden = !el("useTiers").checked;
+  recalculate();
 });
 
-el("clearPlanABtn").addEventListener("click", () => {
-  pinnedPlanA = null;
-  renderComparison(lastResult);
+el("applyFixPriceBtn").addEventListener("click", () => {
+  if (!lastResult) return;
+  el("price").value = lastResult.res.recommendations.fixMyBusiness.targetPriceForGo;
+  recalculate();
+});
+
+el("pinScenarioBtn").addEventListener("click", () => {
+  if (!lastResult) return;
+  pinnedScenarioA = lastResult.res;
+  recalculate();
+});
+
+el("clearScenarioBtn").addEventListener("click", () => {
+  pinnedScenarioA = null;
+  recalculate();
+});
+
+el("copyLinkBtn").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    el("copyLinkBtn").textContent = "Copied!";
+    setTimeout(() => {
+      el("copyLinkBtn").textContent = "Copy Shareable Link";
+    }, 1500);
+  } catch {
+    el("copyLinkBtn").textContent = "Copy URL from Address Bar";
+  }
 });
 
 el("exportBtn").addEventListener("click", () => {
   if (!lastResult) return;
   const { input, res } = lastResult;
-  const compareBlock = pinnedPlanA
-    ? `\n## Plan A (Pinned) vs. Plan B (Current)\n- **Plan A Directive:** \`${pinnedPlanA.res.guardrails.recommendedDirectiveCap}\` (Base ${pinnedPlanA.res.sustainability5Years?.baseCase.yearsSurvived ?? "N/A"} yrs, Margin ${pinnedPlanA.res.metrics.contributionMargin})\n- **Plan B Directive:** \`${res.guardrails.recommendedDirectiveCap}\` (Base ${res.sustainability5Years?.baseCase.yearsSurvived ?? "N/A"} yrs, Margin ${res.metrics.contributionMargin})\n`
-    : "";
   const md = `# Business Validator Simulation Report
 
 - **Archetype:** ${input.archetype}
@@ -360,7 +416,8 @@ el("exportBtn").addEventListener("click", () => {
 - **LTV:CAC:** ${res.metrics.ltvToCac ?? "N/A"}x | **Monthly Loan EMI:** ${res.metrics.monthlyLoanEmi} | **DSCR:** ${res.metrics.dscrAtTarget ?? "N/A"}x
 - **Recommended Minimum Capital:** ${res.capitalAllocation.recommendedMinimumCapital}
 - **Safe Monthly Ad Budget Cap:** ${res.capitalAllocation.recommendedMonthlyAdBudgetCap}
-${compareBlock}`;
+- **Fix-My-Business Target Price:** ${res.recommendations.fixMyBusiness.targetPriceForGo}
+`;
   const blob = new Blob([md], { type: "text/markdown" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -370,12 +427,22 @@ ${compareBlock}`;
   URL.revokeObjectURL(url);
 });
 
-for (const field of [...FIELDS, "region"]) {
+for (const field of [
+  ...FIELDS,
+  "region",
+  "t1Price",
+  "t1Cost",
+  "t1Share",
+  "t2Price",
+  "t2Cost",
+  "t2Share",
+]) {
   el(field).addEventListener("input", recalculate);
   el(field).addEventListener("change", recalculate);
 }
 
 renderPresets();
+hydrateFromHash();
 fetch("../data/benchmarks.json")
   .then((r) => r.json())
   .then((data) => {

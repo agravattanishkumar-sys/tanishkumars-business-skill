@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { evaluateViability } from "../scripts/viability_math.mjs";
 import { runBacktest } from "../scripts/backtest_archetypes.mjs";
 import { handleJsonRpc } from "../scripts/mcp_server.mjs";
+import { createWebServer } from "../bin/business-validator.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -277,6 +278,60 @@ test("5-year sustainability simulation, capital allocation & multi-archetype bac
   }
 });
 
+// 4e. Receivables lag, seasonality, fixed inflation, tiers & Fix-My-Business solver
+test("Receivables lag, seasonality, inflation, multi-tiers & Fix-My-Business solver work", () => {
+  // Net-45 receivables delays cash collection into Month 2+
+  const arCase = evaluateViability({
+    archetype: "agency",
+    price: 2000,
+    directCost: 600,
+    fixedMonthly: 2000,
+    cac: 500,
+    monthlyChurn: 0.05,
+    capital: 5000,
+    targetMonthlyUnits: 5,
+    receivableDays: 45,
+    seasonality: "q4-peak",
+    annualFixedInflation: 0.1,
+  });
+  assert.equal(arCase.inputs.receivableDays, 45);
+  assert.equal(arCase.inputs.seasonality, "q4-peak");
+  // Month 1 collects 0 revenue under 45-day lag while paying costs
+  assert.ok(arCase.cashflow12Months.monthly[0].netCashflow < -2000);
+
+  // Multi-tier pricing mixer
+  const tiered = evaluateViability({
+    archetype: "local",
+    tiers: [
+      { name: "Regular", price: 180, directCost: 65, share: 0.7 },
+      { name: "Combo", price: 280, directCost: 85, share: 0.3 },
+    ],
+    fixedMonthly: 50000,
+    capital: 400000,
+    targetMonthlyUnits: 1000,
+  });
+  // 180*0.7 + 280*0.3 = 126 + 84 = 210
+  assert.equal(tiered.inputs.price, 210);
+  // 65*0.7 + 85*0.3 = 45.5 + 25.5 = 71
+  assert.equal(tiered.inputs.directCost, 71);
+  assert.equal(tiered.inputs.tiersSummary.tiers.length, 2);
+
+  // Fix-My-Business solver provides price target to turn failing D2C into GO_ELIGIBLE
+  const brokenD2c = evaluateViability({
+    archetype: "d2c",
+    price: 18,
+    directCost: 13.5,
+    fixedMonthly: 600,
+    cac: 22.5,
+    repeat: 3.5,
+    capital: 4000,
+    targetMonthlyUnits: 150,
+  });
+  assert.ok(brokenD2c.recommendations.fixMyBusiness.targetPriceForGo > 18);
+  assert.ok(brokenD2c.recommendations.fixMyBusiness.priceIncreasePct > 0);
+  assert.ok(brokenD2c.recommendations.fixMyBusiness.actions.length >= 1);
+});
+
 // 5. Input validation errors
 test("Invalid inputs throw clear errors", () => {
   assert.throws(() => evaluateViability({ price: 0 }), /--price/);
@@ -292,6 +347,10 @@ test("Invalid inputs throw clear errors", () => {
   assert.throws(() => evaluateViability({ price: 10, loanApr: 250 }), /--loan-apr/);
   assert.throws(() => evaluateViability({ price: 10, loanTermMonths: 0 }), /--loan-term-months/);
   assert.throws(() => evaluateViability({ price: 10, archetype: "crypto-ponzi" }), /--archetype/);
+  assert.throws(() => evaluateViability({ price: 10, seasonality: "winter-only" }), /--seasonality/);
+  assert.throws(() => evaluateViability({ price: 10, receivableDays: 200 }), /--receivable-days/);
+  assert.throws(() => evaluateViability({ price: 10, annualFixedInflation: 1.5 }), /--annual-fixed-inflation/);
+  assert.throws(() => evaluateViability({ price: 10, tiers: [{ price: 10, share: 0.5 }] }), /sum to 1\.0/);
   assert.throws(() => evaluateViability({ price: 1e13 }), /bounds/);
   assert.throws(() => evaluateViability({ price: 10, directCost: -1 }), /negative/);
   assert.throws(() => evaluateViability({ price: 10, monthlyChurn: 1.2 }), /--monthly-churn/);
@@ -407,9 +466,11 @@ test("SKILL.md frontmatter, relative links, and reference consistency pass", () 
     }
   }
 
-  // Ensure CI workflows, CONTRIBUTING.md, Web Simulator, MCP, CLI & evals exist
+  // Verify CI workflows, templates, Web UI & evals exist
   assert.ok(fs.existsSync(path.join(REPO_ROOT, ".github", "workflows", "test.yml")));
   assert.ok(fs.existsSync(path.join(REPO_ROOT, ".github", "workflows", "pages.yml")));
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, ".github", "ISSUE_TEMPLATE", "new-benchmark.yml")));
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, ".github", "PULL_REQUEST_TEMPLATE.md")));
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "CONTRIBUTING.md")));
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "package.json")));
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "bin", "business-validator.mjs")));
@@ -468,11 +529,11 @@ test("MCP JSON-RPC server, benchmarks dataset, CLI & eval harness work", () => {
     }
   }
 
-  // Verify Web UI Simple Summary and Plan A vs Plan B comparison controls exist
+  // Verify Web UI solver, Scenario A/B comparison & shareable URL controls exist
   const webHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
   const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
-  assert.ok(webHtml.includes('id="simpleSummary"') && webHtml.includes('id="comparePanel"'));
-  assert.ok(webJs.includes("buildSimpleSummary") && webJs.includes("renderComparison"));
+  assert.ok(webHtml.includes('id="scenarioComparePanel"') && webHtml.includes('id="solverSummary"'));
+  assert.ok(webJs.includes("renderComparison") && webJs.includes("syncUrlHash"));
 
   // Live stdio MCP subprocess test
   const mcpPath = path.join(REPO_ROOT, "scripts", "mcp_server.mjs");
@@ -493,5 +554,40 @@ test("MCP JSON-RPC server, benchmarks dataset, CLI & eval harness work", () => {
   const evalOut = execFileSync(process.execPath, [evalHarnessPath], { encoding: "utf8" });
   assert.match(evalOut, /All \d+ benchmark eval checks passed!/);
 });
+
+// 9. Web Simulator HTTP server & path-traversal security smoke test
+const server = createWebServer();
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+try {
+  const { port } = server.address();
+  const base = `http://127.0.0.1:${port}`;
+
+  const homeRes = await fetch(`${base}/`);
+  assert.equal(homeRes.status, 200);
+  const homeBody = await homeRes.text();
+  assert.match(homeBody, /Business Validator/);
+
+  const mathRes = await fetch(`${base}/scripts/viability_math.mjs`);
+  assert.equal(mathRes.status, 200);
+
+  const benchRes = await fetch(`${base}/data/benchmarks.json`);
+  assert.equal(benchRes.status, 200);
+  const benchJson = await benchRes.json();
+  assert.ok(benchJson.regions.india);
+
+  const travRes1 = await fetch(`${base}/../.git/config`);
+  assert.equal(travRes1.status, 403);
+
+  const travRes2 = await fetch(`${base}/%2e%2e/.git/config`);
+  assert.equal(travRes2.status, 403);
+
+  const missingRes = await fetch(`${base}/web/nonexistent.html`);
+  assert.equal(missingRes.status, 404);
+
+  passed += 1;
+  console.log("PASS: Web Simulator HTTP server & path-traversal checks work");
+} finally {
+  await new Promise((resolve) => server.close(resolve));
+}
 
 console.log(`\nAll ${passed} test suites passed!`);

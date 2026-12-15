@@ -28,9 +28,20 @@ const VALID_FLAGS = new Set([
   "upfront-capex",
   "target-monthly-units",
   "archetype",
+  "receivable-days",
+  "seasonality",
+  "annual-fixed-inflation",
+  "tiers",
   "self-test",
   "help",
 ]);
+
+const SEASONALITY_PROFILES = {
+  flat: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  "q4-peak": [0.75, 0.75, 0.85, 0.9, 0.9, 0.95, 0.95, 1.0, 1.05, 1.15, 1.35, 1.45],
+  "monsoon-dip": [1.05, 1.05, 1.1, 1.1, 1.05, 0.85, 0.75, 0.75, 0.9, 1.15, 1.15, 1.15],
+  "summer-peak": [0.75, 0.8, 0.95, 1.1, 1.25, 1.35, 1.35, 1.2, 0.95, 0.8, 0.75, 0.75],
+};
 
 const ALLOCATION_PROFILES = {
   saas: {
@@ -85,7 +96,7 @@ const ALLOCATION_PROFILES = {
 };
 
 function parseArgs(argv) {
-  if (!Array.isArray(argv) || argv.length > 44) {
+  if (!Array.isArray(argv) || argv.length > 64) {
     throw new Error("Invalid or excessive CLI arguments");
   }
   const args = Object.create(null);
@@ -252,22 +263,186 @@ function computeCase({
   };
 }
 
+function resolveTiers(rawTiers, fallbackPrice, fallbackDirectCost) {
+  if (rawTiers === undefined || rawTiers === null || rawTiers === "") {
+    return { price: fallbackPrice, directCost: fallbackDirectCost, tiersSummary: null };
+  }
+  let parsed = rawTiers;
+  if (typeof rawTiers === "string") {
+    try {
+      parsed = JSON.parse(rawTiers);
+    } catch {
+      throw new Error("--tiers must be a valid JSON array of {price, directCost, share}");
+    }
+  }
+  if (!Array.isArray(parsed) || parsed.length === 0) {
+    throw new Error("--tiers must be a non-empty array");
+  }
+  let shareSum = 0;
+  let weightedPrice = 0;
+  let weightedCost = 0;
+  const normalizedTiers = parsed.map((t, idx) => {
+    const p = toNum(t?.price);
+    const c = toNum(t?.directCost, 0);
+    const s = toNum(t?.share);
+    if (p <= 0 || c < 0 || s <= 0) {
+      throw new Error(`Invalid tier at index ${idx}: price > 0, directCost >= 0, share > 0 required`);
+    }
+    shareSum += s;
+    weightedPrice += p * s;
+    weightedCost += c * s;
+    return {
+      name: t?.name ? String(t.name) : `Tier ${idx + 1}`,
+      price: round(p, 2),
+      directCost: round(c, 2),
+      share: round(s, 4),
+    };
+  });
+  if (Math.abs(shareSum - 1) > 0.02) {
+    throw new Error(`--tiers shares must sum to 1.0 (got ${round(shareSum, 4)})`);
+  }
+  return {
+    price: weightedPrice / shareSum,
+    directCost: weightedCost / shareSum,
+    tiersSummary: {
+      weightedPrice: round(weightedPrice / shareSum, 2),
+      weightedDirectCost: round(weightedCost / shareSum, 2),
+      tiers: normalizedTiers,
+    },
+  };
+}
+
+function buildFixMyBusinessRecommendations({
+  price,
+  discountRate,
+  takeRate,
+  platformFee,
+  refundRate,
+  directCost,
+  fixedMonthly,
+  monthlyEmi,
+  cac,
+  organicShare,
+  blendedCac,
+  expectedPeriods,
+  stressPeriods,
+  targetMonthlyUnits,
+  loanAmount,
+  capitalAllocation,
+  recommendedDirectiveCap,
+}) {
+  const netFactor =
+    (1 - discountRate) * takeRate * (1 - platformFee) * (1 - refundRate);
+  const requiredMarginTargets = [];
+
+  if (blendedCac > 0) {
+    requiredMarginTargets.push(
+      directCost + (3 * blendedCac) / expectedPeriods
+    );
+    requiredMarginTargets.push(
+      directCost * 1.15 + (2 * blendedCac * 1.5) / stressPeriods
+    );
+  }
+  if (targetMonthlyUnits > 0) {
+    requiredMarginTargets.push(
+      directCost +
+        (fixedMonthly + monthlyEmi + (targetMonthlyUnits / expectedPeriods) * blendedCac) /
+          targetMonthlyUnits
+    );
+    if (loanAmount > 0) {
+      requiredMarginTargets.push(
+        directCost * 1.15 +
+          (fixedMonthly + 1.25 * monthlyEmi + (targetMonthlyUnits / stressPeriods) * (blendedCac * 1.5)) /
+            targetMonthlyUnits
+      );
+    }
+  }
+
+  const minRequiredRealizedRev = requiredMarginTargets.length
+    ? Math.max(...requiredMarginTargets)
+    : price * netFactor;
+  const targetPriceForGo = round(
+    Math.max(price, minRequiredRealizedRev / netFactor),
+    2
+  );
+  const priceIncreasePct =
+    price > 0 && targetPriceForGo > price
+      ? round(((targetPriceForGo - price) / price) * 100, 1)
+      : 0;
+
+  const baseMargin = price * netFactor - directCost;
+  const stressMargin = price * netFactor - directCost * 1.15;
+  const maxBlendedCac = Math.max(
+    0,
+    Math.min(
+      (baseMargin * expectedPeriods) / 3,
+      (stressMargin * stressPeriods) / 3
+    )
+  );
+  const organicShareNeededPct =
+    cac > 0
+      ? round(Math.min(100, Math.max(0, (1 - maxBlendedCac / cac) * 100)), 1)
+      : round(organicShare * 100, 1);
+
+  const actions = [];
+  if (recommendedDirectiveCap === "GO_ELIGIBLE") {
+    actions.push("Current unit economics and stress reserves clear GO_ELIGIBLE thresholds.");
+  } else {
+    if (priceIncreasePct > 0) {
+      actions.push(
+        `Raise price/AOV by +${priceIncreasePct}% (to ${targetPriceForGo}) via bundles or higher-value tiers.`
+      );
+    }
+    if (cac > 0 && blendedCac > maxBlendedCac) {
+      actions.push(
+        `Cut blended CAC from ${round(blendedCac, 2)} to <= ${round(maxBlendedCac, 2)} (or grow organic share to ${organicShareNeededPct}%).`
+      );
+    }
+    if (capitalAllocation.capitalGap > 0) {
+      actions.push(
+        `Add ${capitalAllocation.capitalGap} in equity/runway or trim upfront capex to hit recommended minimum capital (${capitalAllocation.recommendedMinimumCapital}).`
+      );
+    }
+    if (loanAmount > 0 && actions.length === 0) {
+      actions.push("Reduce loan principal or extend loan term so Stress Case DSCR stays >= 1.25x.");
+    }
+  }
+
+  return {
+    targetPriceForGo,
+    priceIncreasePct,
+    maxBlendedCacForGo: round(maxBlendedCac, 2),
+    organicShareNeededPct,
+    actions,
+  };
+}
+
 function simulateCashflow({
   months,
   targetMonthlyUnits,
-  contributionMargin,
+  realizedRevenuePerUnit,
+  directCost,
   blendedCac,
   expectedPeriods,
   fixedMonthly,
   monthlyEmi,
   loanTermMonths,
   workingCapital,
+  receivableDays = 0,
+  seasonality = "flat",
+  annualFixedInflation = 0,
   includeMonthlySeries = true,
 }) {
   if (targetMonthlyUnits <= 0) return null;
 
   const rampWeights = [0.4, 0.7];
+  const seasonalCurve = SEASONALITY_PROFILES[seasonality] ?? SEASONALITY_PROFILES.flat;
   const retentionRate = Math.max(0, 1 - 1 / expectedPeriods);
+
+  const lagMonths = receivableDays / 30;
+  const wholeLag = Math.floor(lagMonths);
+  const fracLag = lagMonths - wholeLag;
+  const arQueue = new Array(months + wholeLag + 3).fill(0);
 
   let cash = workingCapital;
   let prevUnits = 0;
@@ -280,14 +455,26 @@ function simulateCashflow({
 
   for (let month = 1; month <= months; month += 1) {
     const ramp = rampWeights[month - 1] ?? 1;
-    const units = targetMonthlyUnits * ramp;
+    const seasonFactor = seasonalCurve[(month - 1) % 12];
+    const units = targetMonthlyUnits * ramp * seasonFactor;
     const retainedUnits = prevUnits * retentionRate;
     const newCustomers = Math.max(0, units - retainedUnits);
+    const yearIdx = Math.floor((month - 1) / 12);
+    const fixedThisMonth = fixedMonthly * (1 + annualFixedInflation) ** yearIdx;
     const emiThisMonth = month <= loanTermMonths ? monthlyEmi : 0;
+
+    const billedRevenue = units * realizedRevenuePerUnit;
+    arQueue[month + wholeLag] += billedRevenue * (1 - fracLag);
+    if (fracLag > 0) {
+      arQueue[month + wholeLag + 1] += billedRevenue * fracLag;
+    }
+    const collectedRevenue = arQueue[month];
+
     const netCashflow =
-      units * contributionMargin -
+      collectedRevenue -
+      units * directCost -
       newCustomers * blendedCac -
-      fixedMonthly -
+      fixedThisMonth -
       emiThisMonth;
     cash += netCashflow;
 
@@ -386,12 +573,17 @@ function buildCapitalAllocation({
 }
 
 export function evaluateViability(input) {
-  const price = toNum(input.price);
+  const tierResolved = resolveTiers(
+    input.tiers,
+    toNum(input.price),
+    toNum(input.directCost, 0)
+  );
+  const price = tierResolved.price;
   const discountRate = toNum(input.discountRate, 0);
   const takeRate = toNum(input.takeRate, 1);
   const platformFee = toNum(input.platformFee, 0);
   const refundRate = toNum(input.refundRate, 0);
-  const directCost = toNum(input.directCost, 0);
+  const directCost = tierResolved.directCost;
   const fixedMonthly = toNum(input.fixedMonthly, 0);
   const cac = toNum(input.cac, 0);
   const organicShare = toNum(input.organicShare, 0);
@@ -404,11 +596,25 @@ export function evaluateViability(input) {
   const upfrontCapex = toNum(input.upfrontCapex, 0);
   const targetMonthlyUnits = toNum(input.targetMonthlyUnits, 0);
   const archetype = String(input.archetype ?? "general").toLowerCase();
+  const receivableDays = toNum(input.receivableDays, 0);
+  const seasonality = String(input.seasonality ?? "flat").toLowerCase();
+  const annualFixedInflation = toNum(input.annualFixedInflation, 0);
 
   if (!Object.prototype.hasOwnProperty.call(ALLOCATION_PROFILES, archetype)) {
     throw new Error(
       `--archetype must be one of: ${Object.keys(ALLOCATION_PROFILES).join(", ")}`
     );
+  }
+  if (!Object.prototype.hasOwnProperty.call(SEASONALITY_PROFILES, seasonality)) {
+    throw new Error(
+      `--seasonality must be one of: ${Object.keys(SEASONALITY_PROFILES).join(", ")}`
+    );
+  }
+  if (receivableDays < 0 || receivableDays > 180) {
+    throw new Error("--receivable-days must be between 0 and 180");
+  }
+  if (annualFixedInflation < 0 || annualFixedInflation > 1) {
+    throw new Error("--annual-fixed-inflation must be between 0 and 1 (e.g. 0.08 for 8%)");
   }
 
   if (price <= 0) {
@@ -574,13 +780,17 @@ export function evaluateViability(input) {
   const sim12 = simulateCashflow({
     months: 12,
     targetMonthlyUnits,
-    contributionMargin: metrics.contributionMargin,
+    realizedRevenuePerUnit: metrics.realizedRevenuePerUnit,
+    directCost,
     blendedCac: metrics.blendedCac,
     expectedPeriods: metrics.expectedCustomerPeriods,
     fixedMonthly,
     monthlyEmi,
     loanTermMonths,
     workingCapital,
+    receivableDays,
+    seasonality,
+    annualFixedInflation,
     includeMonthlySeries: true,
   });
 
@@ -600,26 +810,34 @@ export function evaluateViability(input) {
   const base60 = simulateCashflow({
     months: 60,
     targetMonthlyUnits,
-    contributionMargin: metrics.contributionMargin,
+    realizedRevenuePerUnit: metrics.realizedRevenuePerUnit,
+    directCost,
     blendedCac: metrics.blendedCac,
     expectedPeriods: metrics.expectedCustomerPeriods,
     fixedMonthly,
     monthlyEmi,
     loanTermMonths,
     workingCapital,
+    receivableDays,
+    seasonality,
+    annualFixedInflation,
     includeMonthlySeries: false,
   });
 
   const stress60 = simulateCashflow({
     months: 60,
     targetMonthlyUnits,
-    contributionMargin: stressCase.contributionMargin,
+    realizedRevenuePerUnit: stressCase.realizedRevenuePerUnit,
+    directCost: directCost * 1.15,
     blendedCac: stressCase.blendedCac,
     expectedPeriods: stressCase.expectedCustomerPeriods,
     fixedMonthly,
     monthlyEmi,
     loanTermMonths,
     workingCapital,
+    receivableDays,
+    seasonality,
+    annualFixedInflation,
     includeMonthlySeries: false,
   });
 
@@ -785,14 +1003,34 @@ export function evaluateViability(input) {
         ? "PIVOT"
         : "GO_ELIGIBLE";
 
+  const fixMyBusiness = buildFixMyBusinessRecommendations({
+    price,
+    discountRate,
+    takeRate,
+    platformFee,
+    refundRate,
+    directCost,
+    fixedMonthly,
+    monthlyEmi,
+    cac,
+    organicShare,
+    blendedCac: metrics.blendedCac,
+    expectedPeriods: metrics.expectedCustomerPeriods,
+    stressPeriods: stressCase.expectedCustomerPeriods,
+    targetMonthlyUnits,
+    loanAmount,
+    capitalAllocation,
+    recommendedDirectiveCap,
+  });
+
   return {
     inputs: {
-      price,
+      price: round(price, 2),
       discountRate,
       takeRate,
       platformFee,
       refundRate,
-      directCost,
+      directCost: round(directCost, 2),
       fixedMonthly,
       cac,
       organicShare,
@@ -807,6 +1045,10 @@ export function evaluateViability(input) {
       workingCapital: round(workingCapital, 2),
       targetMonthlyUnits: targetMonthlyUnits || null,
       archetype,
+      receivableDays,
+      seasonality,
+      annualFixedInflation,
+      tiersSummary: tierResolved.tiersSummary,
     },
     metrics,
     scenarios: {
@@ -836,6 +1078,9 @@ export function evaluateViability(input) {
     cashflow12Months,
     sustainability5Years,
     capitalAllocation,
+    recommendations: {
+      fixMyBusiness,
+    },
     guardrails: {
       recommendedDirectiveCap,
       fatalDealBreakers,
@@ -892,9 +1137,13 @@ Options:
   --loan-apr <0..200>           Annual loan interest rate in % (e.g. 12 for 12% APR)
   --loan-term-months <num>      Loan repayment term in months (default 36)
   --upfront-capex <num>         Upfront fit-out, equipment, permits, or initial MOQ inventory (default 0)
-  --target-monthly-units <num>  Optional monthly sales volume target to model burn/profit, DSCR & 5-yr horizon
-  --archetype <type>            saas | d2c | local | agency | marketplace | content | general (default general)
-  --self-test                   Run built-in verification test
+  --target-monthly-units <num>    Optional monthly sales volume target to model burn/profit, DSCR & 5-yr horizon
+  --archetype <type>              saas | d2c | local | agency | marketplace | content | general
+  --receivable-days <0..180>      Average invoice collection delay in days (e.g. 45 for Net-45)
+  --seasonality <curve>           flat | q4-peak | monsoon-dip | summer-peak (default flat)
+  --annual-fixed-inflation <0..1> Annual rent/wage inflation rate (e.g. 0.08 for 8%/yr)
+  --tiers <json>                  JSON array of {price, directCost, share} bundles summing to 1.0
+  --self-test                     Run built-in verification test
   --help                        Show this help`);
 }
 
@@ -941,6 +1190,10 @@ if (isMain) {
       upfrontCapex: args["upfront-capex"] ?? 0,
       targetMonthlyUnits: args["target-monthly-units"] ?? 0,
       archetype: args.archetype ?? "general",
+      receivableDays: args["receivable-days"] ?? 0,
+      seasonality: args.seasonality ?? "flat",
+      annualFixedInflation: args["annual-fixed-inflation"] ?? 0,
+      tiers: args.tiers ?? null,
     });
     console.log(JSON.stringify(result, null, 2));
   } catch (err) {

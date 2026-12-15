@@ -51,11 +51,19 @@ Options:
   --help            Show this help`);
 }
 
-function startWebServer(port = 4173) {
+export function createWebServer() {
   const allowedPrefixes = ["web/", "scripts/", "data/"];
 
-  const server = http.createServer((req, res) => {
-    const rawPath = (req.url || "/").split("?")[0];
+  return http.createServer((req, res) => {
+    let rawPath;
+    try {
+      rawPath = decodeURIComponent((req.url || "/").split("?")[0]).replace(/\\/g, "/");
+    } catch {
+      res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+      res.end("Bad Request");
+      return;
+    }
+
     let relPath = rawPath === "/" ? "web/index.html" : rawPath.replace(/^\/+/, "");
     relPath = path.posix.normalize(relPath);
 
@@ -81,11 +89,15 @@ function startWebServer(port = 4173) {
     });
     fs.createReadStream(fullPath).pipe(res);
   });
+}
 
+function startWebServer(port = 4173) {
+  const server = createWebServer();
   server.listen(port, "127.0.0.1", () => {
     console.log(`Business Validator Web Simulator running at http://127.0.0.1:${port}/`);
     console.log("Press Ctrl+C to stop.");
   });
+  return server;
 }
 
 function formatMarkdownReport(meta, res, regionalData, buyerWedges) {

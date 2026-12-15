@@ -52,6 +52,25 @@ const TOOLS = [
         loanTermMonths: { type: "number" },
         upfrontCapex: { type: "number" },
         targetMonthlyUnits: { type: "number" },
+        receivableDays: { type: "number" },
+        seasonality: {
+          type: "string",
+          enum: ["flat", "q4-peak", "monsoon-dip", "summer-peak"],
+        },
+        annualFixedInflation: { type: "number" },
+        tiers: {
+          type: "array",
+          items: {
+            type: "object",
+            required: ["price", "share"],
+            properties: {
+              name: { type: "string" },
+              price: { type: "number" },
+              directCost: { type: "number" },
+              share: { type: "number" },
+            },
+          },
+        },
       },
     },
   },

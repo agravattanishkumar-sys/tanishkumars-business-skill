@@ -1,0 +1,46 @@
+name: Submit Regional / Industry Benchmark
+description: Add or update verified margins, platform fees, government permits, or silent catches in data/benchmarks.json.
+title: "[Benchmark]: <Region> - <Archetype>"
+labels: ["benchmark", "data"]
+body:
+  - type: dropdown
+    id: region
+    attributes:
+      label: Region
+      options:
+        - india
+        - us_canada
+        - uk_eu
+        - sea
+        - latam
+        - mena
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: archetype
+    attributes:
+      label: Business Archetype
+      options:
+        - local
+        - d2c
+        - saas
+        - agency
+        - marketplace
+        - content
+    validations:
+      required: true
+  - type: textarea
+    id: metrics
+    attributes:
+      label: Verified Benchmarks (Margins, Fees, Churn, Deposit, Permits)
+      placeholder: "e.g., typicalGrossMarginPct: [55, 65], aggregatorCommissionPct: [22, 30]..."
+    validations:
+      required: true
+  - type: textarea
+    id: catches
+    attributes:
+      label: Silent Failure Catches & Sources
+      placeholder: "Include public sources or official regulatory links."
+    validations:
+      required: true

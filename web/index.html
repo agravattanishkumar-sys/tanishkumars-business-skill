@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Business Validator — Interactive Survival & 5-Year Simulator</title>
+    <title>Business Validator — Interactive Survival &amp; 5-Year Simulator</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
@@ -15,11 +15,14 @@
         </p>
       </div>
       <div class="header-actions">
-        <button id="pinPlanABtn" class="btn" type="button">
-          Pin as Plan A (Compare)
+        <button id="pinScenarioBtn" class="btn" type="button">
+          Pin Scenario A
         </button>
-        <button id="clearPlanABtn" class="btn" type="button" hidden>
-          Clear Plan A
+        <button id="clearScenarioBtn" class="btn" type="button" hidden>
+          Clear Baseline
+        </button>
+        <button id="copyLinkBtn" class="btn" type="button">
+          Copy Shareable Link
         </button>
         <button id="exportBtn" class="btn btn-primary" type="button">
           Download Markdown Report
@@ -57,7 +60,7 @@
               <option value="uk_eu">UK &amp; EU</option>
               <option value="sea">Southeast Asia</option>
               <option value="latam">Latin America</option>
-              <option value="mena">Middle East &amp; North Africa</option>
+              <option value="mena">Middle East (MENA)</option>
             </select>
           </label>
         </div>
@@ -89,6 +92,23 @@
           </label>
         </div>
 
+        <div class="tier-toggle-row">
+          <label class="checkbox-label">
+            <input id="useTiers" type="checkbox" />
+            <span>Enable 2-Tier / Combo Pricing Mixer</span>
+          </label>
+        </div>
+        <div id="tiersBox" class="tiers-box" hidden>
+          <div class="grid-3">
+            <label>Tier 1 Price <input id="t1Price" type="number" step="0.5" min="0.01" value="180" /></label>
+            <label>Tier 1 Cost <input id="t1Cost" type="number" step="0.5" min="0" value="65" /></label>
+            <label>Tier 1 Share <input id="t1Share" type="number" step="0.05" min="0.05" max="0.95" value="0.7" /></label>
+            <label>Combo Price <input id="t2Price" type="number" step="0.5" min="0.01" value="280" /></label>
+            <label>Combo Cost <input id="t2Cost" type="number" step="0.5" min="0" value="85" /></label>
+            <label>Combo Share <input id="t2Share" type="number" step="0.05" min="0.05" max="0.95" value="0.3" /></label>
+          </div>
+        </div>
+
         <h3>Acquisition &amp; Retention</h3>
         <div class="grid-2">
           <label>
@@ -109,15 +129,32 @@
           </label>
         </div>
 
-        <h3>Fixed Costs, Capital &amp; Loan</h3>
+        <h3>Fixed Costs, Seasonality &amp; Financing</h3>
         <div class="grid-2">
           <label>
             Monthly Fixed Costs
             <input id="fixedMonthly" type="number" step="50" min="0" value="1800" />
           </label>
           <label>
+            Annual Cost Inflation (0–1)
+            <input id="annualFixedInflation" type="number" step="0.01" min="0" max="1" value="0" />
+          </label>
+          <label>
             Target Monthly Units
             <input id="targetMonthlyUnits" type="number" step="1" min="0" value="60" />
+          </label>
+          <label>
+            Receivable Lag (Days)
+            <input id="receivableDays" type="number" step="5" min="0" max="180" value="0" />
+          </label>
+          <label>
+            Seasonality Curve
+            <select id="seasonality">
+              <option value="flat">Flat (Steady Year-Round)</option>
+              <option value="q4-peak">Q4 Holiday Peak</option>
+              <option value="monsoon-dip">Monsoon Dip</option>
+              <option value="summer-peak">Summer Peak</option>
+            </select>
           </label>
           <label>
             Own Cash (Equity)
@@ -164,22 +201,23 @@
               <div id="year1Roi" class="kpi-big">—</div>
             </div>
           </div>
-          <div id="simpleSummary" class="simple-summary"></div>
           <div id="alertsList" class="alerts-list"></div>
         </div>
 
-        <div id="comparePanel" class="panel" hidden>
-          <h2>Side-by-Side Comparison: Plan A (Pinned) vs. Current Plan B</h2>
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Metric</th>
-                <th>Plan A (Pinned)</th>
-                <th>Plan B (Current)</th>
-              </tr>
-            </thead>
-            <tbody id="compareBody"></tbody>
-          </table>
+        <div id="scenarioComparePanel" class="panel" hidden>
+          <h2>Scenario Comparison (Current vs. Pinned Scenario A)</h2>
+          <div id="scenarioCompareGrid" class="kpi-grid"></div>
+        </div>
+
+        <div class="panel solver-panel">
+          <div class="solver-header">
+            <h2>"Fix My Business" Auto-Solver</h2>
+            <button id="applyFixPriceBtn" class="btn btn-primary" type="button" hidden>
+              Apply GO Price
+            </button>
+          </div>
+          <div id="solverSummary" class="alloc-summary"></div>
+          <ul id="solverActions" class="solver-actions"></ul>
         </div>
 
         <div class="panel">

@@ -121,6 +121,8 @@ Launch locally in one command (or deploy directly to GitHub Pages via `.github/w
 node bin/business-validator.mjs --web
 ```
 
+Includes 9 archetype presets, 6 regional permit/benchmark profiles, 2-tier combo pricing mixer, receivable-lag & seasonality modeling, **"Fix My Business" Auto-Solver**, **Scenario A vs. B** comparison, **shareable URL hash links**, and Markdown report export.
+
 ### 2. Interactive CLI Wizard
 Run a guided terminal interview with unknown-buyer recommendations, capital allocation, loan DSCR checks, and Markdown export:
 
@@ -165,10 +167,12 @@ node scripts/eval_harness.mjs         # Automated benchmark verification
    git config user.email "you@example.com"
    ```
 2. **Update `<your-github-username>` in `README.md`** after creating a **Public** `business-validator-skill` repo on GitHub (and enable **GitHub Actions -> Pages** in repository settings to host the Web Simulator live).
-3. **Push and verify end-to-end installation**:
+3. **Push, enable GitHub Pages & optionally publish to npm**:
    ```bash
    git remote add origin https://github.com/<your-github-username>/business-validator-skill.git
    git branch -M main
    git push -u origin main
    npx skills add <your-github-username>/business-validator-skill
+   # Optional: publish CLI/MCP package to npm
+   npm publish --access public
    ```
