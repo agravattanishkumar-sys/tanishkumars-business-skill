@@ -68,6 +68,12 @@ const TOOLS = [
         gatewayFee: { type: "number" },
         badDebtRate: { type: "number" },
         founderHoursPerWeek: { type: "number" },
+        householdExpenses: { type: "number" },
+        otherMonthlyIncome: { type: "number" },
+        personalEmi: { type: "number" },
+        emergencySavings: { type: "number" },
+        creditScore: { type: "number" },
+        pledgingProperty: { type: "boolean" },
         region: {
           type: "string",
           enum: ["india", "us_canada", "uk_eu", "sea", "latam", "mena"],

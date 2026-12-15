@@ -11,6 +11,12 @@ Ask only what is missing from the user's description. Keep questions concrete an
 5. **Customer acquisition, capacity & weekday/weekend split**: How will you get your first 20–100 customers, what share is organic vs. paid, how many sales can your **space/staff physically handle max per month** (for local shops: **weekday vs. weekend sales/day**), and how many **hours/week** can you personally work without burning out?
 6. **Fixed costs, owner's living salary, wait months, tax & financing**: What are your monthly business bills (rent, tools, staff), how much **personal monthly salary** do you need to live, how many **zero-sale wait months** for permits/fit-out while paying bills, at what sales volume must you **hire extra staff**, profit tax %, payment/stock delays, upfront setup/stock cash, and own cash vs. **loan** (amount, APR %, months)?
 7. **Real customer proof & unfair edge**: Are your sales numbers still **guesses**, or do you already have customer chats, **paid pre-orders/deposits**, or paying buyers—and why won't a local rival copy you tomorrow?
+8. **Personal survival & fallback cushion (Non-PII ballpark only — NEVER ask for PAN, Aadhaar, SSN, bank numbers, or home address):**
+   - What are your **monthly household living bills + existing personal EMIs** (home/car/education loans)?
+   - Does any **other monthly income** (spouse/job/rent) cover those bills, and how much **untouched family emergency savings** sit outside business capital?
+   - If taking a loan: what is your **approximate CIBIL / credit score band** (`<650`, `650–719`, `720–749`, `750+`)?
+   - Are you **renting or planning to pledge any home/family property** as loan collateral (Yes/No)?
+   - If the business loses 100% of its starting money, how will you survive and recover over the next 6–12 months?
 
 ---
 

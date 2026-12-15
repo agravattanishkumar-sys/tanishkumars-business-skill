@@ -121,10 +121,11 @@ ${s5 ? s5.baseCase.yearSnapshots.map((y) => `- **Year ${y.year}:** Ending Cash *
 - **Recommended Minimum Capital:** ${alloc.recommendedMinimumCapital} (Gap: ${alloc.capitalGap})
 ${Object.entries(alloc.buckets).map(([k, v]) => `- **${k}:** ${v.pct}% (${v.amount})`).join("\n")}
 
-## Slide 8: Debt Service & Loan Safety (For Lenders)
+## Slide 8: Debt Service, Personal Resilience & Loan Safety (For Lenders)
 - **Loan Principal / APR / Term:** ${res.inputs.loanAmount} / ${res.inputs.loanApr}% / ${res.inputs.loanTermMonths ?? "N/A"} mo
 - **Monthly EMI:** ${m.monthlyLoanEmi} (${m.emiToRevenuePctAtTarget ?? 0}% of target revenue)
 - **DSCR:** Base ${m.dscrAtTarget ?? "N/A"}x | Stress ${s.dscrAtTarget ?? "N/A"}x (Target >= 1.25x)
+- **Founder Loss-Survival:** ${res.personalSurvival?.lossAbsorptionVerdict ?? "NOT_PROVIDED"} | Personal Runway if Business Fails: ${res.personalSurvival?.personalRunwayIfBusinessFailsMonths ?? "N/A"} mo | Credit Tier: ${res.personalSurvival?.creditEligibilityTier ?? "NOT_PROVIDED"} | Pledging Property: ${res.personalSurvival?.pledgingProperty ? "YES (High Risk)" : "No"}
 
 ## Slide 9: Regulatory Compliance & Risk Safeguards
 ${permits.map((p) => `- **Mandatory Permit:** ${p}`).join("\n")}

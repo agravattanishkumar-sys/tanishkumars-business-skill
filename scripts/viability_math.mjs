@@ -43,6 +43,12 @@ const VALID_FLAGS = new Set([
   "bad-debt-rate",
   "founder-hours-per-week",
   "region",
+  "household-expenses",
+  "other-monthly-income",
+  "personal-emi",
+  "emergency-savings",
+  "credit-score",
+  "pledging-property",
   "tiers",
   "self-test",
   "help",
@@ -124,7 +130,7 @@ const ALLOCATION_PROFILES = {
 };
 
 function parseArgs(argv) {
-  if (!Array.isArray(argv) || argv.length > 64) {
+  if (!Array.isArray(argv) || argv.length > 80) {
     throw new Error("Invalid or excessive CLI arguments");
   }
   const args = Object.create(null);
@@ -768,6 +774,105 @@ const PROFIT_FIRST_TAPS = [
   { maxAnnualRealRev: Infinity, tierLabel: "$10M+ Real Revenue", profitPct: 20, ownerPayPct: 0, taxPct: 15, opexPct: 65 },
 ];
 
+function toBool(val, fallback = false) {
+  if (val === undefined || val === null || val === "") return fallback;
+  if (typeof val === "boolean") return val;
+  if (typeof val === "string") {
+    const low = val.trim().toLowerCase();
+    if (low === "true" || low === "1" || low === "yes") return true;
+    if (low === "false" || low === "0" || low === "no") return false;
+  }
+  throw new Error(`Invalid boolean value: ${val}`);
+}
+
+function buildPersonalSurvivalCheck({
+  householdExpenses,
+  otherMonthlyIncome,
+  personalEmi,
+  emergencySavings,
+  creditScore,
+  pledgingProperty,
+  ownerDraw,
+  isValidatedProof,
+  hasBusinessWarningsOrFatal,
+}) {
+  const totalMonthlyPersonalNeed = householdExpenses + personalEmi;
+  const coveredByOtherIncome =
+    totalMonthlyPersonalNeed > 0 && otherMonthlyIncome >= totalMonthlyPersonalNeed;
+  const netPersonalBurnIfBusinessFails = Math.max(
+    0,
+    totalMonthlyPersonalNeed - otherMonthlyIncome
+  );
+  const monthlyPersonalGapWhileRunning = Math.max(
+    0,
+    totalMonthlyPersonalNeed - otherMonthlyIncome - ownerDraw
+  );
+  const personalRunwayIfBusinessFailsMonths =
+    netPersonalBurnIfBusinessFails > 0
+      ? round(emergencySavings / netPersonalBurnIfBusinessFails, 1)
+      : null;
+
+  let creditEligibilityTier = "NOT_PROVIDED";
+  if (creditScore !== null) {
+    if (creditScore < 650) {
+      creditEligibilityTier =
+        "HIGH_RISK (<650) — Unlikely to qualify for low-APR bank loans; high risk of 24%-48% predatory debt.";
+    } else if (creditScore < 720) {
+      creditEligibilityTier =
+        "SUBPRIME_TO_FAIR (650-719) — Expect higher interest rates (15%-22% APR) or collateral demands.";
+    } else if (creditScore < 750) {
+      creditEligibilityTier =
+        "GOOD (720-749) — Eligible for standard bank/SBA/Mudra loans if business Stress DSCR passes.";
+    } else {
+      creditEligibilityTier =
+        "PRIME (750+) — Qualifies for lowest bank APRs, subject to business Stress DSCR >= 1.25x.";
+    }
+  }
+
+  const anyProvided =
+    totalMonthlyPersonalNeed > 0 ||
+    emergencySavings > 0 ||
+    creditScore !== null ||
+    pledgingProperty;
+
+  const collateralDanger =
+    pledgingProperty && (hasBusinessWarningsOrFatal || !isValidatedProof);
+
+  let lossAbsorptionVerdict = "NOT_PROVIDED";
+  if (anyProvided) {
+    if (
+      collateralDanger ||
+      (netPersonalBurnIfBusinessFails > 0 &&
+        emergencySavings / netPersonalBurnIfBusinessFails < 3)
+    ) {
+      lossAbsorptionVerdict = "PERSONAL_CRISIS_RISK";
+    } else if (
+      (netPersonalBurnIfBusinessFails > 0 &&
+        emergencySavings / netPersonalBurnIfBusinessFails < 6) ||
+      (creditScore !== null && creditScore < 680)
+    ) {
+      lossAbsorptionVerdict = "STRAINED_IF_LOSS";
+    } else {
+      lossAbsorptionVerdict = "SAFE_TO_SURVIVE_LOSS";
+    }
+  }
+
+  return {
+    totalMonthlyPersonalNeed: round(totalMonthlyPersonalNeed, 2),
+    otherMonthlyIncome: round(otherMonthlyIncome, 2),
+    monthlyPersonalGapWhileRunning: round(monthlyPersonalGapWhileRunning, 2),
+    netPersonalBurnIfBusinessFails: round(netPersonalBurnIfBusinessFails, 2),
+    coveredByOtherIncome,
+    emergencySavings: round(emergencySavings, 2),
+    personalRunwayIfBusinessFailsMonths,
+    creditScore,
+    creditEligibilityTier,
+    pledgingProperty,
+    collateralDanger,
+    lossAbsorptionVerdict,
+  };
+}
+
 function buildProfitFirstPlan({
   targetMonthlyUnits,
   realizedRevenuePerUnit,
@@ -978,6 +1083,27 @@ export function evaluateViability(input) {
   const badDebtRate = toNum(input.badDebtRate, 0);
   const founderHoursPerWeek = toNum(input.founderHoursPerWeek, 0);
   const region = String(input.region ?? "us_canada").toLowerCase();
+  const householdExpenses = toNum(input.householdExpenses, 0);
+  const otherMonthlyIncome = toNum(input.otherMonthlyIncome, 0);
+  const personalEmi = toNum(input.personalEmi, 0);
+  const emergencySavings = toNum(input.emergencySavings, 0);
+  const creditScore =
+    input.creditScore === undefined || input.creditScore === null || input.creditScore === ""
+      ? null
+      : toNum(input.creditScore);
+  const pledgingProperty = toBool(input.pledgingProperty, false);
+
+  if (
+    householdExpenses < 0 ||
+    otherMonthlyIncome < 0 ||
+    personalEmi < 0 ||
+    emergencySavings < 0
+  ) {
+    throw new Error("Personal household, income, EMI, and emergency savings cannot be negative");
+  }
+  if (creditScore !== null && (creditScore < 300 || creditScore > 900)) {
+    throw new Error("--credit-score must be between 300 and 900");
+  }
 
   if (!Object.prototype.hasOwnProperty.call(REGION_USD_SCALE, region)) {
     throw new Error(`--region must be one of: ${Object.keys(REGION_USD_SCALE).join(", ")}`);
@@ -1508,6 +1634,39 @@ export function evaluateViability(input) {
     );
   }
 
+  const proofInfo = PROOF_LEVELS[proofLevel];
+  const personalSurvival = buildPersonalSurvivalCheck({
+    householdExpenses,
+    otherMonthlyIncome,
+    personalEmi,
+    emergencySavings,
+    creditScore,
+    pledgingProperty,
+    ownerDraw,
+    isValidatedProof: proofInfo.isValidated,
+    hasBusinessWarningsOrFatal: fatalDealBreakers.length > 0 || warnings.length > 0,
+  });
+
+  if (personalSurvival.collateralDanger) {
+    fatalDealBreakers.push(
+      "COLLATERAL_HOME_RISK: Never pledge home or family property for an unvalidated or fragile business."
+    );
+  }
+  if (loanAmount > 0 && creditScore !== null && creditScore < 680) {
+    warnings.push(
+      `LOW_CREDIT_SCORE_LOAN_TRAP: Credit score (${creditScore}) is under 680—expect loan rejection or high-APR predatory rates.`
+    );
+  }
+  if (
+    personalSurvival.netPersonalBurnIfBusinessFails > 0 &&
+    personalSurvival.personalRunwayIfBusinessFailsMonths !== null &&
+    personalSurvival.personalRunwayIfBusinessFailsMonths < 4
+  ) {
+    warnings.push(
+      `LOW_PERSONAL_EMERGENCY_BUFFER: Untouched family emergency cash covers only ${personalSurvival.personalRunwayIfBusinessFailsMonths} months of household bills + personal EMIs if the business fails.`
+    );
+  }
+
   const recommendedDirectiveCap =
     fatalDealBreakers.length > 0
       ? "KILL"
@@ -1555,7 +1714,6 @@ export function evaluateViability(input) {
     summary: `If by Day ${reviewByDays} (or after losing ${maxCashLossBeforeStop} of your ${round(workingCapital, 2)} working capital) you have not reached ${minMonthlyUnitsByReview ?? "steady"} sales/month, pause and exit early to preserve ~60% of remaining cash.`,
   };
 
-  const proofInfo = PROOF_LEVELS[proofLevel];
   const profitFirst = buildProfitFirstPlan({
     targetMonthlyUnits: cappedTarget,
     realizedRevenuePerUnit: metrics.realizedRevenuePerUnit,
@@ -1648,6 +1806,7 @@ export function evaluateViability(input) {
     survivalProbability,
     capitalAllocation,
     profitFirst,
+    personalSurvival,
     recommendations: {
       fixMyBusiness,
       stopLossRule,
@@ -1725,6 +1884,12 @@ Options:
   --bad-debt-rate <0..0.5>        Unpaid invoice / B2B bad-debt rate (default 0)
   --founder-hours-per-week <num>  Expected founder weekly hours (flags burnout > 65 hrs/wk)
   --region <code>                 us_canada | india | uk_eu | sea | latam | mena (for Profit First tiers)
+  --household-expenses <num>      Monthly family living bills outside business (non-PII)
+  --other-monthly-income <num>    Spouse/job/rental monthly income supporting family (default 0)
+  --personal-emi <num>            Existing personal home/car/education loan EMIs per month (default 0)
+  --emergency-savings <num>       Untouched family emergency savings kept outside business capital
+  --credit-score <300..900>       Approximate CIBIL/FICO credit score band (for loan rate realism)
+  --pledging-property [bool]      true if mortgaging home/family property for business (triggers safety check)
   --tiers <json>                  JSON array of {price, directCost, share} bundles summing to 1.0
   --self-test                     Run built-in verification test
   --help                        Show this help`);
@@ -1788,6 +1953,12 @@ if (isMain) {
       badDebtRate: args["bad-debt-rate"] ?? 0,
       founderHoursPerWeek: args["founder-hours-per-week"] ?? 0,
       region: args.region ?? "us_canada",
+      householdExpenses: args["household-expenses"] ?? 0,
+      otherMonthlyIncome: args["other-monthly-income"] ?? 0,
+      personalEmi: args["personal-emi"] ?? 0,
+      emergencySavings: args["emergency-savings"] ?? 0,
+      creditScore: args["credit-score"] ?? null,
+      pledgingProperty: args["pledging-property"] ?? false,
       tiers: args.tiers ?? null,
     });
     console.log(JSON.stringify(result, null, 2));

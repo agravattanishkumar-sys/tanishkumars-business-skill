@@ -243,6 +243,34 @@
           </label>
         </div>
 
+        <h3>Personal Loss Survival (Non-PII Ballpark)</h3>
+        <div class="grid-2">
+          <label>
+            Monthly Family Bills
+            <input id="householdExpenses" type="number" step="100" min="0" value="0" />
+          </label>
+          <label>
+            Existing Personal EMIs
+            <input id="personalEmi" type="number" step="100" min="0" value="0" />
+          </label>
+          <label>
+            Other Monthly Income
+            <input id="otherMonthlyIncome" type="number" step="100" min="0" value="0" />
+          </label>
+          <label>
+            Untouched Family Savings
+            <input id="emergencySavings" type="number" step="500" min="0" value="0" />
+          </label>
+          <label>
+            CIBIL / Credit Score (optional)
+            <input id="creditScore" type="number" step="10" min="300" max="900" placeholder="e.g. 740" />
+          </label>
+          <label class="checkbox-label" style="align-self: end; padding-bottom: 0.4rem;">
+            <input id="pledgingProperty" type="checkbox" />
+            <span>Pledging Home / Property?</span>
+          </label>
+        </div>
+
         <h3>Weekday vs. Weekend Estimator (Local)</h3>
         <div class="grid-2">
           <label>

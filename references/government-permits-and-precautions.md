@@ -23,6 +23,13 @@ Use this guide during **Phase 3 (Deep Research)**, **Phase 4 (Debt & Risk Stress
 | **Monthly EMI vs. Realized Revenue** | ≤ 10%–15% of monthly realized revenue | > 15% of monthly revenue (`HIGH_EMI_TO_REVENUE`) |
 | **Debt Service Coverage Ratio (DSCR)** | ≥ **1.25x–1.50x** under **Stress Case** (`Operating Net / EMI`) | `< 1.25x` (`LOW_DSCR`); `< 1.0x` under Stress (`DEBT_DEFAULT_RISK_UNDER_STRESS` -> `KILL` cap) |
 
+### Credit Score (CIBIL / FICO) & Property Collateral Guardrails
+| Factor | Safe Benchmark | Danger Zone (Flag / Cap Verdict) |
+| :--- | :--- | :--- |
+| **Credit Score (CIBIL / FICO)** | `720–750+` (qualifies for prime bank/Mudra/SBA rates) | `< 680` (`LOW_CREDIT_SCORE_LOAN_TRAP`: high rejection risk or 24%–48% predatory APR) |
+| **Home / Family Property Collateral** | Unsecured, equipment-backed, or only after proven profitable traction | Pledging home/family property on an unvalidated or fragile business (`COLLATERAL_HOME_RISK` -> `KILL` cap) |
+| **Personal Emergency Buffer** | ≥ **6 months** of household bills + personal EMIs kept untouched outside business cash | `< 4 months` (`LOW_PERSONAL_EMERGENCY_BUFFER`) |
+
 ---
 
 ## 2. Government Permissions, Licenses & Tax Checklist

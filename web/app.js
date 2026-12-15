@@ -39,6 +39,11 @@ const FIELDS = [
   "badDebtRate",
   "staffStepUnits",
   "staffStepCost",
+  "householdExpenses",
+  "personalEmi",
+  "otherMonthlyIncome",
+  "emergencySavings",
+  "creditScore",
   "seasonality",
 ];
 
@@ -130,8 +135,14 @@ function applyPreset(input) {
     badDebtRate: 0,
     staffStepUnits: 0,
     staffStepCost: 0,
+    householdExpenses: 0,
+    personalEmi: 0,
+    otherMonthlyIncome: 0,
+    emergencySavings: 0,
+    creditScore: "",
     seasonality: "flat",
   };
+  el("pledgingProperty").checked = false;
   el("useTiers").checked = false;
   el("tiersBox").hidden = true;
   const merged = { ...defaults, ...input };
@@ -197,6 +208,12 @@ function readInput() {
     badDebtRate: Number(el("badDebtRate").value),
     staffStepUnits: Number(el("staffStepUnits").value),
     staffStepCost: Number(el("staffStepCost").value),
+    householdExpenses: Number(el("householdExpenses").value),
+    personalEmi: Number(el("personalEmi").value),
+    otherMonthlyIncome: Number(el("otherMonthlyIncome").value),
+    emergencySavings: Number(el("emergencySavings").value),
+    creditScore: el("creditScore").value === "" ? null : Number(el("creditScore").value),
+    pledgingProperty: el("pledgingProperty").checked,
     seasonality: el("seasonality").value,
     tiers,
   };
@@ -403,7 +420,12 @@ function buildSimpleSummary(input, res) {
     ? ` <strong>Safety Stop Rule:</strong> ${res.recommendations.stopLossRule.summary}`
     : "";
   const proofLine = ` <strong>Proof check:</strong> ${res.evidence.confidenceNote}.`;
-  return `<strong>In Simple Words:</strong> ${verdictPlain} ${profitLine}${probLine}${stopRule}${proofLine}`;
+  const ps = res.personalSurvival;
+  const personalLine =
+    ps && ps.lossAbsorptionVerdict !== "NOT_PROVIDED"
+      ? ` <strong>Personal survival if it fails:</strong> ${ps.lossAbsorptionVerdict}${ps.personalRunwayIfBusinessFailsMonths !== null ? ` (${ps.personalRunwayIfBusinessFailsMonths} mo family buffer)` : ""}.`
+      : "";
+  return `<strong>In Simple Words:</strong> ${verdictPlain} ${profitLine}${probLine}${stopRule}${proofLine}${personalLine}`;
 }
 
 function renderProfitFirst(res) {
@@ -704,6 +726,7 @@ el("exportBtn").addEventListener("click", () => {
 for (const field of [
   ...FIELDS,
   "region",
+  "pledgingProperty",
   "t1Price",
   "t1Cost",
   "t1Share",

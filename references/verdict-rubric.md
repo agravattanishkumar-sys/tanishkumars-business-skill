@@ -88,8 +88,9 @@ Present your findings concisely using these exact sections:
 - **6–24 Months (Market & Local Saturation):** SUSTAINABLE | FRAGILE | UNSUSTAINABLE — Retention, local capacity, seasonal dips, and CAC trajectory.
 - **2–5 Years (Long-Term Moat & External Shocks):** SUSTAINABLE | FRAGILE | UNSUSTAINABLE — Copycat defense, platform/supply resilience, and margin durability.
 
-## 10. Loans, Government Permissions & Founder Precautions
+## 10. Loans, Personal Loss-Survival, Government Permissions & Precautions
+- **Personal Loss-Survival (`personalSurvival`):** Can the founder personally survive if the business runs at a loss or fails? Report `lossAbsorptionVerdict` (`SAFE_TO_SURVIVE_LOSS` | `STRAINED_IF_LOSS` | `PERSONAL_CRISIS_RISK`), personal emergency runway months, credit-score eligibility tier, and an explicit warning if home/family property is at risk (`collateralDanger`).
 - **Loan / Financing Advice:** Should the founder borrow now or wait? Safe max debt share (≤ 50%), target interest APR, max monthly EMI (≤ 10–15% of revenue), and Stress Case DSCR ≥ 1.25x.
 - **Government Permissions (Target Jurisdiction):** Day-1 mandatory permits/licenses (before sale #1) vs. revenue-threshold registrations, plus estimated permit fees & 30–90 day approval lead time.
-- **Essential Precautions & Stop-Loss Quit-Early Rule:** Exact `stopLossRule.summary` (day + cash-loss threshold to exit early and save ~60% of capital), financial/lease lock-in safeguards, backup supplier & price-war defense, and owned customer-list protections.
+- **Essential Precautions & Stop-Loss Quit-Early Rule:** Exact `stopLossRule.summary` (day + cash-loss threshold to exit early and save ~60% of capital), exitable/reversible setup rules, backup supplier & price-war defense, and owned customer-list protections.
 ```

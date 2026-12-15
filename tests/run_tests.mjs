@@ -384,6 +384,10 @@ test("Invalid inputs throw clear errors", () => {
   assert.throws(() => evaluateViability({ price: 10, proofLevel: "magic" }), /--proof-level/);
   assert.throws(() => evaluateViability({ price: 10, ownerDraw: -100 }), /negative/);
   assert.throws(() => evaluateViability({ price: 10, inventoryMonths: 15 }), /--inventory-months/);
+  assert.throws(() => evaluateViability({ price: 10, creditScore: 250 }), /--credit-score/);
+  assert.throws(() => evaluateViability({ price: 10, creditScore: 950 }), /--credit-score/);
+  assert.throws(() => evaluateViability({ price: 10, householdExpenses: -100 }), /negative/);
+  assert.throws(() => evaluateViability({ price: 10, pledgingProperty: "maybe" }), /boolean/);
   assert.throws(() => evaluateViability({ price: 1e13 }), /bounds/);
   assert.throws(() => evaluateViability({ price: 10, directCost: -1 }), /negative/);
   assert.throws(() => evaluateViability({ price: 10, monthlyChurn: 1.2 }), /--monthly-churn/);
@@ -965,6 +969,87 @@ test("Profit First Real Revenue, CAP vs TAP & 10th/25th split work accurately", 
   const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
   assert.ok(webHtml.includes('id="profitFirstBody"') && webHtml.includes('id="profitFirstExtras"'));
   assert.ok(webJs.includes("renderProfitFirst") && webJs.includes('region: el("region").value'));
+});
+
+// 17. Personal loss-survival, credit score band & property collateral guardrails
+test("Personal loss-survival, credit band & collateral guardrails pass", () => {
+  // Pledging family home on an unvalidated business -> COLLATERAL_HOME_RISK (KILL)
+  const riskyHome = evaluateViability({
+    archetype: "local",
+    price: 180,
+    directCost: 65,
+    fixedMonthly: 55000,
+    capital: 500000,
+    loanAmount: 400000,
+    loanApr: 16,
+    householdExpenses: 35000,
+    personalEmi: 15000,
+    otherMonthlyIncome: 10000,
+    emergencySavings: 80000, // Only 2 months of ₹40k net personal burn
+    creditScore: 640,
+    pledgingProperty: true,
+    proofLevel: "guessed",
+    targetMonthlyUnits: 1200,
+  });
+  assert.equal(riskyHome.personalSurvival.netPersonalBurnIfBusinessFails, 40000);
+  assert.equal(riskyHome.personalSurvival.personalRunwayIfBusinessFailsMonths, 2);
+  assert.equal(riskyHome.personalSurvival.collateralDanger, true);
+  assert.equal(riskyHome.personalSurvival.lossAbsorptionVerdict, "PERSONAL_CRISIS_RISK");
+  assert.equal(riskyHome.guardrails.recommendedDirectiveCap, "KILL");
+  assert.ok(riskyHome.guardrails.fatalDealBreakers.some((d) => d.startsWith("COLLATERAL_HOME_RISK")));
+  assert.ok(riskyHome.warnings.some((w) => w.startsWith("LOW_CREDIT_SCORE_LOAN_TRAP")));
+  assert.ok(riskyHome.warnings.some((w) => w.startsWith("LOW_PERSONAL_EMERGENCY_BUFFER")));
+
+  // Safe personal cushion: spouse income + 8mo buffer + prime CIBIL 780 + no collateral
+  const safeFounder = evaluateViability({
+    archetype: "saas",
+    price: 79,
+    directCost: 6,
+    fixedMonthly: 1800,
+    cac: 150,
+    organicShare: 0.3,
+    monthlyChurn: 0.05,
+    capital: 18000,
+    upfrontCapex: 1000,
+    targetMonthlyUnits: 60,
+    householdExpenses: 3000,
+    personalEmi: 1000,
+    otherMonthlyIncome: 4500,
+    emergencySavings: 25000,
+    creditScore: 780,
+    pledgingProperty: false,
+    proofLevel: "paying",
+  });
+  assert.equal(safeFounder.personalSurvival.coveredByOtherIncome, true);
+  assert.equal(safeFounder.personalSurvival.lossAbsorptionVerdict, "SAFE_TO_SURVIVE_LOSS");
+  assert.match(safeFounder.personalSurvival.creditEligibilityTier, /^PRIME/);
+
+  // CLI flag --pledging-property & --credit-score check
+  const cliOut = JSON.parse(
+    execFileSync(
+      process.execPath,
+      [
+        path.join(REPO_ROOT, "scripts", "viability_math.mjs"),
+        "--price", "50",
+        "--direct-cost", "20",
+        "--fixed-monthly", "1000",
+        "--capital", "10000",
+        "--household-expenses", "2000",
+        "--emergency-savings", "12000",
+        "--credit-score", "750",
+        "--pledging-property",
+      ],
+      { encoding: "utf8" }
+    )
+  );
+  assert.equal(cliOut.personalSurvival.pledgingProperty, true);
+  assert.equal(cliOut.personalSurvival.personalRunwayIfBusinessFailsMonths, 6);
+  assert.equal(cliOut.guardrails.recommendedDirectiveCap, "KILL");
+
+  const webHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
+  const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
+  assert.ok(webHtml.includes('id="householdExpenses"') && webHtml.includes('id="pledgingProperty"'));
+  assert.ok(webJs.includes("personalSurvival"));
 });
 
 console.log(`\nAll ${passed} test suites passed!`);
