@@ -35,7 +35,9 @@ This example shows how an agent using `business-validator` handles a user pitch:
 
 ---
 
-## Step 4: Agent Stress-Test & Verdict (Phases 3 & 4)
+## Step 4: Agent Deep Research, Stress-Test & Verdict (Phases 3–5)
+
+*(In Phase 3, the agent searches real specialty cold-brew competitors, D2C beverage shipping/cold-chain costs, and beverage Meta/TikTok CAC benchmarks to find hidden catches before finalizing the numbers.)*
 
 ### 1. Verdict Summary
 - **Business Survival Verdict:** `HIGH RISK OF FAILURE` (Confidence: High)
@@ -47,7 +49,12 @@ This example shows how an agent using `business-validator` handles a user pitch:
 - **Proposed Strategy:** Price-undercutting (\$18 vs. \$26) + paid social ads.
 - **Confirmed Inputs:** Price \$18, direct cost \$13.50, fixed costs \$600/mo, capital \$4,000, estimated retention 3–4 orders, estimated CAC \$20–\$25.
 
-### 3. Survival Math & Unit Economics
+### 3. The Hidden Catches (Deep Research Findings)
+- **Catch 1 — Heavy Liquid & Cold-Chain Penalty:** Ready-to-drink cans/bottles are heavy and low-margin to parcel-ship; competitors either sell multi-box bundles (\$36–\$50+), shelf-stable concentrates, or distribute through retail grocery to amortize freight.
+- **Catch 2 — Paid Social CAC vs. User Guess:** You assumed \$20–\$25 CAC, while D2C food/beverage paid social CAC commonly lands much higher once creative fatigue and shipping drop-off at checkout hit.
+- **Catch 3 — Supermarket & Café Substitutes:** Buyers aren't only comparing against \$26 D2C brands; they also buy \$5–\$10 multi-serve cold-brew bottles at local grocery stores with zero shipping delay.
+
+### 4. Survival Math & Unit Economics
 - **Contribution margin:** \$18.00 − \$13.50 = **\$4.50/box (25% margin)**
 - **First-order net after CAC (at \$22.50 midpoint CAC):** \$4.50 − \$22.50 = **−\$18.00 cash lost per new subscriber**
 - **CAC payback period:** \$22.50 / \$4.50 = **5 orders** (longer than your 3–4 month expected retention!)
@@ -55,22 +62,22 @@ This example shows how an agent using `business-validator` handles a user pitch:
 - **Monthly break-even (excluding CAC):** \$600 / \$4.50 = **134 boxes/month**
 - **Runway check:** With \$4,000 capital, acquiring just 150 customers via ads burns ~\$3,375 on CAC alone before co-packer MOQs and \$600/mo overhead.
 
-### 4. Strategy Stress-Test
+### 5. Strategy Stress-Test
 - **What the strategy assumes:** Lowering price to \$18 will make paid ads convert cheaply enough to offset thin margins.
 - **Does it work in this business?** **No.** Shipping liquid/cold-brew is expensive, and you have no cost advantage over incumbents (you're using a co-packer).
-- **Where it breaks:** Paid social CPMs/CPCs punish low-margin products. In beverage D2C, realistic CAC on Meta/TikTok is often \$30–\$55+, not \$20. Even at \$22.50 CAC, you lose money over the customer's lifetime.
+- **Where it breaks:** Paid social CPMs/CPCs punish low-margin products. Even at your optimistic \$22.50 CAC, you lose money over the customer's lifetime.
 - **Recommended strategy adjustment:** Do **not** compete on price. Either raise AOV via bundles/concentrate (e.g., \$38–\$48 multipacks or shelf-stable concentrate that ships cheaply to hit 55–65% gross margin) and/or start with local farmers markets, office subscriptions, or organic content instead of paid ads.
 
-### 5. Top 3 Failure Modes (Ranked)
+### 6. Top 3 Failure Modes (Ranked)
 1. **Negative LTV:CAC from Paid Ads** — Paying \$20–\$45 to earn \$15.75 in lifetime gross profit guarantees cash exhaustion.
 2. **Co-Packer MOQ & Spoilage Trap** — \$4,000 will not cover minimum production runs + cold-chain shipping losses.
 3. **No Moat Against Incumbent Price Match** — Established brands with lower COGS can easily run "30% off first box" promos and starve a low-price newcomer.
 
-### 6. What Must Be True to Survive
+### 7. What Must Be True to Survive
 - Contribution margin per order must reach **≥ \$20–\$25** (e.g., concentrate pouches or multi-box bundles at \$39+ with ≤ \$15 landed cost).
 - First-order payback or **LTV:CAC ≥ 3.0x** before scaling paid ads.
 - Validated repeat rate ≥ 4 orders without heavy discounting.
 
-### 7. Cheapest 7–14 Day Validation Plan
+### 8. Cheapest 7–14 Day Validation Plan
 1. **Landing Page + Waitlist / Deposit Test (\$50–\$100):** Test whether buyers convert at **\$38–\$42** for a concentrated 12-serving bundle (not \$18) before paying a co-packer. Pass criteria: ≥ 5% checkout-intent click rate or 10 paid pre-orders from 200 targeted visitors.
 2. **Local Office / Farmers Market Pilot (\$150):** Sell small batches face-to-face to validate taste, repeat buying, and pricing resistance directly from customers before buying ads.

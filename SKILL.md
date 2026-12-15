@@ -1,23 +1,24 @@
 ---
 name: business-validator
 description: >-
-  Stress-tests a business idea and its proposed strategy to determine whether
-  the business will survive or fail, and whether the strategy actually fits
-  that business. Use when a user pitches a business idea, asks if a venture or
-  side hustle will work, wants to test a growth, pricing, or go-to-market
-  strategy, or asks for a viability and survival assessment.
+  Deep-researches and stress-tests a business idea and its proposed strategy to
+  uncover hidden catches, verify whether the business will survive or fail, and
+  check whether the strategy fits that business. Use when a user pitches a
+  business idea, asks if a venture or side hustle will work, wants to test a
+  growth, pricing, or go-to-market strategy, or asks for a viability assessment.
 ---
 
 # Business Validator & Strategy Stress-Test
 
-Evaluate whether a proposed business will survive in real-world conditions and whether a specific strategy will actually work inside that business. Never give blind encouragement or generic advice—understand the business first, ask for the missing facts needed to test it, do the math, and deliver an honest verdict.
+Evaluate whether a proposed business will survive in real-world conditions and whether a specific strategy will actually work inside that business. Understand the business first, ask for the missing facts needed to test it, run **deep market research to uncover hidden catches**, do the survival math, and deliver an honest verdict.
 
 ## Core Rules
 
 1. **Understand before judging**: Extract the business model, target customer, pricing, geography/market, stage, and any proposed strategy before asking questions or drawing conclusions.
-2. **Never skip required inputs**: If critical numbers or assumptions are missing, ask the user for them first. Do not fabricate unit economics, conversion rates, or demand. If the user does not know exact figures, ask for realistic ranges or clearly label any industry estimates as assumptions.
-3. **Test the strategy separately from the idea**: A good business can fail because of the wrong strategy (e.g., paid ads on a low-margin product, cold enterprise outbound for a \$10/month tool, or price-undercutting without a cost advantage). Explicitly evaluate strategy-to-business fit.
-4. **Prioritize survival math over hype**: Cash flow, contribution margin, customer acquisition cost (CAC), payback period, and execution bottlenecks decide survival.
+2. **Never skip required inputs**: If critical numbers or assumptions are missing, ask the user for them first. Do not fabricate unit economics, conversion rates, or demand. Accept rough estimates when exact numbers are unknown.
+3. **Deep-research the real catch**: Never rely solely on the user's optimism. When search/research tools are available, actively investigate real competitors, pricing, industry failure modes, regulatory/platform traps, and real CAC/margin benchmarks to expose what could break the business. (If offline/no search tools exist, state that explicitly and never invent citations.)
+4. **Test the strategy separately from the idea**: A good business can fail because of the wrong strategy (e.g., paid ads on a low-margin product, cold enterprise outbound for a \$10/month tool, or price-undercutting without a cost advantage).
+5. **Prioritize survival math over hype**: Cash flow, contribution margin, customer acquisition cost (CAC), payback period, and execution bottlenecks decide survival.
 
 ---
 
@@ -46,30 +47,36 @@ Tell the user: *"Share rough estimates if you don't have exact numbers—even ba
 
 Wait for the user's answers before moving to Phase 3. (If the user explicitly refuses to answer or asks for a hypothetical test with assumed ranges, state your assumptions clearly upfront and mark confidence as Low.)
 
-### Phase 3: Stress-Test Survival & Strategy Fit
+### Phase 3: Deep Research — Find the Catch
 
-Once you have the user's answers:
+Once you have the user's inputs, follow [Deep Research Protocol](./references/deep-research-protocol.md) to uncover the real-world catches the user may not see:
+1. **Competitors & Substitutes**: Real competitors, their actual prices, and why customers already stay with them.
+2. **Industry Benchmarks**: Typical CAC, conversion rates, gross margins, churn, and hidden fees in this exact vertical/region.
+3. **Hidden Failure Modes**: Licensing/regulatory hurdles, platform dependencies/take-rates, working-capital lockups, seasonality, or failure post-mortems in this niche.
+4. **Strategy Precedent**: Real evidence on whether the user's specific strategy works or fails in this market.
 
-1. **Run the Survival Math**:
+Compare **User Assumptions vs. Market Reality** so every hidden catch is backed by concrete findings (or clearly flagged as unverified if no search tools are available).
+
+### Phase 4: Stress-Test Survival & Strategy Fit
+
+1. **Run the Survival Math** (using both user numbers and realistic research-adjusted stress scenarios):
    - Compute contribution margin per unit/customer, monthly break-even volume, CAC payback period, LTV:CAC (if recurring/repeat), and runway survival months.
    - If a shell/Node runtime is available, verify numbers with [viability_math.mjs](./scripts/viability_math.mjs); otherwise compute step-by-step and show the arithmetic transparently.
 2. **Audit Failure Modes**:
-   - **Demand risk**: Is this a must-have painkiller or a nice-to-have vitamin? Is switching friction too high?
-   - **Economic risk**: Does acquisition cost wipe out margin? Does working capital or slow payback drain cash before break-even?
-   - **Competitive risk**: Why won't incumbents, free tools, or lower-cost copycats win?
-   - **Operational/External risk**: Supply chain, platform dependency, licensing/regulation, founder bandwidth, or chicken-and-egg liquidity.
+   - Demand risk, economic/cash-flow risk, competitive moat risk, and operational/regulatory/platform catches discovered in Phase 3.
 3. **Stress-Test the Proposed Strategy**:
-   - Consult [Strategy Stress-Tests](./references/strategy-stress-tests.md) for the user's strategy type.
-   - Answer directly: **Will this strategy work in *this* business with *these* margins, ticket size, and buyer behavior?** Explain *where it breaks* and *what strategy change* would fix it.
+   - Consult [Strategy Stress-Tests](./references/strategy-stress-tests.md) alongside your Phase 3 research.
+   - Answer directly: **Will this strategy work in *this* business with *these* margins, competitors, and buyer behavior?** Explain *where it breaks* and *what strategy change* would fix it.
 
-### Phase 4: Deliver the Verdict & Next Tests
+### Phase 5: Deliver the Verdict & Next Tests
 
 Format your final assessment using the structure and scoring rules in [Verdict Rubric](./references/verdict-rubric.md):
 - **Business Survival Verdict**: `SURVIVE`, `CONDITIONAL (Fragile)`, or `HIGH RISK OF FAILURE`, with confidence level (`High`, `Medium`, `Low`).
 - **Strategy Fit Verdict**: `WORKS`, `NEEDS ADJUSTMENT`, or `MISALIGNED`, explaining why.
-- **Unit Economics & Break-Even Summary**: Key numbers and assumptions clearly separated.
+- **Hidden Catches & Research Findings**: Real-world catches found and `User Assumption vs. Market Reality` comparison.
+- **Unit Economics & Break-Even Summary**: User baseline vs. stress-tested reality.
 - **Top 3 Reasons It Could Fail** (ranked by impact and likelihood).
 - **What Must Be True to Survive** (concrete thresholds or pivots).
-- **Cheapest 7–14 Day Validation Tests**: Low-cost real-world experiments to prove demand and strategy before investing significant money.
+- **Cheapest 7–14 Day Validation Tests**: Low-cost real-world experiments to disprove the biggest catch before committing serious capital.
 
 See [Sample Evaluation](./examples/sample-evaluation.md) for an example of the expected tone and depth.

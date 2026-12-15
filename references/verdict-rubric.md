@@ -51,27 +51,32 @@ Present your findings concisely using these exact sections:
 ## 2. Business & Strategy Snapshot
 - Summarize the business model, target buyer, proposed strategy, and key known vs. assumed inputs.
 
-## 3. Survival Math & Unit Economics
+## 3. The Hidden Catches (Deep Research Findings)
+- **What research uncovered:** Real competitors, actual market pricing, regulatory/platform hurdles, and industry failure post-mortems found (or note explicitly if live search was unavailable).
+- **User Assumptions vs. Market Reality:**
+  - *Assumption -> Market Reality -> The Catch*
+
+## 4. Survival Math & Unit Economics
 - Selling price, direct cost, contribution margin (\$ and %)
 - Monthly fixed costs & monthly break-even units/customers
-- Estimated CAC, LTV (or repeat value), LTV:CAC, and CAC payback period
+- Estimated CAC, LTV (or repeat value), LTV:CAC, and CAC payback period (comparing user estimate vs. research-adjusted stress case)
 - Runway check: months of cash vs. realistic months to break even
-*(Clearly mark which numbers came from the user vs. conservative estimates.)*
+*(Clearly mark which numbers came from the user vs. research benchmarks.)*
 
-## 4. Strategy Stress-Test
+## 5. Strategy Stress-Test
 - **What the strategy assumes:** ...
 - **Does it work in this business?** ...
 - **Where it breaks under pressure:** ...
 - **Recommended strategy adjustment:** ...
 
-## 5. Top 3 Failure Modes (Ranked)
+## 6. Top 3 Failure Modes (Ranked)
 1. **[Failure Mode]** — Why it happens and how fatal it is.
 2. **[Failure Mode]** — ...
 3. **[Failure Mode]** — ...
 
-## 6. What Must Be True to Survive
+## 7. What Must Be True to Survive
 - Concrete numerical thresholds or structural changes required before committing major capital.
 
-## 7. Cheapest 7–14 Day Validation Plan
-- 2–3 fast, low-cost real-world tests (e.g., pre-orders, paid deposit test, 15 customer problem interviews, manual concierge MVP) with explicit pass/fail criteria.
+## 8. Cheapest 7–14 Day Validation Plan
+- 2–3 fast, low-cost real-world tests (e.g., pre-orders, paid deposit test, 15 customer problem interviews, manual concierge MVP) designed specifically to test the biggest catch, with explicit pass/fail criteria.
 ```

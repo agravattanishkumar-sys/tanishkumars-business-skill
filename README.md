@@ -5,8 +5,9 @@ A cross-agent skill built on the open [Agent Skills (`SKILL.md`)](https://agents
 Instead of giving generic encouragement, this skill makes the AI agent:
 1. **Understand the business first** (offer, customer, business archetype, and proposed strategy).
 2. **Ask only the missing critical questions** required to test survival (pricing, direct costs, acquisition channel, fixed overhead, runway, and strategy mechanics).
-3. **Stress-test survival math & strategy fit** (does the business survive real-world unit economics, and does *this specific strategy* actually work for *this* business?).
-4. **Deliver an honest verdict** (`SURVIVE`, `CONDITIONAL`, or `HIGH RISK OF FAILURE`), ranked failure modes, exact survival thresholds, and cheap 7–14 day validation experiments.
+3. **Run deep research to find the hidden catch** (investigate real competitors, pricing, industry CAC/margin benchmarks, regulatory/platform traps, and industry failure post-mortems when search tools are available).
+4. **Stress-test survival math & strategy fit** (does the business survive real-world unit economics, and does *this specific strategy* actually work for *this* business?).
+5. **Deliver an honest verdict** (`SURVIVE`, `CONDITIONAL`, or `HIGH RISK OF FAILURE`), ranked failure modes, exact survival thresholds, and cheap 7–14 day validation experiments.
 
 ---
 
@@ -19,6 +20,7 @@ business-validator-skill/
 ├── LICENSE                              # MIT License
 ├── references/
 │   ├── discovery-questions.md           # Archetype-specific intake questions
+│   ├── deep-research-protocol.md        # Deep research checklist to find hidden catches
 │   ├── strategy-stress-tests.md         # Failure-mode tests for common strategies
 │   └── verdict-rubric.md                # Survival thresholds & report template
 ├── scripts/
