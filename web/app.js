@@ -166,6 +166,7 @@ function readInput() {
 
   return {
     archetype: el("archetype").value,
+    region: el("region").value,
     price: Number(el("price").value),
     discountRate: Number(el("discountRate").value),
     takeRate: Number(el("takeRate").value),
@@ -410,15 +411,17 @@ function renderProfitFirst(res) {
   const sum = el("profitFirstSummary");
   const alertBox = el("profitFirstAlert");
   const body = el("profitFirstBody");
+  const extras = el("profitFirstExtras");
   if (!pf) {
     sum.innerHTML = '<span class="subtitle">Set Target Monthly Units &gt; 0 to calculate your Profit First 5-account split.</span>';
     alertBox.hidden = true;
     body.innerHTML = "";
+    extras.innerHTML = "";
     return;
   }
   alertBox.hidden = false;
   sum.innerHTML = `
-    <span><strong>Tier:</strong> ${pf.tierLabel}</span>
+    <span><strong>Tier (${pf.region}):</strong> ${pf.tierLabel}</span>
     <span><strong>Monthly Real Revenue:</strong> ${fmtMoney(pf.monthlyRealRevenue)}</span>
     <span><strong>Max Safe Monthly OpEx:</strong> ${fmtMoney(pf.maxHealthyMonthlyOpEx)}</span>
     <span><strong>Actual Monthly OpEx:</strong> ${fmtMoney(pf.actualMonthlyOpEx)}</span>
@@ -426,23 +429,62 @@ function renderProfitFirst(res) {
   alertBox.innerHTML = `<strong>Profit First Check:</strong> ${pf.diagnosis} <em>(Starter rhythm: move at least ${pf.starterProfitPct}% to Profit on the 10th &amp; 25th of every month.)</em>`;
 
   const rows = [
-    ["Profit (Vault / Bonus)", pf.currentCaps.profitPct, pf.targetAccounts.profit],
+    ["Profit (Second Bank Vault)", pf.currentCaps.profitPct, pf.targetAccounts.profit],
     ["Owner's Pay (Your Salary)", pf.currentCaps.ownerPayPct, pf.targetAccounts.ownerPay],
-    ["Tax Reserve", pf.currentCaps.taxPct, pf.targetAccounts.tax],
+    ["Tax Reserve (Second Bank)", pf.currentCaps.taxPct, pf.targetAccounts.tax],
     ["Operating Expenses (OpEx Cap)", pf.currentCaps.opexPct, pf.targetAccounts.opex],
   ];
-  body.innerHTML = rows
-    .map(
-      ([label, capPct, t]) =>
-        `<tr>
-          <td>${label}</td>
-          <td>${capPct !== null ? `${capPct}%` : "N/A"}</td>
-          <td><strong>${t.tapPct}%</strong></td>
-          <td>${fmtMoney(t.monthlyAmount)}</td>
-          <td>${fmtMoney(t.perTransfer10thAnd25th)}</td>
-        </tr>`
-    )
-    .join("");
+  const matRow = pf.materialsAccount.recommended
+    ? `<tr>
+        <td><em>Materials / Stock (6th Acct — First!)</em></td>
+        <td>—</td>
+        <td><em>First Out</em></td>
+        <td>${fmtMoney(pf.materialsAccount.monthlyTransfer)}</td>
+        <td>${fmtMoney(pf.materialsAccount.perTransfer10thAnd25th)}</td>
+      </tr>`
+    : "";
+  body.innerHTML =
+    matRow +
+    rows
+      .map(
+        ([label, capPct, t]) =>
+          `<tr>
+            <td>${label}</td>
+            <td>${capPct !== null ? `${capPct}%` : "N/A"}</td>
+            <td><strong>${t.tapPct}%</strong></td>
+            <td>${fmtMoney(t.monthlyAmount)}</td>
+            <td>${fmtMoney(t.perTransfer10thAnd25th)}</td>
+          </tr>`
+      )
+      .join("");
+
+  const dist = pf.quarterlyDistributionRule;
+  extras.innerHTML = `
+    <div class="insight-box">
+      <h4>Second Bank &amp; 90-Day Payout (${dist.debtFreezeActive ? "DEBT FREEZE" : "50/50 BONUS"})</h4>
+      <ul>
+        <li><strong>Second Bank Rule:</strong> ${pf.secondBankVaultRule}</li>
+        <li><strong>90-Day Split:</strong> ${dist.distributionSplit} — ${dist.note}</li>
+      </ul>
+    </div>
+    <div class="insight-box">
+      <h4>4-Quarter Step-Up Plan (Q1 &rarr; Q4)</h4>
+      <ul>
+        ${pf.quarterlyRollout
+          .map(
+            (q) =>
+              `<li><strong>${q.quarter}:</strong> Profit ${q.profitPct}% | Owner ${q.ownerPayPct}% | Tax ${q.taxPct}% | OpEx ${q.opexPct}%</li>`
+          )
+          .join("")}
+      </ul>
+    </div>
+    <div class="insight-box">
+      <h4>80/20 OpEx Cut Checklist</h4>
+      <ul>
+        ${pf.opexCutChecklist.map((item) => `<li>${item}</li>`).join("")}
+      </ul>
+    </div>
+  `;
 }
 
 function recalculate() {

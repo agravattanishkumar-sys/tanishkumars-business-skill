@@ -931,10 +931,40 @@ test("Profit First Real Revenue, CAP vs TAP & 10th/25th split work accurately", 
   assert.ok(bloated.profitFirst.opExOverBudgetMonthly > 2000);
   assert.equal(bloated.profitFirst.starterProfitPct, 1);
   assert.match(bloated.profitFirst.diagnosis, /OPEX_BLOATED/);
+  assert.ok(bloated.profitFirst.opexCutChecklist.length >= 3);
+
+  // India regional scaling (₹25L/yr Real Revenue stays in $0-$250k small-business tier, NOT $1M-$5M!)
+  // + Debt Freeze (99% debt paydown), 6th Materials Account, Second Bank & Q1-Q4 Rollout
+  const indiaLoanCafe = evaluateViability({
+    archetype: "local",
+    region: "india",
+    price: 250,
+    directCost: 80, // Real Revenue = ₹170 * 1200 = ₹2,04,000/mo = ₹24.48L/yr (~$28.8k USD)
+    fixedMonthly: 55000,
+    ownerDraw: 40000,
+    capital: 300000,
+    loanAmount: 200000,
+    loanApr: 12,
+    loanTermMonths: 36,
+    targetMonthlyUnits: 1200,
+  });
+  assert.equal(indiaLoanCafe.profitFirst.targetAccounts.profit.tapPct, 5);
+  assert.equal(indiaLoanCafe.profitFirst.targetAccounts.ownerPay.tapPct, 50);
+  assert.equal(indiaLoanCafe.profitFirst.materialsAccount.recommended, true);
+  assert.equal(indiaLoanCafe.profitFirst.materialsAccount.monthlyTransfer, 96000);
+  assert.equal(indiaLoanCafe.profitFirst.quarterlyDistributionRule.debtFreezeActive, true);
+  assert.match(indiaLoanCafe.profitFirst.quarterlyDistributionRule.distributionSplit, /99% Debt Paydown/);
+  assert.equal(healthy.profitFirst.quarterlyDistributionRule.debtFreezeActive, false);
+  assert.match(healthy.profitFirst.quarterlyDistributionRule.distributionSplit, /50% Owner Bonus/);
+  assert.equal(indiaLoanCafe.profitFirst.quarterlyRollout.length, 4);
+  assert.match(indiaLoanCafe.profitFirst.secondBankVaultRule, /Second Bank/);
+
+  assert.throws(() => evaluateViability({ price: 50, region: "mars" }), /--region/);
 
   const webHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
   const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
-  assert.ok(webHtml.includes('id="profitFirstBody"') && webJs.includes("renderProfitFirst"));
+  assert.ok(webHtml.includes('id="profitFirstBody"') && webHtml.includes('id="profitFirstExtras"'));
+  assert.ok(webJs.includes("renderProfitFirst") && webJs.includes('region: el("region").value'));
 });
 
 console.log(`\nAll ${passed} test suites passed!`);

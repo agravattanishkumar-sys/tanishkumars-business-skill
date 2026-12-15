@@ -68,6 +68,10 @@ const TOOLS = [
         gatewayFee: { type: "number" },
         badDebtRate: { type: "number" },
         founderHoursPerWeek: { type: "number" },
+        region: {
+          type: "string",
+          enum: ["india", "us_canada", "uk_eu", "sea", "latam", "mena"],
+        },
         seasonality: {
           type: "string",
           enum: ["flat", "q4-peak", "monsoon-dip", "summer-peak"],

@@ -11,32 +11,33 @@ Use the **Profit First** system during **Phase 4** and **Phase 5** to stop found
 
 ---
 
-## 2. Step 1: Calculate "Real Revenue" First
+## 2. Step 1: Separate Materials First to Find "Real Revenue"
 
-Never allocate percentages on total gross sales if you buy inventory or pay subcontractors.
-- **`Real Revenue` = `Total Sales` − `Materials, Subcontractors & Direct Delivery Costs`**
-- In `viability_math.mjs`, `Real Revenue = targetMonthlyUnits × contributionMargin`.
-
----
-
-## 3. Step 2: The 5-Account Bank Setup
-
-Recommend opening **5 separate accounts** (at a bank with zero minimum-balance fees):
-1. **Income Account:** Every customer payment lands here first. **Never pay any bill directly from this account.**
-2. **Profit Account:** Owner's reward + crisis cushion. Take **50%** as a quarterly owner bonus; leave **50%** untouched as a rainy-day vault. Never "borrow" from Profit to pay ads or rent.
-3. **Owner's Pay Account:** Pays your personal monthly salary reliably so you don't burn out.
-4. **Tax Account:** Holds tax money ahead of time so tax season never causes panic or debt.
-5. **OpEx (Operating Expenses) Account:** Rent, software, marketing, staff salaries, and loan EMI must fit strictly inside this account. If there isn't enough in OpEx, you cannot afford that expense yet.
+Never allocate percentages on total gross sales if you buy inventory, food stock, or pay subcontractors:
+- **6th Account (`Materials & Subcontractors`):** For `d2c`, `local`, and `agency` businesses, transfer materials/stock/contractor money out of **Income** FIRST so you never accidentally spend supplier cash on rent or ads.
+- **`Real Revenue` = `Total Sales` − `Materials, Subcontractors & Direct Delivery Costs`** (`targetMonthlyUnits × contributionMargin`).
 
 ---
 
-## 4. Target Allocation Percentages (TAPs) by Annual Real Revenue
+## 3. Step 2: The 5 Core Accounts + "Second Bank" Rule
 
-| Annual Real Revenue | Profit | Owner's Pay | Tax | OpEx (Max Allowed) |
+1. **Income Account (Main Bank):** Every customer payment lands here first. **Never pay any bill directly from this account.**
+2. **Owner's Pay Account (Main Bank):** Pays your personal monthly salary reliably so you don't burn out.
+3. **OpEx Account (Main Bank):** Rent, software, marketing, staff salaries, and loan EMI must fit strictly inside this account.
+4. **Profit Account (SECOND BANK — No Debit Card!):** Kept at a completely separate bank out of sight and out of mind so you never raid it on slow days.
+5. **Tax Account (SECOND BANK — No Debit Card!):** Holds tax money at the second bank so tax season never causes panic or emergency borrowing.
+
+---
+
+## 4. Target Allocation Percentages (TAPs) by Regional Real Revenue
+
+Pass `--region` (`india | us_canada | uk_eu | sea | latam | mena`) to `viability_math.mjs` so India (INR) businesses use ₹-equivalent tiers instead of raw USD cutoffs:
+
+| Annual Real Revenue (USD Equiv.) | Profit | Owner's Pay | Tax | OpEx (Max Allowed) |
 | :--- | :---: | :---: | :---: | :---: |
-| **$0 – $250k** | 5% | 50% | 15% | 30% |
-| **$250k – $500k** | 10% | 35% | 15% | 40% |
-| **$500k – $1M** | 15% | 20% | 15% | 50% |
+| **$0 – $250k** *(~₹0–₹2.1 Cr)* | 5% | 50% | 15% | 30% |
+| **$250k – $500k** *(~₹2.1–₹4.25 Cr)* | 10% | 35% | 15% | 40% |
+| **$500k – $1M** *(~₹4.25–₹8.5 Cr)* | 15% | 20% | 15% | 50% |
 | **$1M – $5M** | 10% | 10% | 15% | 65% |
 | **$5M – $10M** | 15% | 5% | 15% | 65% |
 | **$10M+** | 20% | 0%* | 15% | 65% |
@@ -45,10 +46,12 @@ Recommend opening **5 separate accounts** (at a bank with zero minimum-balance f
 
 ---
 
-## 5. Twice-Monthly Rhythm (10th & 25th) & How to Fix Bloated OpEx
+## 5. Twice-Monthly Rhythm, 4-Quarter Rollout & Debt Freeze
 
-1. **Every 10th and 25th of the month:** Move all accumulated `Real Revenue` out of **Income** into **Profit, Owner's Pay, Tax, and OpEx**.
-2. **If `Actual OpEx % > Target OpEx %` (`opExOverBudgetMonthly > 0`):**
-   - Do **not** skip Profit First—start with **1% Profit** on Day 1 and raise it +1%–3% every quarter.
-   - Cut recurring expenses (subscriptions, prime-street rent, unprofitable ads, excess staff) by the exact `opExOverBudgetMonthly` gap, or raise prices/bundles until OpEx fits inside its box.
-   - Never take a loan to subsidize bloated OpEx.
+1. **10th & 25th Rhythm:** Twice a month, subtract Materials from **Income**, then split `Real Revenue` into **Owner's Pay, OpEx, Profit (Bank #2), and Tax (Bank #2)**.
+2. **4-Quarter Rollout (Q1 -> Q4):** Never jump straight from `0%` to `15%` Profit overnight—start at `1%` Profit (`starterProfitPct`) and step up `+1%–3%` per quarter across `quarterlyRollout` while trimming OpEx.
+3. **Quarterly 90-Day Distribution (`quarterlyDistributionRule`):**
+   - **If Debt-Free:** Take **50%** of the Profit account as your quarterly owner reward; leave **50%** untouched in the Second Bank vault.
+   - **If You Have a Loan (`Debt Freeze`):** Halt ALL new borrowing immediately. Every 90 days, send **99% of the Profit distribution** directly to paying off loan principal and keep **1%** as a tiny reward until debt hits zero.
+4. **80/20 OpEx Fat-Cutting Checklist (When `OPEX_BLOATED`):**
+   - Cancel unused subscriptions/software, negotiate 10% vendor cuts, avoid prime high-rent leases, and drop the bottom low-margin busy-work products/clients (keep the top 20% driving 80% of Real Revenue).

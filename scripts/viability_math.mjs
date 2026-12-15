@@ -42,10 +42,20 @@ const VALID_FLAGS = new Set([
   "gateway-fee",
   "bad-debt-rate",
   "founder-hours-per-week",
+  "region",
   "tiers",
   "self-test",
   "help",
 ]);
+
+const REGION_USD_SCALE = {
+  us_canada: 1,
+  india: 85,
+  uk_eu: 0.9,
+  sea: 1,
+  latam: 1,
+  mena: 1,
+};
 
 const PROOF_LEVELS = {
   guessed: { isValidated: false, confidenceLabel: "Low (unvalidated guesses — run 7-day customer tests first)" },
@@ -767,19 +777,24 @@ function buildProfitFirstPlan({
   fixedMonthly,
   ownerDraw,
   monthlyEmi,
+  loanAmount,
   taxRate,
   staffStepUnits,
   staffStepCost,
+  region = "us_canada",
+  archetype = "general",
 }) {
   if (targetMonthlyUnits <= 0) return null;
 
+  const regionScale = REGION_USD_SCALE[region] ?? 1;
   const monthlyTopLineRevenue = targetMonthlyUnits * realizedRevenuePerUnit;
   const monthlyMaterialsAndDirect = Math.max(0, monthlyTopLineRevenue - targetMonthlyUnits * contributionMargin);
   const monthlyRealRevenue = Math.max(0, targetMonthlyUnits * contributionMargin);
   const annualRealRevenue = monthlyRealRevenue * 12;
+  const annualRealRevenueUsd = annualRealRevenue / regionScale;
 
   const tap =
-    PROFIT_FIRST_TAPS.find((t) => annualRealRevenue <= t.maxAnnualRealRev) ??
+    PROFIT_FIRST_TAPS.find((t) => annualRealRevenueUsd <= t.maxAnnualRealRev) ??
     PROFIT_FIRST_TAPS[PROFIT_FIRST_TAPS.length - 1];
 
   const stepStaffExtra =
@@ -819,12 +834,74 @@ function buildProfitFirstPlan({
 
   const maxHealthyMonthlyOpEx = targetAccounts.opex.monthlyAmount;
   const opExOverBudgetMonthly = round(Math.max(0, actualMonthlyOpEx - maxHealthyMonthlyOpEx), 2);
-  const actualOpExPct = pctOfReal(actualMonthlyOpEx);
+  const actualOpExPct = pctOfReal(actualMonthlyOpEx) ?? 0;
+  const actualOwnerPayPct = pctOfReal(ownerDraw) ?? 0;
+  const actualTaxPct = pctOfReal(actualTaxAmt) ?? 0;
+  const actualProfitPct = pctOfReal(actualProfitAmt) ?? 0;
 
   const starterProfitPct =
-    actualProfitAmt > 0 && actualOpExPct !== null && actualOpExPct <= tap.opexPct
+    actualProfitAmt > 0 && actualOpExPct <= tap.opexPct
       ? tap.profitPct
       : 1;
+
+  const needsMaterialsAccount =
+    ["d2c", "local", "agency"].includes(archetype) || monthlyMaterialsAndDirect > 0;
+  const materialsAccount = {
+    recommended: needsMaterialsAccount,
+    monthlyTransfer: round(monthlyMaterialsAndDirect, 2),
+    perTransfer10thAnd25th: round(monthlyMaterialsAndDirect / 2, 2),
+    rule: needsMaterialsAccount
+      ? "Set aside Materials/Stock/Subcontractors into a 6th holding account FIRST before splitting Real Revenue."
+      : "Direct delivery costs are minimal; still subtract any API/contractor costs before splitting Real Revenue.",
+  };
+
+  const quarterlyRollout = [1, 2, 3, 4].map((q) => {
+    const progress = q / 4;
+    const baseProfit = Math.max(1, Math.min(tap.profitPct, actualProfitPct));
+    const pPct = round(baseProfit + (tap.profitPct - baseProfit) * progress, 1);
+    const tPct = round(Math.max(1, actualTaxPct) + (tap.taxPct - Math.max(1, actualTaxPct)) * progress, 1);
+    const oPct = round(actualOwnerPayPct + (tap.ownerPayPct - actualOwnerPayPct) * progress, 1);
+    const opexPct = round(Math.max(1, 100 - pPct - tPct - oPct), 1);
+    return {
+      quarter: `Q${q}`,
+      profitPct: pPct,
+      ownerPayPct: oPct,
+      taxPct: tPct,
+      opexPct,
+    };
+  });
+
+  const debtFreezeActive = loanAmount > 0;
+  const quarterlyProfitPool = round(targetAccounts.profit.monthlyAmount * 3, 2);
+  const quarterlyDistributionRule = debtFreezeActive
+    ? {
+        debtFreezeActive: true,
+        distributionSplit: "99% Debt Paydown / 1% Small Owner Celebration",
+        quarterlyDebtPaydownTarget: round(quarterlyProfitPool * 0.99, 2),
+        quarterlyOwnerReward: round(quarterlyProfitPool * 0.01, 2),
+        note: "DEBT FREEZE ACTIVE: Take ZERO new loans or credit lines. Every 90 days, send 99% of Profit to loan principal and keep 1% as a small win until debt hits zero.",
+      }
+    : {
+        debtFreezeActive: false,
+        distributionSplit: "50% Owner Bonus / 50% Permanent Profit Vault",
+        quarterlyOwnerBonus: round(quarterlyProfitPool * 0.5, 2),
+        quarterlyVaultReserve: round(quarterlyProfitPool * 0.5, 2),
+        note: "Every 90 days, take 50% of the Profit account as your personal owner reward and leave 50% untouched as a permanent safety vault.",
+      };
+
+  const secondBankVaultRule =
+    "Keep Profit and Tax accounts at a separate Second Bank (no debit card, no instant online transfers) so you are never tempted to raid them on slow days.";
+
+  const opexCutChecklist =
+    opExOverBudgetMonthly > 0
+      ? [
+          `Trim ${opExOverBudgetMonthly}/mo in recurring bills: cancel unused software, lower prime-street rent, and ask vendors for a 10% reduction.`,
+          "Apply the 80/20 rule: list your products/clients and drop the bottom low-margin busy-work offerings that eat time without real profit.",
+          "Pause unprofitable paid ads until contribution margin and Real Revenue comfortably fit the OpEx cap.",
+        ]
+      : [
+          "Keep recurring expenses strictly inside the OpEx account ceiling—never expand rent or payroll just because cash sits in Income.",
+        ];
 
   const diagnosis =
     monthlyRealRevenue <= 0
@@ -834,12 +911,14 @@ function buildProfitFirstPlan({
         : `PROFIT_FIRST_FIT: Your overhead fits cleanly inside the ${tap.opexPct}% OpEx cap—transferring ${tap.profitPct}% to Profit on the 10th & 25th works from Day 1.`;
 
   return {
-    rhythm: "Twice monthly (10th & 25th): deposit into Income -> split Real Revenue across Profit, Owner's Pay, Tax & OpEx",
+    rhythm: "Twice monthly (10th & 25th): deposit into Income -> subtract Materials -> split Real Revenue across Profit, Owner's Pay, Tax & OpEx",
+    region,
     tierLabel: tap.tierLabel,
     monthlyTopLineRevenue: round(monthlyTopLineRevenue, 2),
     monthlyMaterialsAndDirect: round(monthlyMaterialsAndDirect, 2),
     monthlyRealRevenue: round(monthlyRealRevenue, 2),
     annualRealRevenue: round(annualRealRevenue, 2),
+    annualRealRevenueUsd: round(annualRealRevenueUsd, 2),
     maxHealthyMonthlyOpEx,
     actualMonthlyOpEx: round(actualMonthlyOpEx, 2),
     opExOverBudgetMonthly,
@@ -848,9 +927,14 @@ function buildProfitFirstPlan({
       profitPct: pctOfReal(actualProfitAmt),
       ownerPayPct: pctOfReal(ownerDraw),
       taxPct: pctOfReal(actualTaxAmt),
-      opexPct: actualOpExPct,
+      opexPct: pctOfReal(actualMonthlyOpEx),
     },
     targetAccounts,
+    materialsAccount,
+    quarterlyRollout,
+    quarterlyDistributionRule,
+    secondBankVaultRule,
+    opexCutChecklist,
     diagnosis,
   };
 }
@@ -893,6 +977,11 @@ export function evaluateViability(input) {
   const gatewayFee = toNum(input.gatewayFee, 0);
   const badDebtRate = toNum(input.badDebtRate, 0);
   const founderHoursPerWeek = toNum(input.founderHoursPerWeek, 0);
+  const region = String(input.region ?? "us_canada").toLowerCase();
+
+  if (!Object.prototype.hasOwnProperty.call(REGION_USD_SCALE, region)) {
+    throw new Error(`--region must be one of: ${Object.keys(REGION_USD_SCALE).join(", ")}`);
+  }
 
   if (prelaunchMonths < 0 || prelaunchMonths > 12) {
     throw new Error("--prelaunch-months must be between 0 and 12");
@@ -1476,9 +1565,12 @@ export function evaluateViability(input) {
     fixedMonthly,
     ownerDraw,
     monthlyEmi,
+    loanAmount,
     taxRate,
     staffStepUnits,
     staffStepCost,
+    region,
+    archetype,
   });
 
   return {
@@ -1515,6 +1607,7 @@ export function evaluateViability(input) {
       gatewayFee,
       badDebtRate,
       founderHoursPerWeek: founderHoursPerWeek || null,
+      region,
       seasonality,
       annualFixedInflation,
       proofLevel,
@@ -1631,6 +1724,7 @@ Options:
   --gateway-fee <0..0.2>          Payment gateway fee rate (e.g. 0.025 for 2.5%)
   --bad-debt-rate <0..0.5>        Unpaid invoice / B2B bad-debt rate (default 0)
   --founder-hours-per-week <num>  Expected founder weekly hours (flags burnout > 65 hrs/wk)
+  --region <code>                 us_canada | india | uk_eu | sea | latam | mena (for Profit First tiers)
   --tiers <json>                  JSON array of {price, directCost, share} bundles summing to 1.0
   --self-test                     Run built-in verification test
   --help                        Show this help`);
@@ -1693,6 +1787,7 @@ if (isMain) {
       gatewayFee: args["gateway-fee"] ?? 0,
       badDebtRate: args["bad-debt-rate"] ?? 0,
       founderHoursPerWeek: args["founder-hours-per-week"] ?? 0,
+      region: args.region ?? "us_canada",
       tiers: args.tiers ?? null,
     });
     console.log(JSON.stringify(result, null, 2));
