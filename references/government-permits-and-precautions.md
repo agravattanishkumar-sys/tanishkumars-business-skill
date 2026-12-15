@@ -61,6 +61,7 @@ Always separate **Day-1 Mandatory (before selling unit #1)** from **Threshold-Tr
 - **Trademark & domain check:** Verify name availability before printing packaging, signage, or labels.
 - **Liability insurance:** Carry basic commercial general / product liability insurance for food, physical goods, or on-site services.
 
-### Operational & Platform Precautions
+### Operational, Platform & Exitable-Setup Precautions
 - **Backup supplier rule:** Never rely on a single critical raw-material vendor, manufacturer, or AI API without a tested fallback.
 - **Own your customer list:** Collect WhatsApp/email/SMS opt-ins legally so a sudden Meta ad-account ban, Amazon suspension, or delivery-app ranking drop never destroys 100% of your revenue.
+- **Keep setup reversible (Asset-Recovery Plan):** For the first 60–90 days, prefer shared kitchens/co-working slots, rented/leased equipment with buy-out options, modular fixtures instead of sunk custom interiors, and short-notice lease exit clauses—so if your Day 60/90 Stop-Loss triggers, you recover maximum cash from deposits and resalable gear.

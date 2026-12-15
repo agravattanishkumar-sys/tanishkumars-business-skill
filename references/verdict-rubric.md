@@ -49,7 +49,9 @@ Present your findings concisely using these exact sections:
 
 ## 4. Survival Math, Capital Allocation & Capacity Ceiling
 - **Target Buyer Recommendation (if unspecified):** Recommended primary buyer segment(s) with highest willingness-to-pay and lowest CAC.
-- **Base Case & Stress Case:** Realized revenue, direct cost, contribution margin (\$ and %), blended CAC, break-even units/mo, LTV, LTV:CAC, CAC payback, max allowable CAC (3:1 LTV:CAC), working capital, loan EMI & DSCR (if borrowing), 12-month & 5-year survival years (`sustainability5Years`), and `guardrails.recommendedDirectiveCap`.
+- **Side-by-Side Reality Check Table:**
+  `| Metric | Your Plan (Base) | Tough Month (Stress) | Safe Target Needed |`
+  - Include realized revenue, direct cost, profit kept per sale, monthly break-even sales, blended CAC, payback, working capital, loan EMI & DSCR (if borrowing), 12-month & 5-year survival (`sustainability5Years`), and `guardrails.recommendedDirectiveCap`.
 - **Recommended Capital Allocation & Minimum Investment:** Exact recommended budget split (setup/capex, advertising/monthly ad cap, operating runway reserve, permits/legal, emergency buffer) to keep cash flow positive and maximize ROI.
 - **Profit First 5-Account Split (`profitFirst`, 10th & 25th Rhythm):** Monthly **Real Revenue** (sales minus direct costs/materials), Target Allocation % vs. Current % across **Profit, Owner's Pay, Tax & OpEx**, exact 10th & 25th transfer amounts, **Max Healthy Monthly OpEx**, and whether current expenses exceed the Profit First cap.
 - **Bottom-Up Market / Capacity Ceiling:** Year 1 reachable volume or physical capacity ceiling vs. break-even.
@@ -71,9 +73,14 @@ Present your findings concisely using these exact sections:
 ## 7. What Must Be True to Survive
 - Concrete numerical thresholds or structural pivots required before committing major capital.
 
-## 8. Cheapest 7–14 Day Validation Plan & Mom Test Questions
-- 2–3 fast, low-cost real-world tests (deposit test, pre-orders, concierge MVP) targeting the riskiest assumption, with explicit pass/fail criteria.
+## 8. Cheapest 7–14 Day Validation Plan, Mom Test & Days 15–30 Launch Sequence
+- **Days 1–14 Validation Tests:** 2–3 fast, low-cost real-world tests (deposit test, pre-orders, concierge MVP) targeting the riskiest assumption, with explicit pass/fail criteria.
 - **4–5 Mom Test Interview Questions:** Non-leading questions focused on past behavior and real spend.
+- **Days 15–30 Launch Sequence (Only If Validation Passes):**
+  1. File Day-1 mandatory government permits and lock exitable space/supplier terms.
+  2. Open the **5 Profit First bank accounts** (Income, Profit, Owner's Pay, Tax, OpEx).
+  3. Run a small paid batch with backup supplier verified.
+  4. Turn on capped advertising strictly under `recommendedMonthlyAdBudgetCap` and the campaign Stop-Loss rule.
 
 ## 9. Sustainability Prediction (Short / Medium / Long Term & 5-Year Horizon)
 - **Modeled Survival Horizon & Probability:** Base Case **`X.X` years** | Stress Case **`Y.Y` years** | Year 1 ROI (`%`) | **300-Run Win Chance:** `A%` (2-Yr) / `B%` (5-Yr) — **Biggest Risk:** `<biggestRiskDriver>` | **Customer Proof:** `evidence.confidenceNote`.

@@ -70,6 +70,7 @@ business-validator-skill/
 │   └── benchmarks.json                          # 6-region margins, fees, permits, catches & buyer wedges
 ├── references/
 │   ├── discovery-questions.md                   # Location-first & unknown-buyer intake playbook
+│   ├── niche-hidden-costs.md                    # Often-forgotten costs across Food, D2C, AI/SaaS, Repair & Agency
 │   ├── deep-research-protocol.md                # Multi-wave catch, local operators & source transparency
 │   ├── regional-presets.md                      # India, US/Canada, UK/EU, SEA, LATAM & MENA baselines
 │   ├── capital-allocation-and-backtest.md       # Capital allocation profiles & 5-year horizon guide
