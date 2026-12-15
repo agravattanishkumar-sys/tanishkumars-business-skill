@@ -264,6 +264,19 @@ select {
   color: var(--accent);
 }
 
+.simple-summary {
+  margin-top: 0.9rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 8px;
+  background: #0f172a;
+  border-left: 3px solid var(--accent);
+  font-size: 0.88rem;
+}
+
+.simple-summary strong {
+  color: var(--accent);
+}
+
 .alerts-list {
   margin-top: 0.85rem;
   display: flex;

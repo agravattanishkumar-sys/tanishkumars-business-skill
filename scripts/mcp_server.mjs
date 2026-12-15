@@ -52,6 +52,12 @@ const TOOLS = [
         loanTermMonths: { type: "number" },
         upfrontCapex: { type: "number" },
         targetMonthlyUnits: { type: "number" },
+        ownerDraw: { type: "number" },
+        inventoryMonths: { type: "number" },
+        proofLevel: {
+          type: "string",
+          enum: ["guessed", "interviewed", "preorders", "paying"],
+        },
         receivableDays: { type: "number" },
         seasonality: {
           type: "string",

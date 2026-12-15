@@ -62,8 +62,8 @@ Ask **only the missing critical questions** (5–8 focused questions—never re-
 2. **Customer, urgency & budgeted spend** (who pays, current alternative, and whether they already spend time/money solving this)
 3. **Pricing, discounts, platform fees/take-rate, refunds & direct delivery cost**
 4. **Acquisition strategy, paid CAC, organic share & target monthly volume**
-5. **Retention / repeat frequency & capacity constraints**
-6. **Monthly fixed overhead, own capital vs. loan (amount, APR %, term), upfront capex/inventory & edge/moat**
+5. **Retention / repeat frequency, slow-season dips & capacity constraints**
+6. **Monthly fixed overhead, owner's personal monthly living draw, payment/stock delays, own capital vs. loan (amount, APR %, term), upfront capex/inventory & current customer proof (guessed vs. real pre-orders/paying)**
 
 Tell the user: *"Share rough estimates if you don't have exact numbers—and if you're unsure who your ideal buyer is, tell me and I'll recommend the highest-profit segments for your area."*
 
@@ -82,8 +82,8 @@ Follow [Deep Research Protocol](./references/deep-research-protocol.md) and [Reg
 ### Phase 4: Stress-Test Math, Strategy, Adversarial Panel & Sustainability
 
 1. **Run Base Case, Downside Stress-Test & 5-Year Sustainability Math**:
-   - Compute contribution margin, break-even volume, LTV, LTV:CAC, CAC payback, `maxAllowableCacFor3xLtv`, working-capital runway (after upfront capex/MOQ), loan EMI/DSCR (if borrowing), 12-month ramp cashflow, **5-year survival duration (`sustainability5Years`)**, and **Capital Allocation (`capitalAllocation`)** across setup/capex, advertising, operating reserve, permits, and emergency buffer (using [Capital Allocation & Backtest](./references/capital-allocation-and-backtest.md)).
-   - If Node.js is available, run [viability_math.mjs](./scripts/viability_math.mjs) (passing `--archetype`, `--platform-fee`, `--discount-rate`, `--organic-share`, `--upfront-capex`, and `--loan-amount`/`--loan-apr`/`--loan-term-months` where applicable) and enforce `guardrails.recommendedDirectiveCap`; otherwise compute transparently step-by-step.
+   - Compute contribution margin, break-even volume, LTV, LTV:CAC, CAC payback, `maxAllowableCacFor3xLtv`, working-capital runway (including owner living draw, payment/inventory cash lag, and seasonal slowdowns), loan EMI/DSCR, 12-month ramp cashflow, **5-year survival duration (`sustainability5Years`)**, **300-run survival probability (`survivalProbability`)**, **Capital Allocation (`capitalAllocation`)**, and **"Fix My Business" (`recommendations.fixMyBusiness`)** (using [Capital Allocation & Backtest](./references/capital-allocation-and-backtest.md)).
+   - If Node.js is available, run [viability_math.mjs](./scripts/viability_math.mjs) (passing `--owner-draw`, `--inventory-months`, `--receivable-days`, `--seasonality`, `--proof-level`, `--archetype`, `--platform-fee`, `--discount-rate`, `--organic-share`, `--upfront-capex`, and `--loan-amount`/`--loan-apr`/`--loan-term-months` where applicable) and enforce `guardrails.recommendedDirectiveCap`; otherwise compute transparently step-by-step.
 2. **Stress-Test Strategy & Second-Order Effects**:
    - Check against [Strategy Stress-Tests](./references/strategy-stress-tests.md), Phase 3 local/market findings, and incumbent 90-day counter-moves.
 3. **Run Adversarial Panel, Risk Matrix & Sustainability Forecast**:
@@ -97,7 +97,7 @@ Output the complete assessment following [Verdict Rubric](./references/verdict-r
 - **Base vs. Stress-Test Unit Economics, Capital Allocation & 5-Year Horizon** (recommended capital split across ads/capex/runway/permits/buffer and how many years the model sustains).
 - **Adversarial Critique & Riskiest Assumptions Matrix**.
 - **Cheapest 7–14 Day Validation Tests** + **Mom Test Interview Questions**.
-- **Sustainability Prediction** (`0–6 Months`, `6–24 Months`, `2–5 Years`, and exact `sustainability5Years` survival years).
+- **Sustainability Prediction** (`0–6 Months`, `6–24 Months`, `2–5 Years`, exact `sustainability5Years` survival years, `survivalProbability` 2-yr/5-yr %, and biggest risk driver).
 - **Loans, Government Permits & Precautions** (when to borrow/safe debt %, Day-1 vs. threshold permits, and essential founder safeguards from [Government Permits & Precautions](./references/government-permits-and-precautions.md)).
 - **Sources & Websites Checked** (transparent list of every site/page inspected).
 

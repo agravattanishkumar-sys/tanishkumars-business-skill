@@ -73,9 +73,9 @@ Present your findings concisely using these exact sections:
 - **4–5 Mom Test Interview Questions:** Non-leading questions focused on past behavior and real spend.
 
 ## 9. Sustainability Prediction (Short / Medium / Long Term & 5-Year Horizon)
-- **Modeled Survival Horizon:** Base Case **`X.X` years** (`sustainability5Years.baseCase.yearsSurvived`) | Stress Case **`Y.Y` years** (`sustainability5Years.stressCase.yearsSurvived`) | Year 1 ROI on Capital (`%`).
-- **0–6 Months (Launch Survival):** SUSTAINABLE | FRAGILE | UNSUSTAINABLE — Reason & cash tipping point.
-- **6–24 Months (Market & Local Saturation):** SUSTAINABLE | FRAGILE | UNSUSTAINABLE — Retention, local capacity, and CAC trajectory.
+- **Modeled Survival Horizon & Probability:** Base Case **`X.X` years** | Stress Case **`Y.Y` years** | Year 1 ROI (`%`) | **300-Run Win Chance:** `A%` (2-Yr) / `B%` (5-Yr) — **Biggest Risk:** `<biggestRiskDriver>` | **Customer Proof:** `evidence.confidenceNote`.
+- **0–6 Months (Launch Survival):** SUSTAINABLE | FRAGILE | UNSUSTAINABLE — Reason & cash tipping point (including owner draw + cash delays).
+- **6–24 Months (Market & Local Saturation):** SUSTAINABLE | FRAGILE | UNSUSTAINABLE — Retention, local capacity, seasonal dips, and CAC trajectory.
 - **2–5 Years (Long-Term Moat & External Shocks):** SUSTAINABLE | FRAGILE | UNSUSTAINABLE — Copycat defense, platform/supply resilience, and margin durability.
 
 ## 10. Loans, Government Permissions & Founder Precautions

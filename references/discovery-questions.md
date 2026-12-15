@@ -9,8 +9,8 @@ Ask only what is missing from the user's description. Keep questions concrete an
 3. **Current alternative**: What are those customers doing or buying right now to solve this problem, and why would they switch to you?
 4. **Price, discounts, fees & cost per sale**: Roughly what will you charge, what promotional discount, marketplace take-rate/platform commission (e.g., UberEats/DoorDash/App Store/Amazon), or refund rate applies, and what does it cost you directly to deliver one unit/project/month (materials, shipping, payment fees, contractor hours, API/cloud costs)?
 5. **Customer acquisition, organic mix & volume**: How do you plan to get your first 20–100 customers, what share do you expect organically vs. via paid acquisition, how many monthly sales do you target, and how is your proposed strategy supposed to work?
-6. **Fixed costs, financing (own cash vs. loan), upfront capex & runway**: What are your monthly fixed costs (rent, tools, salaries, marketing budget), how much cash goes upfront into equipment/fit-out/permits/initial inventory before Day 1, how much is your own cash vs. a planned **business loan** (loan amount, interest rate %, and repayment months), and how many months can you sustain losses until break-even?
-7. **Edge / unfair advantage**: Why can you deliver this better, cheaper, or faster than someone else in that area who copies the idea tomorrow?
+6. **Fixed costs, owner's living salary, cash delays, financing & upfront capex**: What are your monthly business bills (rent, tools, staff), how much monthly **personal salary/living draw** do you need to pay your own home bills, do customers pay instantly or **30–60 days late** (or require stocking inventory months ahead), are there **slow off-season months**, how much cash goes upfront into setup/stock before Day 1, and how much is your own cash vs. a planned **business loan** (amount, APR %, months)?
+7. **Real customer proof & unfair edge**: Are your sales numbers still **guesses**, or do you already have customer chats, **paid pre-orders/deposits**, or paying buyers—and why won't a local rival copy you tomorrow?
 
 ---
 

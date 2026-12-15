@@ -617,4 +617,50 @@ try {
   await new Promise((resolve) => server.close(resolve));
 }
 
+// 10. Owner draw, inventory lag, proof level, and 300-run survival probability
+test("Owner draw, inventory months, proof level & survival probability work", () => {
+  const withoutDraw = evaluateViability({
+    price: 50,
+    directCost: 20,
+    fixedMonthly: 1000,
+    cac: 20,
+    repeat: 4,
+    capital: 6000,
+    targetMonthlyUnits: 80,
+    proofLevel: "paying",
+  });
+  const withDrawAndStock = evaluateViability({
+    price: 50,
+    directCost: 20,
+    fixedMonthly: 1000,
+    ownerDraw: 1200,
+    inventoryMonths: 2,
+    cac: 20,
+    repeat: 4,
+    capital: 6000,
+    targetMonthlyUnits: 80,
+    proofLevel: "guessed",
+  });
+
+  assert.equal(withoutDraw.evidence.isValidated, true);
+  assert.equal(withDrawAndStock.evidence.isValidated, false);
+  assert.equal(withDrawAndStock.inputs.effectiveFixedMonthly, 2200);
+  assert.ok(withDrawAndStock.metrics.breakEvenUnitsPerMonth > withoutDraw.metrics.breakEvenUnitsPerMonth);
+  assert.ok(withDrawAndStock.cashflow12Months.lowestCashBalance < withoutDraw.cashflow12Months.lowestCashBalance);
+
+  assert.equal(withoutDraw.survivalProbability.simulations, 300);
+  assert.ok(withoutDraw.survivalProbability.survive2YearsPct >= 0 && withoutDraw.survivalProbability.survive2YearsPct <= 100);
+  assert.ok(withoutDraw.survivalProbability.survive5YearsPct >= 0 && withoutDraw.survivalProbability.survive5YearsPct <= 100);
+  assert.ok(typeof withoutDraw.survivalProbability.biggestRiskDriver === "string");
+
+  assert.throws(() => evaluateViability({ price: 50, ownerDraw: -100 }), /negative/);
+  assert.throws(() => evaluateViability({ price: 50, inventoryMonths: 15 }), /--inventory-months/);
+  assert.throws(() => evaluateViability({ price: 50, proofLevel: "vibes" }), /--proof-level/);
+
+  const webHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
+  const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
+  assert.ok(webHtml.includes('id="ownerDraw"') && webHtml.includes('id="inventoryMonths"') && webHtml.includes('id="proofLevel"') && webHtml.includes('id="survivalProb"'));
+  assert.ok(webJs.includes("buildSimpleSummary") && webJs.includes("survivalProbability"));
+});
+
 console.log(`\nAll ${passed} test suites passed!`);

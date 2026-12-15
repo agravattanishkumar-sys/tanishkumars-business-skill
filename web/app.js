@@ -10,6 +10,7 @@ const FIELDS = [
   "refundRate",
   "directCost",
   "fixedMonthly",
+  "ownerDraw",
   "annualFixedInflation",
   "cac",
   "organicShare",
@@ -22,6 +23,8 @@ const FIELDS = [
   "upfrontCapex",
   "targetMonthlyUnits",
   "receivableDays",
+  "inventoryMonths",
+  "proofLevel",
   "seasonality",
 ];
 
@@ -70,6 +73,7 @@ function applyPreset(input) {
     refundRate: 0,
     directCost: 0,
     fixedMonthly: 0,
+    ownerDraw: 0,
     annualFixedInflation: 0,
     cac: 0,
     organicShare: 0,
@@ -82,6 +86,8 @@ function applyPreset(input) {
     upfrontCapex: 0,
     targetMonthlyUnits: 0,
     receivableDays: 0,
+    inventoryMonths: 0,
+    proofLevel: "guessed",
     seasonality: "flat",
   };
   el("useTiers").checked = false;
@@ -125,6 +131,7 @@ function readInput() {
     refundRate: Number(el("refundRate").value),
     directCost: Number(el("directCost").value),
     fixedMonthly: Number(el("fixedMonthly").value),
+    ownerDraw: Number(el("ownerDraw").value),
     annualFixedInflation: Number(el("annualFixedInflation").value),
     cac: Number(el("cac").value),
     organicShare: Number(el("organicShare").value),
@@ -137,6 +144,8 @@ function readInput() {
     upfrontCapex: Number(el("upfrontCapex").value),
     targetMonthlyUnits: Number(el("targetMonthlyUnits").value),
     receivableDays: Number(el("receivableDays").value),
+    inventoryMonths: Number(el("inventoryMonths").value),
+    proofLevel: el("proofLevel").value,
     seasonality: el("seasonality").value,
     tiers,
   };
@@ -280,6 +289,30 @@ function renderComparison(res) {
     .join("");
 }
 
+function buildSimpleSummary(input, res) {
+  const m = res.metrics;
+  const prob = res.survivalProbability;
+  const cap = res.guardrails.recommendedDirectiveCap;
+  const verdictPlain =
+    cap === "GO_ELIGIBLE"
+      ? "Looks healthy — your plan holds up in both normal and tough months."
+      : cap === "PIVOT"
+        ? "Needs fixes first — the core idea can work, but cash, ad cost, or bills are tight."
+        : "Too risky right now — as set up, you lose money or run out of cash before breaking even.";
+
+  const profitLine =
+    m.contributionMargin > 0
+      ? `You keep <strong>${fmt(m.contributionMargin)}</strong> profit per sale (${m.contributionMarginPct}%), and need <strong>${fmt(m.breakEvenUnitsPerMonth)}</strong> sales/month to cover bills${input.ownerDraw > 0 ? " + your salary" : ""}${m.monthlyLoanEmi > 0 ? " + loan EMI" : ""}.`
+      : `You currently <strong>lose ${fmt(Math.abs(m.contributionMargin))}</strong> on every sale before paying bills or ads.`;
+
+  const probLine = prob
+    ? ` In 300 random real-world tests, your cash has a <strong>${prob.survive2YearsPct}% chance</strong> of surviving 2 years and <strong>${prob.survive5YearsPct}%</strong> for 5 years (biggest risk: <em>${prob.biggestRiskDriver}</em>).`
+    : ` Set <em>Target Monthly Units &gt; 0</em> to run the 300-case survival probability check.`;
+
+  const proofLine = ` <strong>Proof check:</strong> ${res.evidence.confidenceNote}.`;
+  return `<strong>In Simple Words:</strong> ${verdictPlain} ${profitLine}${probLine}${proofLine}`;
+}
+
 function recalculate() {
   const errBanner = el("errorBanner");
   try {
@@ -295,9 +328,12 @@ function recalculate() {
     badge.className = `badge ${cap === "GO_ELIGIBLE" ? "badge-go" : cap === "PIVOT" ? "badge-pivot" : "badge-kill"}`;
 
     const s5 = res.sustainability5Years;
+    const prob = res.survivalProbability;
     el("baseYears").textContent = s5 ? `${s5.baseCase.yearsSurvived} yrs` : "Set units";
     el("stressYears").textContent = s5 ? `${s5.stressCase.yearsSurvived} yrs` : "Set units";
     el("year1Roi").textContent = s5 && s5.annualizedYear1RoiPct !== null ? `${s5.annualizedYear1RoiPct}%` : "N/A";
+    el("survivalProb").textContent = prob ? `${prob.survive2YearsPct}% / ${prob.survive5YearsPct}%` : "Set units";
+    el("simpleSummary").innerHTML = buildSimpleSummary(input, res);
 
     const alerts = el("alertsList");
     alerts.innerHTML = [
@@ -417,6 +453,8 @@ el("exportBtn").addEventListener("click", () => {
 - **Recommended Minimum Capital:** ${res.capitalAllocation.recommendedMinimumCapital}
 - **Safe Monthly Ad Budget Cap:** ${res.capitalAllocation.recommendedMonthlyAdBudgetCap}
 - **Fix-My-Business Target Price:** ${res.recommendations.fixMyBusiness.targetPriceForGo}
+- **300-Run Survival Probability:** ${res.survivalProbability ? `${res.survivalProbability.survive2YearsPct}% (2-Yr) / ${res.survivalProbability.survive5YearsPct}% (5-Yr) — Biggest Risk: ${res.survivalProbability.biggestRiskDriver}` : "N/A"}
+- **Customer Proof Level:** ${res.evidence.confidenceNote}
 `;
   const blob = new Blob([md], { type: "text/markdown" });
   const url = URL.createObjectURL(blob);

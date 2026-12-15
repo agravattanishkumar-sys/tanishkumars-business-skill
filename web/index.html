@@ -136,6 +136,10 @@
             <input id="fixedMonthly" type="number" step="50" min="0" value="1800" />
           </label>
           <label>
+            Owner Salary / Living Draw
+            <input id="ownerDraw" type="number" step="50" min="0" value="0" />
+          </label>
+          <label>
             Annual Cost Inflation (0–1)
             <input id="annualFixedInflation" type="number" step="0.01" min="0" max="1" value="0" />
           </label>
@@ -146,6 +150,19 @@
           <label>
             Receivable Lag (Days)
             <input id="receivableDays" type="number" step="5" min="0" max="180" value="0" />
+          </label>
+          <label>
+            Stock Tied Up (Months)
+            <input id="inventoryMonths" type="number" step="0.5" min="0" max="12" value="0" />
+          </label>
+          <label>
+            Customer Proof Level
+            <select id="proofLevel">
+              <option value="guessed">Guessed (No buyers yet)</option>
+              <option value="interviewed">Talked to 10+ buyers</option>
+              <option value="preorders">Got paid pre-orders / deposits</option>
+              <option value="paying">Already have paying customers</option>
+            </select>
           </label>
           <label>
             Seasonality Curve
@@ -200,7 +217,12 @@
               <span class="label-sm">Year-1 ROI</span>
               <div id="year1Roi" class="kpi-big">—</div>
             </div>
+            <div>
+              <span class="label-sm">2-Yr / 5-Yr Win %</span>
+              <div id="survivalProb" class="kpi-big">—</div>
+            </div>
           </div>
+          <div id="simpleSummary" class="simple-summary"></div>
           <div id="alertsList" class="alerts-list"></div>
         </div>
 
