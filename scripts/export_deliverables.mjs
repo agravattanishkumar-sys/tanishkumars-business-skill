@@ -194,3 +194,27 @@ export function generateSmokeTestLandingHtml({
 </html>
 `;
 }
+
+const entryPath = typeof process !== "undefined" ? process.argv?.[1] : undefined;
+const isMain =
+  Boolean(entryPath) &&
+  (import.meta.url === `file:///${entryPath.replace(/\\/g, "/")}` ||
+    entryPath.endsWith("export_deliverables.mjs"));
+
+if (isMain) {
+  const argv = process.argv.slice(2);
+  const getFlag = (name) => {
+    const idx = argv.indexOf(name);
+    return idx !== -1 ? argv[idx + 1] : null;
+  };
+  if (argv.includes("--smoke-test")) {
+    const html = generateSmokeTestLandingHtml({
+      title: getFlag("--title") || "Early-Access Pilot Offer",
+      subtitle: getFlag("--subtitle") || "Validate real demand in 7 days before committing major capital.",
+      priceLabel: getFlag("--price") || "$49",
+    });
+    process.stdout.write(html);
+  } else {
+    console.log("Usage: node scripts/export_deliverables.mjs --smoke-test --title \"Offer\" --subtitle \"Details\" --price \"$49\"");
+  }
+}

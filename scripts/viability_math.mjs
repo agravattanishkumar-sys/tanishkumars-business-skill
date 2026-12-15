@@ -749,6 +749,112 @@ function computeSurvivalProbability({
   };
 }
 
+const PROFIT_FIRST_TAPS = [
+  { maxAnnualRealRev: 250000, tierLabel: "$0 - $250k Real Revenue", profitPct: 5, ownerPayPct: 50, taxPct: 15, opexPct: 30 },
+  { maxAnnualRealRev: 500000, tierLabel: "$250k - $500k Real Revenue", profitPct: 10, ownerPayPct: 35, taxPct: 15, opexPct: 40 },
+  { maxAnnualRealRev: 1000000, tierLabel: "$500k - $1M Real Revenue", profitPct: 15, ownerPayPct: 20, taxPct: 15, opexPct: 50 },
+  { maxAnnualRealRev: 5000000, tierLabel: "$1M - $5M Real Revenue", profitPct: 10, ownerPayPct: 10, taxPct: 15, opexPct: 65 },
+  { maxAnnualRealRev: 10000000, tierLabel: "$5M - $10M Real Revenue", profitPct: 15, ownerPayPct: 5, taxPct: 15, opexPct: 65 },
+  { maxAnnualRealRev: Infinity, tierLabel: "$10M+ Real Revenue", profitPct: 20, ownerPayPct: 0, taxPct: 15, opexPct: 65 },
+];
+
+function buildProfitFirstPlan({
+  targetMonthlyUnits,
+  realizedRevenuePerUnit,
+  contributionMargin,
+  blendedCac,
+  expectedPeriods,
+  fixedMonthly,
+  ownerDraw,
+  monthlyEmi,
+  taxRate,
+  staffStepUnits,
+  staffStepCost,
+}) {
+  if (targetMonthlyUnits <= 0) return null;
+
+  const monthlyTopLineRevenue = targetMonthlyUnits * realizedRevenuePerUnit;
+  const monthlyMaterialsAndDirect = Math.max(0, monthlyTopLineRevenue - targetMonthlyUnits * contributionMargin);
+  const monthlyRealRevenue = Math.max(0, targetMonthlyUnits * contributionMargin);
+  const annualRealRevenue = monthlyRealRevenue * 12;
+
+  const tap =
+    PROFIT_FIRST_TAPS.find((t) => annualRealRevenue <= t.maxAnnualRealRev) ??
+    PROFIT_FIRST_TAPS[PROFIT_FIRST_TAPS.length - 1];
+
+  const stepStaffExtra =
+    staffStepUnits > 0 && staffStepCost > 0 && targetMonthlyUnits > staffStepUnits
+      ? staffStepCost
+      : 0;
+  const monthlyCacSpend = (targetMonthlyUnits / expectedPeriods) * blendedCac;
+  const actualMonthlyOpEx = fixedMonthly + stepStaffExtra + monthlyCacSpend + monthlyEmi;
+  const actualPreTaxProfit = Math.max(0, monthlyRealRevenue - actualMonthlyOpEx - ownerDraw);
+  const actualTaxAmt = taxRate > 0 ? actualPreTaxProfit * taxRate : 0;
+  const actualProfitAmt = monthlyRealRevenue - actualMonthlyOpEx - ownerDraw - actualTaxAmt;
+
+  const pctOfReal = (val) => (monthlyRealRevenue > 0 ? round((val / monthlyRealRevenue) * 100, 1) : null);
+
+  const targetAccounts = {
+    profit: {
+      tapPct: tap.profitPct,
+      monthlyAmount: round((monthlyRealRevenue * tap.profitPct) / 100, 2),
+      perTransfer10thAnd25th: round(((monthlyRealRevenue * tap.profitPct) / 100) / 2, 2),
+    },
+    ownerPay: {
+      tapPct: tap.ownerPayPct,
+      monthlyAmount: round((monthlyRealRevenue * tap.ownerPayPct) / 100, 2),
+      perTransfer10thAnd25th: round(((monthlyRealRevenue * tap.ownerPayPct) / 100) / 2, 2),
+    },
+    tax: {
+      tapPct: tap.taxPct,
+      monthlyAmount: round((monthlyRealRevenue * tap.taxPct) / 100, 2),
+      perTransfer10thAnd25th: round(((monthlyRealRevenue * tap.taxPct) / 100) / 2, 2),
+    },
+    opex: {
+      tapPct: tap.opexPct,
+      monthlyAmount: round((monthlyRealRevenue * tap.opexPct) / 100, 2),
+      perTransfer10thAnd25th: round(((monthlyRealRevenue * tap.opexPct) / 100) / 2, 2),
+    },
+  };
+
+  const maxHealthyMonthlyOpEx = targetAccounts.opex.monthlyAmount;
+  const opExOverBudgetMonthly = round(Math.max(0, actualMonthlyOpEx - maxHealthyMonthlyOpEx), 2);
+  const actualOpExPct = pctOfReal(actualMonthlyOpEx);
+
+  const starterProfitPct =
+    actualProfitAmt > 0 && actualOpExPct !== null && actualOpExPct <= tap.opexPct
+      ? tap.profitPct
+      : 1;
+
+  const diagnosis =
+    monthlyRealRevenue <= 0
+      ? "NEGATIVE_REAL_REVENUE: Direct costs eat 100% of sales—Profit First cannot run until prices rise or COGS drops."
+      : opExOverBudgetMonthly > 0
+        ? `OPEX_BLOATED: Rent, ads, staff & loan EMI (${round(actualMonthlyOpEx, 2)}/mo = ${actualOpExPct}% of Real Revenue) exceed the Profit First limit (${maxHealthyMonthlyOpEx}/mo = ${tap.opexPct}%). Trim ${opExOverBudgetMonthly}/mo or raise prices before scaling.`
+        : `PROFIT_FIRST_FIT: Your overhead fits cleanly inside the ${tap.opexPct}% OpEx cap—transferring ${tap.profitPct}% to Profit on the 10th & 25th works from Day 1.`;
+
+  return {
+    rhythm: "Twice monthly (10th & 25th): deposit into Income -> split Real Revenue across Profit, Owner's Pay, Tax & OpEx",
+    tierLabel: tap.tierLabel,
+    monthlyTopLineRevenue: round(monthlyTopLineRevenue, 2),
+    monthlyMaterialsAndDirect: round(monthlyMaterialsAndDirect, 2),
+    monthlyRealRevenue: round(monthlyRealRevenue, 2),
+    annualRealRevenue: round(annualRealRevenue, 2),
+    maxHealthyMonthlyOpEx,
+    actualMonthlyOpEx: round(actualMonthlyOpEx, 2),
+    opExOverBudgetMonthly,
+    starterProfitPct,
+    currentCaps: {
+      profitPct: pctOfReal(actualProfitAmt),
+      ownerPayPct: pctOfReal(ownerDraw),
+      taxPct: pctOfReal(actualTaxAmt),
+      opexPct: actualOpExPct,
+    },
+    targetAccounts,
+    diagnosis,
+  };
+}
+
 export function evaluateViability(input) {
   const tierResolved = resolveTiers(
     input.tiers,
@@ -1361,6 +1467,19 @@ export function evaluateViability(input) {
   };
 
   const proofInfo = PROOF_LEVELS[proofLevel];
+  const profitFirst = buildProfitFirstPlan({
+    targetMonthlyUnits: cappedTarget,
+    realizedRevenuePerUnit: metrics.realizedRevenuePerUnit,
+    contributionMargin: metrics.contributionMargin,
+    blendedCac: metrics.blendedCac,
+    expectedPeriods: metrics.expectedCustomerPeriods,
+    fixedMonthly,
+    ownerDraw,
+    monthlyEmi,
+    taxRate,
+    staffStepUnits,
+    staffStepCost,
+  });
 
   return {
     inputs: {
@@ -1435,6 +1554,7 @@ export function evaluateViability(input) {
     sustainability5Years,
     survivalProbability,
     capitalAllocation,
+    profitFirst,
     recommendations: {
       fixMyBusiness,
       stopLossRule,

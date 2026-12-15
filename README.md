@@ -73,6 +73,7 @@ business-validator-skill/
 │   ├── deep-research-protocol.md                # Multi-wave catch, local operators & source transparency
 │   ├── regional-presets.md                      # India, US/Canada, UK/EU, SEA, LATAM & MENA baselines
 │   ├── capital-allocation-and-backtest.md       # Capital allocation profiles & 5-year horizon guide
+│   ├── profit-first-operating-system.md         # Profit First 5-account cash-management & OpEx caps
 │   ├── government-permits-and-precautions.md    # Loan rules (EMI/DSCR), Day-1 vs. threshold permits & precautions
 │   ├── strategy-stress-tests.md                 # Failure-mode tests for common strategies
 │   ├── tycoon-and-ad-playbooks.md               # Tata/Ambani/Adani/Zoho/Costco/Bezos/Spanx playbooks & CAC ad tactics

@@ -701,6 +701,15 @@ test("MCP JSON-RPC server, benchmarks dataset, CLI & eval harness work", () => {
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+
+  // Standalone skill script export_deliverables.mjs --smoke-test works without bin/
+  const standaloneHtml = execFileSync(
+    process.execPath,
+    [path.join(REPO_ROOT, "scripts", "export_deliverables.mjs"), "--smoke-test", "--title", "Skill Test", "--price", "$29"],
+    { encoding: "utf8" }
+  );
+  assert.match(standaloneHtml, /Skill Test/);
+  assert.match(standaloneHtml, /\$29/);
   const stratCliOut = execFileSync(
     process.execPath,
     [path.join(REPO_ROOT, "scripts", "strategy_backtest.mjs"), "--json"],

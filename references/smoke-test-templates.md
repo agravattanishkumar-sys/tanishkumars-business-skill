@@ -2,8 +2,8 @@
 
 Use these ready-to-customize templates during **Phase 5 (7–14 Day Validation Plan)** so founders test real buyer demand *before* spending major capital.
 
-> **CLI Shortcut:** Generate a ready-to-host HTML waitlist/pre-order page in 1 second with:
-> `node bin/business-validator.mjs --smoke-test smoke-test.html`
+> **Skill Script Shortcut:** Generate a ready-to-host HTML waitlist/pre-order page in 1 second from the skill folder:
+> `node ./scripts/export_deliverables.mjs --smoke-test --title "Pilot Offer" --price "$49" > smoke-test.html`
 
 ---
 
