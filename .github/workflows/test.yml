@@ -25,6 +25,7 @@ jobs:
           node --check scripts/viability_math.mjs
           node --check scripts/backtest_archetypes.mjs
           node --check scripts/strategy_backtest.mjs
+          node --check scripts/export_deliverables.mjs
           node --check scripts/mcp_server.mjs
           node --check scripts/eval_harness.mjs
           node --check web/app.js

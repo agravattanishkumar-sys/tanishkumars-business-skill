@@ -76,18 +76,22 @@ business-validator-skill/
 │   ├── government-permits-and-precautions.md    # Loan rules (EMI/DSCR), Day-1 vs. threshold permits & precautions
 │   ├── strategy-stress-tests.md                 # Failure-mode tests for common strategies
 │   ├── tycoon-and-ad-playbooks.md               # Tata/Ambani/Adani/Zoho/Costco/Bezos/Spanx playbooks & CAC ad tactics
+│   ├── mcp-workflows.md                         # Multi-MCP handoff safety gates for ad/storefront MCPs
+│   ├── smoke-test-templates.md                  # Ready-to-run ad hooks, outreach scripts & deposit checklist
 │   ├── adversarial-and-scoring.md               # 3-persona panel, assumptions matrix, 100-pt scorecard, Mom Test
 │   └── verdict-rubric.md                        # Directive mapping, sustainability & 10-section template
 ├── scripts/
-│   ├── viability_math.mjs                       # Unit-economics, loan, capital allocation & 5-yr engine
+│   ├── viability_math.mjs                       # Unit-economics, loan, Monte Carlo, capital allocation & 5-yr engine
 │   ├── backtest_archetypes.mjs                  # 5-year backtest across all 6 business archetypes
 │   ├── strategy_backtest.mjs                    # Tycoon strategy backtester, custom turnaround & ad tactic matcher
+│   ├── export_deliverables.mjs                  # 60-month Excel CSV, 10-slide pitch memo & HTML smoke-test generator
 │   ├── mcp_server.mjs                           # Zero-dependency stdio MCP JSON-RPC 2.0 server
 │   └── eval_harness.mjs                         # Automated benchmark evaluation harness
 ├── examples/
 │   ├── sample-evaluation.md                     # KILL example (D2C cold brew)
 │   ├── saas-go-evaluation.md                    # GO example (B2B niche SaaS)
-│   └── cloud-kitchen-pivot-evaluation.md        # PIVOT example (Austin delivery cloud kitchen)
+│   ├── cloud-kitchen-pivot-evaluation.md        # PIVOT example (Austin delivery cloud kitchen)
+│   └── case-studies.md                          # Real-world post-mortem & turnaround case studies
 └── tests/
     ├── run_tests.mjs                            # Automated unit, MCP, CLI, link & frontmatter suite
     └── eval_prompts.md                          # 8 cross-agent benchmark prompts
@@ -125,12 +129,14 @@ node bin/business-validator.mjs --web
 
 Includes 9 archetype presets, 6 regional permit/benchmark profiles, 2-tier combo pricing mixer, receivable-lag & seasonality modeling, **"Fix My Business" Auto-Solver**, **Scenario A vs. B** comparison, **shareable URL hash links**, and Markdown report export.
 
-### 2. Interactive CLI Wizard
-Run a guided terminal interview with unknown-buyer recommendations, capital allocation, loan DSCR checks, and Markdown export:
+### 2. Interactive CLI Wizard & Deliverable Exports
+Run a guided terminal interview with unknown-buyer recommendations, capital allocation, loan DSCR checks, and instant exports (60-month Excel/Sheets `.csv`, 10-slide investor/bank pitch memo, and single-file HTML smoke-test page):
 
 ```bash
-node bin/business-validator.mjs --out my-business-report.md
+node bin/business-validator.mjs --out my-report.md --csv cashflow-60mo.csv --pitch-outline pitch.md --smoke-test pilot.html
 ```
+
+See [SECURITY.md](./SECURITY.md) for the zero-dependency, zero-telemetry permission audit.
 
 ### 3. MCP Server Mode (Claude Desktop, Cursor, Codex, Antigravity)
 Connect `scripts/mcp_server.mjs` as a local stdio MCP server in your `mcp_config.json` / `claude_desktop_config.json`:

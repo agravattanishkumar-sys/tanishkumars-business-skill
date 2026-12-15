@@ -7,6 +7,11 @@ import { fileURLToPath } from "node:url";
 import { evaluateViability } from "../scripts/viability_math.mjs";
 import { runBacktest } from "../scripts/backtest_archetypes.mjs";
 import { backtestStrategies, matchAdvertisingTactics } from "../scripts/strategy_backtest.mjs";
+import {
+  generate60MonthCsv,
+  generatePitchOutlineMarkdown,
+  generateSmokeTestLandingHtml,
+} from "../scripts/export_deliverables.mjs";
 import { handleJsonRpc } from "../scripts/mcp_server.mjs";
 import { createWebServer } from "../bin/business-validator.mjs";
 
@@ -470,7 +475,8 @@ test("SKILL.md frontmatter, relative links, and reference consistency pass", () 
     );
   }
 
-  // Ensure Phase 0 capability gate, plain-language rule, and sustainability exist in SKILL.md
+  // Ensure Phase 0 capability gate, plain-language rule, token budget (<= 120 lines), and sustainability exist
+  assert.ok(skillContent.split(/\r?\n/).length <= 120, "SKILL.md exceeded 120-line context budget");
   assert.ok(skillContent.includes("## Phase 0: Model & Tool Capability Gate"), "SKILL.md missing Phase 0 capability gate");
   assert.ok(skillContent.includes("In Simple Words"), "SKILL.md missing plain-language rule");
   assert.ok(skillContent.includes("Sustainability"), "SKILL.md missing sustainability prediction");
@@ -502,7 +508,10 @@ test("SKILL.md frontmatter, relative links, and reference consistency pass", () 
   assert.ok(fs.existsSync(path.join(REPO_ROOT, ".github", "ISSUE_TEMPLATE", "new-benchmark.yml")));
   assert.ok(fs.existsSync(path.join(REPO_ROOT, ".github", "PULL_REQUEST_TEMPLATE.md")));
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "CONTRIBUTING.md")));
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "SECURITY.md")));
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "package.json")));
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "scripts", "export_deliverables.mjs")));
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "examples", "case-studies.md")));
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "bin", "business-validator.mjs")));
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "web", "index.html")));
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "web", "app.js")));
@@ -595,8 +604,44 @@ test("MCP JSON-RPC server, benchmarks dataset, CLI & eval harness work", () => {
     webHtml.includes('id="scenarioComparePanel"') &&
       webHtml.includes('id="solverSummary"') &&
       webHtml.includes('id="strategyBacktestBody"') &&
-      webHtml.includes('id="adPlanBox"')
+      webHtml.includes('id="adPlanBox"') &&
+      webHtml.includes('id="exportCsvBtn"') &&
+      webHtml.includes('id="exportPitchBtn"') &&
+      webHtml.includes('id="exportSmokeBtn"')
   );
+
+  // Verify 60-month CSV, 10-slide pitch memo, and smoke-test HTML exporters + XSS escaping
+  const csvOut = generate60MonthCsv({
+    archetype: "saas",
+    price: 79,
+    directCost: 6,
+    fixedMonthly: 1800,
+    cac: 150,
+    organicShare: 0.3,
+    monthlyChurn: 0.05,
+    capital: 18000,
+    upfrontCapex: 1000,
+    targetMonthlyUnits: 60,
+  });
+  const csvLines = csvOut.trim().split(/\r?\n/);
+  assert.equal(csvLines.length, 61);
+  assert.match(csvLines[0], /^Month,Year,Units,/);
+
+  const samplePitch = generatePitchOutlineMarkdown(
+    { idea: "TestCo", location: "Austin, TX", region: "us_canada", archetype: "saas", buyer: "Managers" },
+    evalPayload,
+    stratPayload,
+    benchPayload.benchmarks
+  );
+  assert.match(samplePitch, /## Slide 10:/);
+
+  const smokeHtml = generateSmokeTestLandingHtml({
+    title: '<script>alert("xss")</script>',
+    subtitle: "Pilot",
+    priceLabel: "$49",
+  });
+  assert.ok(!smokeHtml.includes("<script>alert"));
+  assert.ok(smokeHtml.includes("&lt;script&gt;"));
   assert.ok(
     webJs.includes("renderComparison") &&
       webJs.includes("syncUrlHash") &&
@@ -637,6 +682,25 @@ test("MCP JSON-RPC server, benchmarks dataset, CLI & eval harness work", () => {
   const cliHelp = execFileSync(process.execPath, [cliPath, "--help"], { encoding: "utf8" });
   assert.match(cliHelp, /--web/);
   assert.match(cliHelp, /--strategies/);
+  assert.match(cliHelp, /--csv/);
+
+  // CLI --demo export verification into temp files
+  const tmpDir = fs.mkdtempSync(path.join(REPO_ROOT, ".tmp-test-"));
+  try {
+    const tmpCsv = path.join(tmpDir, "out.csv");
+    const tmpPitch = path.join(tmpDir, "pitch.md");
+    const tmpSmoke = path.join(tmpDir, "smoke.html");
+    execFileSync(
+      process.execPath,
+      [cliPath, "--demo", "--csv", tmpCsv, "--pitch-outline", tmpPitch, "--smoke-test", tmpSmoke],
+      { encoding: "utf8" }
+    );
+    assert.equal(fs.readFileSync(tmpCsv, "utf8").trim().split(/\r?\n/).length, 61);
+    assert.match(fs.readFileSync(tmpPitch, "utf8"), /## Slide 1:/);
+    assert.match(fs.readFileSync(tmpSmoke, "utf8"), /<!doctype html>/);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
   const stratCliOut = execFileSync(
     process.execPath,
     [path.join(REPO_ROOT, "scripts", "strategy_backtest.mjs"), "--json"],
