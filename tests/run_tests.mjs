@@ -485,12 +485,14 @@ test("SKILL.md frontmatter, relative links, and reference consistency pass", () 
       skillContent.includes(`./examples/${exFile}`),
       `Example file not linked from SKILL.md: ${exFile}`
     );
-    const exContent = fs.readFileSync(path.join(exampleDir, exFile), "utf8");
-    for (let i = 1; i <= 10; i += 1) {
-      assert.ok(
-        exContent.includes(`### ${i}.`),
-        `Example ${exFile} missing section ### ${i}.`
-      );
+    if (exFile.endsWith("-evaluation.md")) {
+      const exContent = fs.readFileSync(path.join(exampleDir, exFile), "utf8");
+      for (let i = 1; i <= 10; i += 1) {
+        assert.ok(
+          exContent.includes(`### ${i}.`),
+          `Example ${exFile} missing section ### ${i}.`
+        );
+      }
     }
   }
 

@@ -28,7 +28,7 @@ jobs:
         run: |
           mkdir -p _site/web _site/scripts _site/data
           cp -r web/* _site/web/
-          cp scripts/viability_math.mjs scripts/backtest_archetypes.mjs scripts/strategy_backtest.mjs _site/scripts/
+          cp scripts/viability_math.mjs scripts/backtest_archetypes.mjs scripts/strategy_backtest.mjs scripts/export_deliverables.mjs _site/scripts/
           cp data/benchmarks.json _site/data/
           printf '%s\n' '<!doctype html><html><head><meta http-equiv="refresh" content="0; url=./web/"></head><body><a href="./web/">Open Business Validator</a></body></html>' > _site/index.html
 

@@ -18,6 +18,11 @@ import { fileURLToPath } from "node:url";
 import { evaluateViability } from "../scripts/viability_math.mjs";
 import { runBacktest } from "../scripts/backtest_archetypes.mjs";
 import { backtestStrategies } from "../scripts/strategy_backtest.mjs";
+import {
+  generate60MonthCsv,
+  generatePitchOutlineMarkdown,
+  generateSmokeTestLandingHtml,
+} from "../scripts/export_deliverables.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -44,13 +49,17 @@ Usage:
   business-validator [options]
 
 Options:
-  --out <file.md>   Save a Markdown validation report in interactive mode
-  --backtest        Run the 5-year sustainability backtest across all archetypes
-  --strategies      Backtest tycoon playbooks & ad tactics on sample business
-  --web             Launch the local interactive Web Simulator (default port 4173)
-  --port <num>      Port for --web (default 4173)
-  --mcp             Start the stdio MCP JSON-RPC server
-  --help            Show this help`);
+  --out <file.md>             Save a Markdown validation report in interactive mode
+  --csv <file.csv>            Export 60-month cashflow & P&L CSV in interactive mode (or with --demo)
+  --pitch-outline <file.md>   Export 10-slide investor/bank pitch memo
+  --smoke-test <file.html>    Generate a ready-to-host HTML smoke-test waitlist page
+  --demo                      Use built-in sample scenario with --csv / --pitch-outline / --smoke-test
+  --backtest                  Run the 5-year sustainability backtest across all archetypes
+  --strategies                Backtest tycoon playbooks & ad tactics on sample business
+  --web                       Launch the local interactive Web Simulator (default port 4173)
+  --port <num>                Port for --web (default 4173)
+  --mcp                       Start the stdio MCP JSON-RPC server
+  --help                      Show this help`);
 }
 
 export function createWebServer() {
@@ -164,7 +173,7 @@ ${stratOut.advertisingPlan.profitOptimizationLevers.map((l) => `- **Profit Lever
 `;
 }
 
-async function runInteractiveWizard(outPath) {
+async function runInteractiveWizard(opts = {}) {
   const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
@@ -260,10 +269,34 @@ async function runInteractiveWizard(outPath) {
 
     console.log(`\n${report}`);
 
-    const savePath = outPath || (await ask("Save report to file? (enter path or press Enter to skip)", ""));
+    const savePath = opts.out || (await ask("Save report to file? (enter path or press Enter to skip)", ""));
     if (savePath) {
       fs.writeFileSync(path.resolve(process.cwd(), savePath), report, "utf8");
       console.log(`Saved report to ${savePath}`);
+    }
+    if (opts.csv) {
+      const csv = generate60MonthCsv(inputObj);
+      fs.writeFileSync(path.resolve(process.cwd(), opts.csv), csv, "utf8");
+      console.log(`Saved 60-month CSV to ${opts.csv}`);
+    }
+    if (opts.pitchOutline) {
+      const pitch = generatePitchOutlineMarkdown(
+        { idea, location, region, archetype, buyer },
+        res,
+        stratOut,
+        regionalData
+      );
+      fs.writeFileSync(path.resolve(process.cwd(), opts.pitchOutline), pitch, "utf8");
+      console.log(`Saved 10-slide pitch outline to ${opts.pitchOutline}`);
+    }
+    if (opts.smokeTest) {
+      const html = generateSmokeTestLandingHtml({
+        title: idea,
+        subtitle: `Built for ${buyer} in ${location}`,
+        priceLabel: String(price),
+      });
+      fs.writeFileSync(path.resolve(process.cwd(), opts.smokeTest), html, "utf8");
+      console.log(`Saved smoke-test HTML page to ${opts.smokeTest}`);
     }
   } finally {
     rl.close();
@@ -320,9 +353,70 @@ if (isMain) {
     const port = portIdx !== -1 && argv[portIdx + 1] ? Number(argv[portIdx + 1]) : 4173;
     startWebServer(Number.isFinite(port) && port > 0 ? port : 4173);
   } else {
-    const outIdx = argv.indexOf("--out");
-    const outPath = outIdx !== -1 ? argv[outIdx + 1] : null;
-    runInteractiveWizard(outPath).catch((err) => {
+    const getFlag = (name) => {
+      const idx = argv.indexOf(name);
+      return idx !== -1 ? argv[idx + 1] : null;
+    };
+    const csvPath = getFlag("--csv");
+    const pitchPath = getFlag("--pitch-outline");
+    const smokePath = getFlag("--smoke-test");
+    const outPath = getFlag("--out");
+
+    if (argv.includes("--demo") && (csvPath || pitchPath || smokePath)) {
+      const demoInput = {
+        archetype: "saas",
+        price: 79,
+        directCost: 6,
+        fixedMonthly: 1800,
+        cac: 150,
+        organicShare: 0.3,
+        monthlyChurn: 0.05,
+        capital: 18000,
+        upfrontCapex: 1000,
+        targetMonthlyUnits: 60,
+      };
+      const res = evaluateViability(demoInput);
+      const stratOut = backtestStrategies(demoInput);
+      const db = loadBenchmarks();
+      const regionalData = db.regions.us_canada.archetypes.saas;
+      if (csvPath) {
+        fs.writeFileSync(path.resolve(process.cwd(), csvPath), generate60MonthCsv(demoInput), "utf8");
+        console.log(`Saved demo 60-month CSV to ${csvPath}`);
+      }
+      if (pitchPath) {
+        fs.writeFileSync(
+          path.resolve(process.cwd(), pitchPath),
+          generatePitchOutlineMarkdown(
+            { idea: "B2B Compliance Tracker", location: "Texas, US", region: "us_canada", archetype: "saas", buyer: "Commercial Property Managers" },
+            res,
+            stratOut,
+            regionalData
+          ),
+          "utf8"
+        );
+        console.log(`Saved demo pitch outline to ${pitchPath}`);
+      }
+      if (smokePath) {
+        fs.writeFileSync(
+          path.resolve(process.cwd(), smokePath),
+          generateSmokeTestLandingHtml({
+            title: "Automated COI Compliance Tracker",
+            subtitle: "Save 5+ hours/week chasing subcontractor insurance certificates",
+            priceLabel: "$79/mo",
+          }),
+          "utf8"
+        );
+        console.log(`Saved demo smoke-test HTML to ${smokePath}`);
+      }
+      process.exit(0);
+    }
+
+    runInteractiveWizard({
+      out: outPath,
+      csv: csvPath,
+      pitchOutline: pitchPath,
+      smokeTest: smokePath,
+    }).catch((err) => {
       console.error(`Error: ${err.message}`);
       process.exit(1);
     });

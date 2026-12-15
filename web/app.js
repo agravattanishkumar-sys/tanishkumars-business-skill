@@ -1,6 +1,11 @@
 import { evaluateViability } from "../scripts/viability_math.mjs";
 import { ARCHETYPE_BENCHMARKS } from "../scripts/backtest_archetypes.mjs";
 import { backtestStrategies } from "../scripts/strategy_backtest.mjs";
+import {
+  generate60MonthCsv,
+  generatePitchOutlineMarkdown,
+  generateSmokeTestLandingHtml,
+} from "../scripts/export_deliverables.mjs";
 
 const FIELDS = [
   "archetype",
@@ -536,6 +541,53 @@ el("copyLinkBtn").addEventListener("click", async () => {
   } catch {
     el("copyLinkBtn").textContent = "Copy URL from Address Bar";
   }
+});
+
+function downloadTextFile(content, filename, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+el("exportCsvBtn").addEventListener("click", () => {
+  if (!lastResult) return;
+  try {
+    const csv = generate60MonthCsv(lastResult.input);
+    downloadTextFile(csv, `cashflow-60mo-${lastResult.input.archetype}.csv`, "text/csv");
+  } catch (err) {
+    el("errorBanner").textContent = err.message;
+    el("errorBanner").hidden = false;
+  }
+});
+
+el("exportPitchBtn").addEventListener("click", () => {
+  if (!lastResult) return;
+  const { input, res } = lastResult;
+  const region = el("region").value;
+  const stratOut = backtestStrategies(input);
+  const regionalData = benchmarksDb?.regions?.[region]?.archetypes?.[input.archetype] ?? null;
+  const md = generatePitchOutlineMarkdown(
+    { idea: `${input.archetype.toUpperCase()} Venture`, location: region, region, archetype: input.archetype },
+    res,
+    stratOut,
+    regionalData
+  );
+  downloadTextFile(md, `pitch-outline-${input.archetype}.md`, "text/markdown");
+});
+
+el("exportSmokeBtn").addEventListener("click", () => {
+  if (!lastResult) return;
+  const { input } = lastResult;
+  const html = generateSmokeTestLandingHtml({
+    title: `Early Access: ${input.archetype.toUpperCase()} Pilot`,
+    subtitle: "Reserve your pilot spot before public launch.",
+    priceLabel: fmtMoney(input.price),
+  });
+  downloadTextFile(html, `smoke-test-${input.archetype}.html`, "text/html");
 });
 
 el("exportBtn").addEventListener("click", () => {
