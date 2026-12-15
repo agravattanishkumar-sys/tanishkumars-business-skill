@@ -70,7 +70,7 @@ Wait for the user's answers before Phase 3. (Only proceed without answers if the
 
 ### Phase 3: Exhaustive Deep Research — Find the Catch & Local Operators
 
-Follow [Deep Research Protocol](./references/deep-research-protocol.md) across multiple search waves until no new major catches emerge:
+Follow [Deep Research Protocol](./references/deep-research-protocol.md) and [Regional Presets](./references/regional-presets.md) across multiple search waves until no new major catches emerge:
 1. **Local Area & Existing Operators (Mandatory):** Find who is **already doing this exact or adjacent business in that city/neighborhood/region**, their pricing, customer reviews/complaints, and local market saturation (Underserved / Balanced / Saturated).
 2. **Broader Competitors & Substitutes:** Public pricing, free alternatives, bundles, and switching friction.
 3. **Industry Benchmarks:** Realistic CAC, margins, churn, refund rates, local rent/wages/shipping.

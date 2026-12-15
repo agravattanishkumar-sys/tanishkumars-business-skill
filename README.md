@@ -27,6 +27,7 @@ business-validator-skill/
 ├── references/
 │   ├── discovery-questions.md                   # Location-first & archetype-specific intake
 │   ├── deep-research-protocol.md                # Multi-wave catch & local competitor research
+│   ├── regional-presets.md                      # Regional fee, tax, COD/RTO & compliance baselines
 │   ├── strategy-stress-tests.md                 # Failure-mode tests for common strategies
 │   ├── adversarial-and-scoring.md               # 3-persona panel, assumptions matrix, 100-pt scorecard, Mom Test
 │   └── verdict-rubric.md                        # Directive mapping, sustainability & report template
