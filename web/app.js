@@ -45,6 +45,7 @@ const FIELDS = [
   "otherMonthlyIncome",
   "emergencySavings",
   "creditScore",
+  "strategyPitch",
   "seasonality",
 ];
 
@@ -142,6 +143,7 @@ function applyPreset(input) {
     otherMonthlyIncome: 0,
     emergencySavings: 0,
     creditScore: "",
+    strategyPitch: "",
     seasonality: "flat",
   };
   el("pledgingProperty").checked = false;
@@ -217,6 +219,7 @@ function readInput() {
     emergencySavings: Number(el("emergencySavings").value),
     creditScore: el("creditScore").value === "" ? null : Number(el("creditScore").value),
     pledgingProperty: el("pledgingProperty").checked,
+    strategyPitch: el("strategyPitch").value,
     seasonality: el("seasonality").value,
     tiers,
   };
@@ -310,7 +313,45 @@ function renderCashChart(res) {
 
 function renderStrategyBacktest(input) {
   const strat = backtestStrategies(input);
+  const arch = strat.strategyArchitecture;
   const ad = strat.advertisingPlan;
+
+  el("strategyArchBox").innerHTML = `
+    <div class="insight-box">
+      <h4>Rumelt Kernel &amp; Playing to Win</h4>
+      <ul>
+        <li><strong>Kernel Status:</strong> ${arch.rumeltKernel.passesKernel ? "GOOD STRATEGY (Passes Kernel)" : arch.rumeltKernel.badStrategyFlags.join(" | ")}</li>
+        <li><strong>#1 Diagnosis:</strong> ${arch.rumeltKernel.diagnosis}</li>
+        <li><strong>How to Win:</strong> ${arch.playingToWin.howToWin}</li>
+      </ul>
+    </div>
+    <div class="insight-box">
+      <h4>7 Powers Moat (${arch.sevenPowers.powersCount}/7 Active)</h4>
+      <ul>
+        <li><strong>Copycat Risk:</strong> ${arch.sevenPowers.copycatRisk}</li>
+        <li><strong>Active Moats:</strong> ${arch.sevenPowers.activePowers.join(", ") || "None yet"}</li>
+        <li><strong>Build Next:</strong> ${arch.sevenPowers.missingPowers.slice(0, 3).join(", ")}</li>
+      </ul>
+    </div>
+    <div class="insight-box">
+      <h4>Blue Ocean ERRC Grid</h4>
+      <ul>
+        <li><strong>State:</strong> ${arch.blueOceanErrc.oceanState}</li>
+        <li><strong>Eliminate:</strong> ${arch.blueOceanErrc.eliminate[0]}</li>
+        <li><strong>Reduce:</strong> ${arch.blueOceanErrc.reduce[0]}</li>
+        <li><strong>Raise:</strong> ${arch.blueOceanErrc.raise[0]}</li>
+        <li><strong>Create:</strong> ${arch.blueOceanErrc.create[0]}</li>
+      </ul>
+    </div>
+    <div class="insight-box">
+      <h4>2029+ Future-Proof Readiness</h4>
+      <ul>
+        <li><strong>AI Risk:</strong> ${arch.futureProof2029.aiCommoditizationRisk}</li>
+        <li><strong>Discovery (AEO):</strong> ${arch.futureProof2029.discoveryShift2029}</li>
+      </ul>
+    </div>
+  `;
+
   el("adPlanBox").innerHTML = `
     <div class="insight-box">
       <h4>Best Ad Tactics (${ad.cacTier})</h4>

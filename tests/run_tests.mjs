@@ -1127,6 +1127,10 @@ test("5-book real case studies, CLI demo showcase & interactive video demo pass"
 
   const demoHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "demo.html"), "utf8");
   assert.ok(demoHtml.includes("evaluateViability") && demoHtml.includes("playPauseBtn"));
+  const indexHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
+  const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
+  assert.ok(indexHtml.includes("./demo.html") && indexHtml.includes('id="strategyPitch"') && indexHtml.includes('id="strategyArchBox"'));
+  assert.ok(webJs.includes("strategyArchBox") && webJs.includes("strategyPitch"));
   const caseStudiesMd = fs.readFileSync(path.join(REPO_ROOT, "examples", "case-studies.md"), "utf8");
   for (const book of [
     "The Mom Test",
