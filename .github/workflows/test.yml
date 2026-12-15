@@ -24,6 +24,7 @@ jobs:
           node --check bin/business-validator.mjs
           node --check scripts/viability_math.mjs
           node --check scripts/backtest_archetypes.mjs
+          node --check scripts/strategy_backtest.mjs
           node --check scripts/mcp_server.mjs
           node --check scripts/eval_harness.mjs
           node --check web/app.js
@@ -37,6 +38,9 @@ jobs:
 
       - name: Run 5-year multi-archetype backtest
         run: node scripts/backtest_archetypes.mjs
+
+      - name: Run tycoon strategy & advertising backtest
+        run: node scripts/strategy_backtest.mjs
 
       - name: Run benchmark eval harness
         run: node scripts/eval_harness.mjs

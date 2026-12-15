@@ -84,8 +84,9 @@ Follow [Deep Research Protocol](./references/deep-research-protocol.md) and [Reg
 1. **Run Base Case, Downside Stress-Test & 5-Year Sustainability Math**:
    - Compute contribution margin, break-even volume, LTV, LTV:CAC, CAC payback, `maxAllowableCacFor3xLtv`, working-capital runway (including owner living draw, payment/inventory cash lag, and seasonal slowdowns), loan EMI/DSCR, 12-month ramp cashflow, **5-year survival duration (`sustainability5Years`)**, **300-run survival probability (`survivalProbability`)**, **Capital Allocation (`capitalAllocation`)**, and **"Fix My Business" (`recommendations.fixMyBusiness`)** (using [Capital Allocation & Backtest](./references/capital-allocation-and-backtest.md)).
    - If Node.js is available, run [viability_math.mjs](./scripts/viability_math.mjs) (passing `--owner-draw`, `--inventory-months`, `--receivable-days`, `--seasonality`, `--proof-level`, `--archetype`, `--platform-fee`, `--discount-rate`, `--organic-share`, `--upfront-capex`, and `--loan-amount`/`--loan-apr`/`--loan-term-months` where applicable) and enforce `guardrails.recommendedDirectiveCap`; otherwise compute transparently step-by-step.
-2. **Stress-Test Strategy & Second-Order Effects**:
-   - Check against [Strategy Stress-Tests](./references/strategy-stress-tests.md), Phase 3 local/market findings, and incumbent 90-day counter-moves.
+2. **Stress-Test Strategy, Tycoon Playbooks & Advertising Tactics**:
+   - Check against [Strategy Stress-Tests](./references/strategy-stress-tests.md), [Tycoon & Ad Playbooks](./references/tycoon-and-ad-playbooks.md), Phase 3 local/market findings, and incumbent 90-day counter-moves.
+   - Run [strategy_backtest.mjs](./scripts/strategy_backtest.mjs) (if Node.js is available) to backtest famous leader strategies (Tata, Ambani, Adani, Zoho, Costco, Bezos, Spanx), synthesize a custom profitable turnaround strategy if needed, and match ad tactics to `maxAllowableCacFor3xLtv`.
 3. **Run Adversarial Panel, Risk Matrix & Sustainability Forecast**:
    - Follow [Adversarial & Scoring](./references/adversarial-and-scoring.md) for the 3-persona critique, Riskiest Assumptions Matrix, 100-point scorecard, and **6-month / 1–2 year / 3–5 year sustainability prediction**.
 
@@ -95,6 +96,7 @@ Output the complete assessment following [Verdict Rubric](./references/verdict-r
 - **Directive & Score**: `GO (SURVIVE)` / `PIVOT (CONDITIONAL)` / `KILL (HIGH RISK OF FAILURE)` with 100-point breakdown + Strategy Fit (`WORKS` / `NEEDS ADJUSTMENT` / `MISALIGNED`).
 - **Hidden Catches & Local Area Competitors** (named local operators found, local saturation, and `Assumption -> Market Reality -> The Catch`).
 - **Base vs. Stress-Test Unit Economics, Capital Allocation & 5-Year Horizon** (recommended capital split across ads/capex/runway/permits/buffer and how many years the model sustains).
+- **Strategy Fit, Tycoon Backtest & Advertising Plan** (which iconic playbooks survive vs. fail here, custom profitable strategy, CAC-matched ad channels + stop-loss rules, and top profit optimization levers).
 - **Adversarial Critique & Riskiest Assumptions Matrix**.
 - **Cheapest 7–14 Day Validation Tests** + **Mom Test Interview Questions**.
 - **Sustainability Prediction** (`0–6 Months`, `6–24 Months`, `2–5 Years`, exact `sustainability5Years` survival years, `survivalProbability` 2-yr/5-yr %, and biggest risk driver).

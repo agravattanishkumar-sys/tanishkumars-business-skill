@@ -14,6 +14,7 @@ import readline from "node:readline";
 import { fileURLToPath } from "node:url";
 import { evaluateViability } from "./viability_math.mjs";
 import { runBacktest } from "./backtest_archetypes.mjs";
+import { backtestStrategies } from "./strategy_backtest.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BENCHMARKS_PATH = path.resolve(__dirname, "..", "data", "benchmarks.json");
@@ -104,6 +105,35 @@ const TOOLS = [
       },
     },
   },
+  {
+    name: "backtest_tycoon_strategies",
+    description:
+      "Backtest iconic business leader playbooks (Tata, Ambani, Adani, Zoho, Costco, Bezos, Spanx) plus a custom turnaround strategy and CAC-matched advertising tactics for a business.",
+    inputSchema: {
+      type: "object",
+      required: ["price"],
+      properties: {
+        archetype: {
+          type: "string",
+          enum: ["saas", "d2c", "local", "agency", "marketplace", "content", "general"],
+        },
+        price: { type: "number" },
+        platformFee: { type: "number" },
+        refundRate: { type: "number" },
+        directCost: { type: "number" },
+        fixedMonthly: { type: "number" },
+        cac: { type: "number" },
+        organicShare: { type: "number" },
+        repeat: { type: "number" },
+        monthlyChurn: { type: "number" },
+        capital: { type: "number" },
+        loanAmount: { type: "number" },
+        loanApr: { type: "number" },
+        upfrontCapex: { type: "number" },
+        targetMonthlyUnits: { type: "number" },
+      },
+    },
+  },
 ];
 
 function handleToolCall(name, args = {}) {
@@ -112,6 +142,9 @@ function handleToolCall(name, args = {}) {
   }
   if (name === "backtest_business_archetypes") {
     return { benchmarks: runBacktest() };
+  }
+  if (name === "backtest_tycoon_strategies") {
+    return backtestStrategies(args);
   }
   if (name === "get_industry_benchmarks") {
     const db = loadBenchmarks();

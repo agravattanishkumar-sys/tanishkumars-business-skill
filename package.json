@@ -10,6 +10,7 @@
     "test": "node tests/run_tests.mjs",
     "self-test": "node scripts/viability_math.mjs --self-test",
     "backtest": "node scripts/backtest_archetypes.mjs",
+    "strategies": "node scripts/strategy_backtest.mjs",
     "eval": "node scripts/eval_harness.mjs",
     "mcp": "node scripts/mcp_server.mjs",
     "web": "node bin/business-validator.mjs --web"

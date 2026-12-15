@@ -1,5 +1,6 @@
 import { evaluateViability } from "../scripts/viability_math.mjs";
 import { ARCHETYPE_BENCHMARKS } from "../scripts/backtest_archetypes.mjs";
+import { backtestStrategies } from "../scripts/strategy_backtest.mjs";
 
 const FIELDS = [
   "archetype",
@@ -237,6 +238,40 @@ function renderCashChart(res) {
   `;
 }
 
+function renderStrategyBacktest(input) {
+  const strat = backtestStrategies(input);
+  const ad = strat.advertisingPlan;
+  el("adPlanBox").innerHTML = `
+    <div class="insight-box">
+      <h4>Best Ad Tactics (${ad.cacTier})</h4>
+      <ul>${ad.primaryAdTactics.map((t) => `<li>${t}</li>`).join("")}</ul>
+    </div>
+    <div class="insight-box">
+      <h4>Avoid &amp; Stop-Loss</h4>
+      <ul>
+        <li><strong>Stop-Loss:</strong> ${ad.stopLossRule}</li>
+        ${ad.avoidChannels.map((a) => `<li><strong>Avoid:</strong> ${a}</li>`).join("")}
+      </ul>
+    </div>
+    <div class="insight-box">
+      <h4>Top Profit Optimization Levers</h4>
+      <ul>${ad.profitOptimizationLevers.map((l) => `<li>${l}</li>`).join("")}</ul>
+    </div>
+  `;
+  el("strategyBacktestBody").innerHTML = strat.rankedStrategies
+    .map(
+      (r) =>
+        `<tr>
+          <td><strong>${r.leader}</strong><br/><span class="subtitle">${r.name}</span></td>
+          <td><code>${r.directiveCap}</code></td>
+          <td>${r.baseYearsSurvived ?? "N/A"}</td>
+          <td>${r.stressYearsSurvived ?? "N/A"}</td>
+          <td>${fmt(r.year5EndingCash)}</td>
+        </tr>`
+    )
+    .join("");
+}
+
 function renderInsights(archetype, region) {
   const container = el("regionalInsights");
   if (!benchmarksDb) {
@@ -399,6 +434,7 @@ function recalculate() {
       .join("");
 
     renderInsights(input.archetype, el("region").value);
+    renderStrategyBacktest(input);
   } catch (err) {
     errBanner.textContent = err.message;
     errBanner.hidden = false;

@@ -17,6 +17,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { evaluateViability } from "../scripts/viability_math.mjs";
 import { runBacktest } from "../scripts/backtest_archetypes.mjs";
+import { backtestStrategies } from "../scripts/strategy_backtest.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -45,6 +46,7 @@ Usage:
 Options:
   --out <file.md>   Save a Markdown validation report in interactive mode
   --backtest        Run the 5-year sustainability backtest across all archetypes
+  --strategies      Backtest tycoon playbooks & ad tactics on sample business
   --web             Launch the local interactive Web Simulator (default port 4173)
   --port <num>      Port for --web (default 4173)
   --mcp             Start the stdio MCP JSON-RPC server
@@ -100,7 +102,7 @@ function startWebServer(port = 4173) {
   return server;
 }
 
-function formatMarkdownReport(meta, res, regionalData, buyerWedges) {
+function formatMarkdownReport(meta, res, regionalData, buyerWedges, stratOut) {
   const m = res.metrics;
   const s = res.scenarios.stressCase;
   const s5 = res.sustainability5Years;
@@ -152,6 +154,13 @@ ${permits}
 
 ## Regional Silent Catches to Watch
 ${catches}
+
+## Tycoon Strategy Backtest & Advertising Tactics
+- **Best Ranked Strategy:** ${stratOut.bestStrategy.leader} — ${stratOut.bestStrategy.name} (\`${stratOut.bestStrategy.directiveCap}\`, Stress Survival: ${stratOut.bestStrategy.stressYearsSurvived ?? "N/A"} yrs)
+- **CAC Tier:** ${stratOut.advertisingPlan.cacTier} (Max Allowable CAC: ${stratOut.advertisingPlan.maxAllowableCacFor3xLtv})
+- **Stop-Loss Rule:** ${stratOut.advertisingPlan.stopLossRule}
+${stratOut.advertisingPlan.primaryAdTactics.map((t) => `- **Ad Tactic:** ${t}`).join("\n")}
+${stratOut.advertisingPlan.profitOptimizationLevers.map((l) => `- **Profit Lever:** ${l}`).join("\n")}
 `;
 }
 
@@ -219,7 +228,7 @@ async function runInteractiveWizard(outPath) {
     const upfrontCapex = await askNum("16. Upfront capex/fit-out/permits/MOQ", 300000);
     const targetMonthlyUnits = await askNum("17. Target monthly sales volume", 1400);
 
-    const res = evaluateViability({
+    const inputObj = {
       archetype,
       price,
       platformFee,
@@ -236,14 +245,17 @@ async function runInteractiveWizard(outPath) {
       loanTermMonths,
       upfrontCapex,
       targetMonthlyUnits,
-    });
+    };
+    const res = evaluateViability(inputObj);
+    const stratOut = backtestStrategies(inputObj);
 
     const regionalData = db.regions[region]?.archetypes?.[archetype] ?? null;
     const report = formatMarkdownReport(
       { idea, location, region, archetype, buyer },
       res,
       regionalData,
-      buyerWedges
+      buyerWedges,
+      stratOut
     );
 
     console.log(`\n${report}`);
@@ -272,6 +284,28 @@ if (isMain) {
   }
   if (argv.includes("--backtest")) {
     console.table(runBacktest());
+    process.exit(0);
+  }
+  if (argv.includes("--strategies")) {
+    const demo = backtestStrategies({
+      archetype: "local",
+      price: 180,
+      platformFee: 0.08,
+      refundRate: 0.02,
+      directCost: 65,
+      fixedMonthly: 140000,
+      cac: 90,
+      organicShare: 0.4,
+      repeat: 4,
+      capital: 600000,
+      loanAmount: 800000,
+      loanApr: 13,
+      loanTermMonths: 36,
+      upfrontCapex: 750000,
+      targetMonthlyUnits: 1600,
+    });
+    console.table(demo.rankedStrategies);
+    console.log(JSON.stringify(demo.advertisingPlan, null, 2));
     process.exit(0);
   }
   if (argv.includes("--mcp")) {

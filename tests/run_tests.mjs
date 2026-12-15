@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { evaluateViability } from "../scripts/viability_math.mjs";
 import { runBacktest } from "../scripts/backtest_archetypes.mjs";
+import { backtestStrategies, matchAdvertisingTactics } from "../scripts/strategy_backtest.mjs";
 import { handleJsonRpc } from "../scripts/mcp_server.mjs";
 import { createWebServer } from "../bin/business-validator.mjs";
 
@@ -514,7 +515,36 @@ test("MCP JSON-RPC server, benchmarks dataset, CLI & eval harness work", () => {
   assert.equal(initResp.result.serverInfo.name, "business-validator-mcp");
 
   const listResp = handleJsonRpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-  assert.equal(listResp.result.tools.length, 3);
+  assert.equal(listResp.result.tools.length, 4);
+
+  const stratToolResp = handleJsonRpc({
+    jsonrpc: "2.0",
+    id: 21,
+    method: "tools/call",
+    params: {
+      name: "backtest_tycoon_strategies",
+      arguments: {
+        archetype: "local",
+        price: 180,
+        platformFee: 0.08,
+        refundRate: 0.02,
+        directCost: 65,
+        fixedMonthly: 140000,
+        cac: 90,
+        organicShare: 0.4,
+        repeat: 4,
+        capital: 600000,
+        loanAmount: 800000,
+        loanApr: 13,
+        upfrontCapex: 750000,
+        targetMonthlyUnits: 1600,
+      },
+    },
+  });
+  assert.equal(stratToolResp.result.isError, false);
+  const stratPayload = JSON.parse(stratToolResp.result.content[0].text);
+  assert.equal(stratPayload.rankedStrategies.length, 9);
+  assert.ok(stratPayload.advertisingPlan.primaryAdTactics.length >= 2);
 
   const evalToolResp = handleJsonRpc({
     jsonrpc: "2.0",
@@ -556,11 +586,38 @@ test("MCP JSON-RPC server, benchmarks dataset, CLI & eval harness work", () => {
     }
   }
 
-  // Verify Web UI solver, Scenario A/B comparison & shareable URL controls exist
+  // Verify Web UI solver, Scenario A/B comparison, tycoon strategy backtest & shareable URL controls exist
   const webHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
   const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
-  assert.ok(webHtml.includes('id="scenarioComparePanel"') && webHtml.includes('id="solverSummary"'));
-  assert.ok(webJs.includes("renderComparison") && webJs.includes("syncUrlHash"));
+  assert.ok(
+    webHtml.includes('id="scenarioComparePanel"') &&
+      webHtml.includes('id="solverSummary"') &&
+      webHtml.includes('id="strategyBacktestBody"') &&
+      webHtml.includes('id="adPlanBox"')
+  );
+  assert.ok(
+    webJs.includes("renderComparison") &&
+      webJs.includes("syncUrlHash") &&
+      webJs.includes("renderStrategyBacktest")
+  );
+
+  // Verify strategy_backtest.mjs unit API & CLI --strategies
+  const directStrat = backtestStrategies({
+    archetype: "d2c",
+    price: 18,
+    directCost: 13.5,
+    fixedMonthly: 600,
+    cac: 22.5,
+    repeat: 3.5,
+    capital: 4000,
+    targetMonthlyUnits: 150,
+  });
+  assert.equal(directStrat.baselineDirective, "KILL");
+  assert.equal(directStrat.rankedStrategies.length, 9);
+  const microAd = matchAdvertisingTactics(
+    evaluateViability({ price: 18, directCost: 13.5, cac: 22.5, repeat: 3.5, capital: 4000 })
+  );
+  assert.equal(microAd.cacTier, "MICRO (<10)");
 
   // Live stdio MCP subprocess test
   const mcpPath = path.join(REPO_ROOT, "scripts", "mcp_server.mjs");
@@ -573,10 +630,17 @@ test("MCP JSON-RPC server, benchmarks dataset, CLI & eval harness work", () => {
   assert.equal(lines.length, 2);
   assert.equal(JSON.parse(lines[1].result.content[0].text).benchmarks.length, 9);
 
-  // CLI --help & --backtest & eval harness
+  // CLI --help, --strategies & eval harness
   const cliPath = path.join(REPO_ROOT, "bin", "business-validator.mjs");
   const cliHelp = execFileSync(process.execPath, [cliPath, "--help"], { encoding: "utf8" });
   assert.match(cliHelp, /--web/);
+  assert.match(cliHelp, /--strategies/);
+  const stratCliOut = execFileSync(
+    process.execPath,
+    [path.join(REPO_ROOT, "scripts", "strategy_backtest.mjs"), "--json"],
+    { encoding: "utf8" }
+  );
+  assert.equal(JSON.parse(stratCliOut).rankedStrategies.length, 9);
   const evalHarnessPath = path.join(REPO_ROOT, "scripts", "eval_harness.mjs");
   const evalOut = execFileSync(process.execPath, [evalHarnessPath], { encoding: "utf8" });
   assert.match(evalOut, /All \d+ benchmark eval checks passed!/);

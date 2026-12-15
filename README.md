@@ -75,11 +75,13 @@ business-validator-skill/
 │   ├── capital-allocation-and-backtest.md       # Capital allocation profiles & 5-year horizon guide
 │   ├── government-permits-and-precautions.md    # Loan rules (EMI/DSCR), Day-1 vs. threshold permits & precautions
 │   ├── strategy-stress-tests.md                 # Failure-mode tests for common strategies
+│   ├── tycoon-and-ad-playbooks.md               # Tata/Ambani/Adani/Zoho/Costco/Bezos/Spanx playbooks & CAC ad tactics
 │   ├── adversarial-and-scoring.md               # 3-persona panel, assumptions matrix, 100-pt scorecard, Mom Test
 │   └── verdict-rubric.md                        # Directive mapping, sustainability & 10-section template
 ├── scripts/
 │   ├── viability_math.mjs                       # Unit-economics, loan, capital allocation & 5-yr engine
 │   ├── backtest_archetypes.mjs                  # 5-year backtest across all 6 business archetypes
+│   ├── strategy_backtest.mjs                    # Tycoon strategy backtester, custom turnaround & ad tactic matcher
 │   ├── mcp_server.mjs                           # Zero-dependency stdio MCP JSON-RPC 2.0 server
 │   └── eval_harness.mjs                         # Automated benchmark evaluation harness
 ├── examples/
@@ -144,7 +146,7 @@ Connect `scripts/mcp_server.mjs` as a local stdio MCP server in your `mcp_config
 }
 ```
 
-Exposes three MCP tools: `evaluate_business_viability`, `backtest_business_archetypes`, and `get_industry_benchmarks`.
+Exposes four MCP tools: `evaluate_business_viability`, `backtest_business_archetypes`, `get_industry_benchmarks`, and `backtest_tycoon_strategies`.
 
 ---
 
@@ -154,7 +156,8 @@ Exposes three MCP tools: `evaluate_business_viability`, `backtest_business_arche
 node tests/run_tests.mjs              # Full unit, MCP, CLI, link & frontmatter tests
 node scripts/viability_math.mjs --self-test
 node scripts/backtest_archetypes.mjs  # 5-year sustainability table across all 6 archetypes
-node scripts/eval_harness.mjs         # Automated benchmark verification
+node scripts/strategy_backtest.mjs     # Backtest Tata/Ambani/Adani/Zoho/Costco/Bezos/Spanx + ad tactics
+node scripts/eval_harness.mjs          # Automated benchmark verification
 ```
 
 ---
