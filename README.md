@@ -2,12 +2,15 @@
 
 A cross-agent skill built on the open [Agent Skills (`SKILL.md`)](https://agentskills.io) standard that works across **OpenAI Codex**, **Claude Code**, **Google Antigravity**, and any `SKILL.md`-compatible AI agent.
 
-Instead of giving generic encouragement, this skill makes the AI agent:
-1. **Understand the business first** (offer, customer, business archetype, and proposed strategy).
-2. **Ask only the missing critical questions** required to test survival (pricing, direct costs, acquisition channel, fixed overhead, runway, and strategy mechanics).
-3. **Run deep research to find the hidden catch** (investigate real competitors, pricing, industry CAC/margin benchmarks, regulatory/platform traps, and industry failure post-mortems when search tools are available).
-4. **Stress-test survival math & strategy fit** (does the business survive real-world unit economics, and does *this specific strategy* actually work for *this* business?).
-5. **Deliver an honest verdict** (`SURVIVE`, `CONDITIONAL`, or `HIGH RISK OF FAILURE`), ranked failure modes, exact survival thresholds, and cheap 7–14 day validation experiments.
+Instead of giving generic cheerleading, this skill forces the AI agent through a rigorous, evidence-first validation pipeline:
+1. **Understand & Restate Hypothesis**: Classifies the business archetype and turns the pitch into a falsifiable one-sentence hypothesis.
+2. **Ask Only Missing Critical Questions**: Gathers target buyer urgency, pricing/take-rate/refunds, direct costs, acquisition plan, capacity, and runway before judging.
+3. **Run Deep Research ("Find the Catch")**: Investigates real competitors, public pricing, complaint signals, failure post-mortems, regulatory/platform traps, and real CAC/margin benchmarks (with a transparent offline fallback when search tools aren't available).
+4. **Stress-Test Math, Strategy & Adversarial Panel**:
+   - Computes Base Case **plus** Stress Case (`CAC +50%`, `direct cost +15%`, `retention -25%`) and Severe Case unit economics via `scripts/viability_math.mjs`.
+   - Explicitly tests whether the user's **proposed strategy** fits or breaks in that exact business.
+   - Simulates a **3-Persona Adversarial Panel** (Skeptical Customer, Competitor CEO, Skeptical CFO) and ranks the **Riskiest Assumptions**.
+5. **Deliver Scored Verdict (`GO` / `PIVOT` / `KILL`) & Mom Test Plan**: Outputs a 100-point weighted scorecard, survival thresholds, and cheap 7–14 day validation experiments + non-leading Mom Test interview questions.
 
 ---
 
@@ -17,17 +20,19 @@ Instead of giving generic encouragement, this skill makes the AI agent:
 business-validator-skill/
 ├── SKILL.md                             # Core cross-agent skill instructions
 ├── README.md                            # Setup & usage guide
-├── SECURITY.md                          # Security & privacy guardrails
 ├── LICENSE                              # MIT License
 ├── references/
 │   ├── discovery-questions.md           # Archetype-specific intake questions
 │   ├── deep-research-protocol.md        # Deep research checklist to find hidden catches
 │   ├── strategy-stress-tests.md         # Failure-mode tests for common strategies
-│   └── verdict-rubric.md                # Survival thresholds & report template
+│   ├── adversarial-and-scoring.md       # 3-persona panel, assumptions matrix, 100-pt scorecard, Mom Test
+│   └── verdict-rubric.md                # Directive mapping & structured report template
 ├── scripts/
-│   └── viability_math.mjs               # Zero-dependency Node unit-economics calculator
-└── examples/
-    └── sample-evaluation.md             # End-to-end sample stress-test
+│   └── viability_math.mjs               # Zero-dependency Node unit-economics & stress-test calculator
+├── examples/
+│   └── sample-evaluation.md             # End-to-end sample stress-test
+└── tests/
+    └── run_tests.mjs                    # Automated math, scenario, link & skill-compliance test suite
 ```
 
 ---
@@ -37,8 +42,6 @@ business-validator-skill/
 > After pushing this repository to GitHub, replace `<your-github-username>` below with your GitHub handle.
 
 ### Option 1: Universal Skills CLI (`npx skills`)
-
-Works across Codex, Claude Code, Antigravity, and other supported agents:
 
 ```bash
 # Install into the current project
@@ -76,38 +79,32 @@ npx skills add <your-github-username>/business-validator-skill -g
 
 ---
 
-## Example Prompts
+## Calculator & Test Suite
 
-Once installed, ask your agent things like:
-- *"Use the business-validator skill to test my idea: I want to launch a \$29/mo AI bookkeeping tool for local restaurants using cold email."*
-- *"Will a neighborhood cloud kitchen survive if I compete by pricing 20% below restaurants on delivery apps?"*
-- *"Stress-test my B2B agency strategy: \$1,500/mo retainers acquired via LinkedIn outbound."*
-
-The agent will first ask you the missing financial and operational questions needed to evaluate the business honestly, then run the math and give a clear survival & strategy verdict.
-
----
-
-## Optional Math Helper
-
-Coding agents (or you) can also run the zero-dependency calculator directly with Node.js:
+Run the zero-dependency unit-economics & stress-test calculator directly with Node.js:
 
 ```bash
-node scripts/viability_math.mjs --price 49 --direct-cost 15 --fixed-monthly 2000 --cac 30 --repeat 3 --capital 10000
+# Standard / D2C / Service example
+node scripts/viability_math.mjs --price 49 --direct-cost 15 --fixed-monthly 2000 --cac 30 --repeat 3 --capital 10000 --target-monthly-units 120
+
+# Subscription / SaaS example
+node scripts/viability_math.mjs --price 29 --direct-cost 4 --fixed-monthly 1500 --cac 60 --monthly-churn 0.08 --capital 12000
+
+# Marketplace example (15% take-rate on $100 GMV, 3% refund rate)
+node scripts/viability_math.mjs --price 100 --take-rate 0.15 --refund-rate 0.03 --direct-cost 2 --fixed-monthly 2000 --cac 25 --repeat 6 --capital 15000
 ```
 
----
+Run the full repository test suite (calculator edge cases, archetypes, frontmatter, and link checks):
 
-## Security & Privacy
-
-- **Zero-dependency script:** `scripts/viability_math.mjs` performs pure math only (no filesystem, network, or shell calls) with strict flag allowlisting.
-- **Prompt-injection & query privacy:** Agents are instructed to treat fetched web content strictly as untrusted data and never send confidential user numbers or PII in search queries. See [SECURITY.md](./SECURITY.md).
+```bash
+node tests/run_tests.mjs
+```
 
 ---
 
 ## Pushing This Local Repo to GitHub
 
-If you haven't created the GitHub repository yet:
-1. Create a **Public** repository named `business-validator-skill` on GitHub (without initializing a README/license since this repo already has them).
+1. Create a **Public** repository named `business-validator-skill` on GitHub (leave README/license unchecked so it starts empty).
 2. Connect and push from `d:\REPO`:
    ```bash
    git remote add origin https://github.com/<your-github-username>/business-validator-skill.git

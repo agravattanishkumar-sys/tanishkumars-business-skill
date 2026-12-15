@@ -1,40 +1,20 @@
 # Verdict Rubric & Output Template
 
-Use this rubric to score survival and strategy fit objectively, then present the final report in the structured format below.
+Use this rubric together with [Adversarial & Scoring](./adversarial-and-scoring.md) to score survival and strategy fit objectively, then present the final report in the structured format below.
 
 ---
 
-## Survival Verdict Criteria
+## Directive & Survival Mapping
 
-### `SURVIVE` (Viable with disciplined execution)
-All or nearly all of these hold under realistic (not best-case) assumptions:
-- Positive contribution margin per unit/customer after COGS, fees, and realistic CAC.
-- Clear, urgent customer pain with an obvious reason to switch from current alternatives.
-- Break-even timeline fits well inside available cash runway and founder time.
-- Strategy matches ticket size, buyer behavior, and resources.
-- No single unmitigated fatal bottleneck (legal ban, impossible supply, platform-only risk).
-
-### `CONDITIONAL` (Fragile — can survive only if specific fixes are made)
-Core problem or demand looks plausible, **but** one or more critical weaknesses threaten survival:
-- Margins are too thin for the proposed acquisition channel.
-- Break-even requires optimistic volume or leaves less than ~3 months of cash buffer.
-- Differentiation is weak against established competitors.
-- Proposed strategy is mismatched or unproven, requiring a concrete pivot before scaling.
-
-### `HIGH RISK OF FAILURE` (Likely to fail as proposed)
-One or more structural deal-breakers appear under realistic math:
-- Negative contribution margin or CAC payback longer than customer lifetime.
-- Solution in search of a problem ("vitamin" with high switching friction).
-- Cash/runway runs out long before the business model or organic strategy can break even.
-- Fatal regulatory, supply, or platform-disintermediation flaw with no viable workaround.
-
----
+- **`GO / SURVIVE` (Score 75–100):** Positive contribution margin in both Base Case and Stress Case (CAC +50%, costs +15%, retention -25%), urgent already-budgeted customer pain, aligned strategy, and cash runway safely covering break-even.
+- **`PIVOT / CONDITIONAL` (Score 50–74):** Plausible customer demand, **but** margins are too thin for the proposed channel, break-even leaves <3–6 months buffer, differentiation is weak, or the strategy needs adjustment before scaling.
+- **`KILL / HIGH RISK OF FAILURE` (Score 0–49, or any Fatal Deal-Breaker):** Negative contribution margin, CAC payback longer than customer lifetime, LTV:CAC < 1.0x without organic distribution, unbudgeted "vitamin" with high switching friction, runway exhaustion before break-even, or blocking legal/supply catch.
 
 ## Strategy Fit Verdict Criteria
 
-- **`WORKS`**: The strategy fits unit economics, sales cycle, capital, and buyer behavior; only normal execution optimization is needed.
-- **`NEEDS ADJUSTMENT`**: The core direction has merit, but pricing, targeting, channel sequence, or funnel mechanics must change to avoid burning cash.
-- **`MISALIGNED`**: The strategy mathematically or behaviorally contradicts the business model and will accelerate failure if pursued.
+- **`WORKS`**: Fits unit economics, sales cycle, capital, and buyer behavior; only execution discipline is needed.
+- **`NEEDS ADJUSTMENT`**: Core direction works only after changing pricing, targeting, bundle size, or channel sequence.
+- **`MISALIGNED`**: Structurally contradicts unit economics or buyer behavior and accelerates cash burn.
 
 ---
 
@@ -44,24 +24,30 @@ Present your findings concisely using these exact sections:
 
 ```markdown
 ## 1. Verdict Summary
-- **Business Survival Verdict:** SURVIVE | CONDITIONAL | HIGH RISK OF FAILURE (Confidence: High / Medium / Low)
+- **Directive & Survival Verdict:** GO (SURVIVE) | PIVOT (CONDITIONAL) | KILL (HIGH RISK OF FAILURE) — **Score: XX/100** (Confidence: High / Medium / Low)
 - **Strategy Fit Verdict:** WORKS | NEEDS ADJUSTMENT | MISALIGNED
+- **Hypothesis Statement:** "[Segment] experiences [problem] at [frequency], currently uses [alternative], and will pay [price] for [offer] via [strategy] because [edge]."
 - **Bottom Line (2–3 sentences):** Plain-English conclusion on whether this survives and whether the strategy works.
 
-## 2. Business & Strategy Snapshot
-- Summarize the business model, target buyer, proposed strategy, and key known vs. assumed inputs.
+## 2. Scorecard Breakdown (100 Points)
+| Pillar | Score | Key Reason |
+| :--- | :---: | :--- |
+| Problem Urgency & Willingness to Pay | /20 | ... |
+| Unit Economics & Runway Resilience | /25 | ... |
+| Strategy-to-Business Fit | /20 | ... |
+| Competitive Position & Moat | /15 | ... |
+| Execution, Supply & Regulatory Feasibility | /20 | ... |
 
 ## 3. The Hidden Catches (Deep Research Findings)
-- **What research uncovered:** Real competitors, actual market pricing, regulatory/platform hurdles, and industry failure post-mortems found (or note explicitly if live search was unavailable).
+- **What research uncovered:** Real competitors, actual pricing, complaint signals, regulatory/platform hurdles, and industry failure post-mortems (or note explicitly if live search was unavailable).
 - **User Assumptions vs. Market Reality:**
   - *Assumption -> Market Reality -> The Catch*
 
-## 4. Survival Math & Unit Economics
-- Selling price, direct cost, contribution margin (\$ and %)
-- Monthly fixed costs & monthly break-even units/customers
-- Estimated CAC, LTV (or repeat value), LTV:CAC, and CAC payback period (comparing user estimate vs. research-adjusted stress case)
-- Runway check: months of cash vs. realistic months to break even
-*(Clearly mark which numbers came from the user vs. research benchmarks.)*
+## 4. Survival Math, Stress-Test & Capacity Ceiling
+- **Base Case:** Realized revenue, direct cost, contribution margin (\$ and %), break-even units/mo, CAC, LTV, LTV:CAC, CAC payback, max allowable CAC (3:1 LTV:CAC), runway months.
+- **Stress Case (CAC +50%, direct cost +15%, retention -25%):** Show whether unit economics still survive real-world friction.
+- **Bottom-Up Market / Capacity Ceiling:** Year 1 reachable volume or physical capacity ceiling vs. break-even.
+*(Clearly mark user-provided numbers vs. research benchmarks.)*
 
 ## 5. Strategy Stress-Test
 - **What the strategy assumes:** ...
@@ -69,14 +55,16 @@ Present your findings concisely using these exact sections:
 - **Where it breaks under pressure:** ...
 - **Recommended strategy adjustment:** ...
 
-## 6. Top 3 Failure Modes (Ranked)
-1. **[Failure Mode]** — Why it happens and how fatal it is.
-2. **[Failure Mode]** — ...
-3. **[Failure Mode]** — ...
+## 6. Adversarial Panel & Riskiest Assumptions
+- **Skeptical Customer:** ...
+- **Competitor CEO:** ...
+- **Skeptical CFO / Investor:** ...
+- **Riskiest Assumptions Matrix:** `Assumption | Dimension | Risk if Wrong | Current Evidence | Cheapest 7-Day Test`
 
 ## 7. What Must Be True to Survive
-- Concrete numerical thresholds or structural changes required before committing major capital.
+- Concrete numerical thresholds or structural pivots required before committing major capital.
 
-## 8. Cheapest 7–14 Day Validation Plan
-- 2–3 fast, low-cost real-world tests (e.g., pre-orders, paid deposit test, 15 customer problem interviews, manual concierge MVP) designed specifically to test the biggest catch, with explicit pass/fail criteria.
+## 8. Cheapest 7–14 Day Validation Plan & Mom Test Questions
+- 2–3 fast, low-cost real-world tests (deposit test, pre-orders, concierge MVP) targeting the riskiest assumption, with explicit pass/fail criteria.
+- **4–5 Mom Test Interview Questions:** Non-leading questions focused on past behavior and real spend.
 ```

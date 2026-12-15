@@ -38,11 +38,15 @@ After gathering the user's business details and estimates, do **not** take optim
 - Check dependency on gatekeeper platforms (App Store 30% cut, Amazon FBA fees, UberEats/DoorDash commissions, Meta/Google ad policy bans, single API provider pricing).
 - **Catch to look for:** A compliance delay, fee increase, or single platform policy change that wipes out margin or blocks launch.
 
-### 5. Strategy Precedent Check
-- Test the user's **specific strategy** against real-world evidence in that niche:
+### 5. Strategy & Pricing Model Precedent Check
+- Test the user's **specific strategy** and **pricing structure** against real-world evidence in that niche:
   - Has "undercutting on price" triggered race-to-the-bottom losses in this market?
   - Do paid ads actually clear CAC payback for this ticket size, or do successful players rely on B2B partnerships, bundles, or organic channels?
-  - Is the buyer actively searching for this, or do they have to be educated from scratch?
+  - How do winners monetize (freemium vs. tiered subscription vs. bundles vs. usage/take-rate)?
+
+### 6. Live Demand & Complaint Signals ("Already Paying" Evidence)
+- Search customer forums, Reddit, G2/Capterra/Trustpilot, or local Google Maps reviews for complaints about current alternatives.
+- **Catch to look for:** Are buyers loudly complaining *and already paying* for imperfect solutions—or are they indifferent and unwilling to pay even when annoyed?
 
 ---
 
