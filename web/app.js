@@ -405,6 +405,46 @@ function buildSimpleSummary(input, res) {
   return `<strong>In Simple Words:</strong> ${verdictPlain} ${profitLine}${probLine}${stopRule}${proofLine}`;
 }
 
+function renderProfitFirst(res) {
+  const pf = res.profitFirst;
+  const sum = el("profitFirstSummary");
+  const alertBox = el("profitFirstAlert");
+  const body = el("profitFirstBody");
+  if (!pf) {
+    sum.innerHTML = '<span class="subtitle">Set Target Monthly Units &gt; 0 to calculate your Profit First 5-account split.</span>';
+    alertBox.hidden = true;
+    body.innerHTML = "";
+    return;
+  }
+  alertBox.hidden = false;
+  sum.innerHTML = `
+    <span><strong>Tier:</strong> ${pf.tierLabel}</span>
+    <span><strong>Monthly Real Revenue:</strong> ${fmtMoney(pf.monthlyRealRevenue)}</span>
+    <span><strong>Max Safe Monthly OpEx:</strong> ${fmtMoney(pf.maxHealthyMonthlyOpEx)}</span>
+    <span><strong>Actual Monthly OpEx:</strong> ${fmtMoney(pf.actualMonthlyOpEx)}</span>
+  `;
+  alertBox.innerHTML = `<strong>Profit First Check:</strong> ${pf.diagnosis} <em>(Starter rhythm: move at least ${pf.starterProfitPct}% to Profit on the 10th &amp; 25th of every month.)</em>`;
+
+  const rows = [
+    ["Profit (Vault / Bonus)", pf.currentCaps.profitPct, pf.targetAccounts.profit],
+    ["Owner's Pay (Your Salary)", pf.currentCaps.ownerPayPct, pf.targetAccounts.ownerPay],
+    ["Tax Reserve", pf.currentCaps.taxPct, pf.targetAccounts.tax],
+    ["Operating Expenses (OpEx Cap)", pf.currentCaps.opexPct, pf.targetAccounts.opex],
+  ];
+  body.innerHTML = rows
+    .map(
+      ([label, capPct, t]) =>
+        `<tr>
+          <td>${label}</td>
+          <td>${capPct !== null ? `${capPct}%` : "N/A"}</td>
+          <td><strong>${t.tapPct}%</strong></td>
+          <td>${fmtMoney(t.monthlyAmount)}</td>
+          <td>${fmtMoney(t.perTransfer10thAnd25th)}</td>
+        </tr>`
+    )
+    .join("");
+}
+
 function recalculate() {
   const errBanner = el("errorBanner");
   try {
@@ -490,6 +530,7 @@ function recalculate() {
       .map(([k, v]) => `<tr><td>${k}</td><td>${v.pct}%</td><td>${fmt(v.amount)}</td></tr>`)
       .join("");
 
+    renderProfitFirst(res);
     renderInsights(input.archetype, el("region").value);
     renderStrategyBacktest(input);
   } catch (err) {
@@ -606,6 +647,7 @@ el("exportBtn").addEventListener("click", () => {
 - **Fix-My-Business Target Price:** ${res.recommendations.fixMyBusiness.targetPriceForGo}
 - **300-Run Survival Probability:** ${res.survivalProbability ? `${res.survivalProbability.survive2YearsPct}% (2-Yr) / ${res.survivalProbability.survive5YearsPct}% (5-Yr) — Biggest Risk: ${res.survivalProbability.biggestRiskDriver}` : "N/A"}
 - **Safety Stop-Loss Rule:** ${res.recommendations.stopLossRule.summary}
+- **Profit First (Real Revenue / Max Safe OpEx):** ${res.profitFirst ? `${fmtMoney(res.profitFirst.monthlyRealRevenue)}/mo Real Revenue — Max Safe OpEx ${fmtMoney(res.profitFirst.maxHealthyMonthlyOpEx)}/mo (${res.profitFirst.diagnosis})` : "N/A"}
 - **Customer Proof Level:** ${res.evidence.confidenceNote}
 `;
   const blob = new Blob([md], { type: "text/markdown" });

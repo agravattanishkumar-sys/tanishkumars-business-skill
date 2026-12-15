@@ -865,4 +865,50 @@ test("Pre-launch wait, tax, capacity cap, staff step, gateway/bad debt, burnout,
   assert.ok(webJs.includes("fmtMoney") && webJs.includes("bestLocationZones"));
 });
 
+// 12. Profit First (Real Revenue, 5-account TAPs, CAP vs TAP & 10th/25th transfers)
+test("Profit First Real Revenue, CAP vs TAP & 10th/25th split work accurately", () => {
+  // Healthy small-tier business ($0-$250k annual Real Revenue -> 5% Profit, 50% Owner's Pay, 15% Tax, 30% OpEx)
+  const healthy = evaluateViability({
+    price: 100,
+    directCost: 20, // Real Revenue = $80/unit -> $8,000/mo = $96k/yr
+    fixedMonthly: 1800,
+    ownerDraw: 4000,
+    cac: 20,
+    repeat: 5,
+    taxRate: 0.2,
+    capital: 20000,
+    targetMonthlyUnits: 100,
+  });
+  assert.equal(healthy.profitFirst.monthlyTopLineRevenue, 10000);
+  assert.equal(healthy.profitFirst.monthlyMaterialsAndDirect, 2000);
+  assert.equal(healthy.profitFirst.monthlyRealRevenue, 8000);
+  assert.equal(healthy.profitFirst.targetAccounts.profit.tapPct, 5);
+  assert.equal(healthy.profitFirst.targetAccounts.ownerPay.tapPct, 50);
+  assert.equal(healthy.profitFirst.targetAccounts.tax.tapPct, 15);
+  assert.equal(healthy.profitFirst.targetAccounts.opex.tapPct, 30);
+  assert.equal(healthy.profitFirst.maxHealthyMonthlyOpEx, 2400); // 30% of 8,000
+  assert.equal(healthy.profitFirst.targetAccounts.profit.monthlyAmount, 400);
+  assert.equal(healthy.profitFirst.targetAccounts.profit.perTransfer10thAnd25th, 200);
+  assert.equal(healthy.profitFirst.opExOverBudgetMonthly, 0);
+  assert.match(healthy.profitFirst.diagnosis, /PROFIT_FIRST_FIT/);
+
+  // Bloated OpEx business -> detects exact opExOverBudgetMonthly & recommends 1% starter
+  const bloated = evaluateViability({
+    price: 100,
+    directCost: 50, // Real Revenue = $5,000/mo
+    fixedMonthly: 3500, // 70% OpEx vs 30% TAP ($1,500)
+    cac: 25,
+    repeat: 2,
+    capital: 10000,
+    targetMonthlyUnits: 100,
+  });
+  assert.ok(bloated.profitFirst.opExOverBudgetMonthly > 2000);
+  assert.equal(bloated.profitFirst.starterProfitPct, 1);
+  assert.match(bloated.profitFirst.diagnosis, /OPEX_BLOATED/);
+
+  const webHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
+  const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
+  assert.ok(webHtml.includes('id="profitFirstBody"') && webJs.includes("renderProfitFirst"));
+});
+
 console.log(`\nAll ${passed} test suites passed!`);

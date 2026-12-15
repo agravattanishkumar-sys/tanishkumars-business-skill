@@ -96,7 +96,7 @@ Follow [Deep Research Protocol](./references/deep-research-protocol.md) and [Reg
 Output the complete assessment following [Verdict Rubric](./references/verdict-rubric.md):
 - **Directive & Score**: `GO (SURVIVE)` / `PIVOT (CONDITIONAL)` / `KILL (HIGH RISK OF FAILURE)` with 100-point breakdown + Strategy Fit (`WORKS` / `NEEDS ADJUSTMENT` / `MISALIGNED`).
 - **Hidden Catches, Local Area Competitors & Best Place to Maximize Profit** (named local operators found, local saturation, **recommended highest-profit neighborhoods/zones or online markets**, and `Assumption -> Market Reality -> The Catch`).
-- **Base vs. Stress-Test Unit Economics, Capital Allocation & 5-Year Horizon** (recommended capital split across ads/capex/runway/permits/buffer and how many years the model sustains).
+- **Base vs. Stress-Test Unit Economics, Capital Allocation, Profit First 5-Account Split & 5-Year Horizon** (recommended capital split across ads/capex/runway/permits/buffer, twice-monthly 10th/25th Profit First transfers across Profit / Owner's Pay / Tax / OpEx, max safe OpEx limit, and how many years the model sustains).
 - **Strategy Fit, Tycoon Backtest & Advertising Plan** (which iconic playbooks survive vs. fail here, custom profitable strategy, CAC-matched ad channels + stop-loss rules, and top profit optimization levers).
 - **Adversarial Critique & Riskiest Assumptions Matrix**.
 - **Cheapest 7–14 Day Validation Tests** + **Mom Test Interview Questions** (and ready-to-launch [Smoke-Test Templates](./references/smoke-test-templates.md)).

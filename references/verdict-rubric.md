@@ -51,6 +51,7 @@ Present your findings concisely using these exact sections:
 - **Target Buyer Recommendation (if unspecified):** Recommended primary buyer segment(s) with highest willingness-to-pay and lowest CAC.
 - **Base Case & Stress Case:** Realized revenue, direct cost, contribution margin (\$ and %), blended CAC, break-even units/mo, LTV, LTV:CAC, CAC payback, max allowable CAC (3:1 LTV:CAC), working capital, loan EMI & DSCR (if borrowing), 12-month & 5-year survival years (`sustainability5Years`), and `guardrails.recommendedDirectiveCap`.
 - **Recommended Capital Allocation & Minimum Investment:** Exact recommended budget split (setup/capex, advertising/monthly ad cap, operating runway reserve, permits/legal, emergency buffer) to keep cash flow positive and maximize ROI.
+- **Profit First 5-Account Split (`profitFirst`, 10th & 25th Rhythm):** Monthly **Real Revenue** (sales minus direct costs/materials), Target Allocation % vs. Current % across **Profit, Owner's Pay, Tax & OpEx**, exact 10th & 25th transfer amounts, **Max Healthy Monthly OpEx**, and whether current expenses exceed the Profit First cap.
 - **Bottom-Up Market / Capacity Ceiling:** Year 1 reachable volume or physical capacity ceiling vs. break-even.
 *(Clearly mark user-provided numbers vs. research benchmarks.)*
 
