@@ -4,12 +4,13 @@ Ask only what is missing from the user's description. Keep questions concrete an
 
 ## Universal Core Questions (Always Needed Unless Already Answered)
 
-1. **Target buyer & urgency**: Who specifically is paying (age/role/business size/location), what happens if they *don't* buy anything like this, and are they already spending money or significant hours trying to solve this today?
-2. **Current alternative**: What are those customers doing or buying right now to solve this problem, and why would they switch to you?
-3. **Price, take-rate & cost per sale**: Roughly what will you charge, what is your platform take-rate/refund rate (if applicable), and what does it cost you directly to deliver one unit/project/month (materials, shipping, payment fees, contractor hours, API/cloud costs)?
-4. **Customer acquisition, volume & strategy**: How do you plan to get your first 20–100 customers, how many monthly sales do you expect to reach, and how is your proposed strategy supposed to work?
-5. **Fixed costs & runway**: What are your monthly fixed costs (rent, tools, salaries, marketing budget), how much cash can you afford to invest/lose before the business pays for itself, and how many months can you sustain that?
-6. **Edge / unfair advantage**: Why can you deliver this better, cheaper, or faster than someone else who copies the idea tomorrow?
+1. **Exact location & area (Mandatory)**: Which specific **city, neighborhood/area, and country** (or target online regions) will you operate in? Do you already know anyone running a similar business in that area?
+2. **Target buyer & urgency**: Who specifically is paying (age/role/business size), what happens if they *don't* buy anything like this, and are they already spending money or significant hours trying to solve this today?
+3. **Current alternative**: What are those customers doing or buying right now to solve this problem, and why would they switch to you?
+4. **Price, take-rate & cost per sale**: Roughly what will you charge, what is your platform take-rate/refund rate (if applicable), and what does it cost you directly to deliver one unit/project/month (materials, shipping, payment fees, contractor hours, API/cloud costs)?
+5. **Customer acquisition, volume & strategy**: How do you plan to get your first 20–100 customers, how many monthly sales do you expect to reach, and how is your proposed strategy supposed to work?
+6. **Fixed costs & runway**: What are your monthly fixed costs (rent, tools, salaries, marketing budget), how much cash can you afford to invest/lose before the business pays for itself, and how many months can you sustain that?
+7. **Edge / unfair advantage**: Why can you deliver this better, cheaper, or faster than someone else in that area who copies the idea tomorrow?
 
 ---
 

@@ -38,8 +38,9 @@ Present your findings concisely using these exact sections:
 | Competitive Position & Moat | /15 | ... |
 | Execution, Supply & Regulatory Feasibility | /20 | ... |
 
-## 3. The Hidden Catches (Deep Research Findings)
-- **What research uncovered:** Real competitors, actual pricing, complaint signals, regulatory/platform hurdles, and industry failure post-mortems (or note explicitly if live search was unavailable).
+## 3. The Hidden Catches & Local Area Competitors (Deep Research Findings)
+- **Existing operators in target location:** Named local/regional businesses already running this or adjacent models in the user's area, their pricing, review complaints, and local saturation (`Underserved` / `Balanced` / `Saturated`).
+- **What else research uncovered:** Broader competitors, free substitutes, regulatory/platform hurdles, and industry failure post-mortems (or note explicitly if live search was unavailable).
 - **User Assumptions vs. Market Reality:**
   - *Assumption -> Market Reality -> The Catch*
 
@@ -67,4 +68,9 @@ Present your findings concisely using these exact sections:
 ## 8. Cheapest 7–14 Day Validation Plan & Mom Test Questions
 - 2–3 fast, low-cost real-world tests (deposit test, pre-orders, concierge MVP) targeting the riskiest assumption, with explicit pass/fail criteria.
 - **4–5 Mom Test Interview Questions:** Non-leading questions focused on past behavior and real spend.
+
+## 9. Sustainability Prediction (Short / Medium / Long Term)
+- **0–6 Months (Launch Survival):** SUSTAINABLE | FRAGILE | UNSUSTAINABLE — Reason & cash tipping point.
+- **6–24 Months (Market & Local Saturation):** SUSTAINABLE | FRAGILE | UNSUSTAINABLE — Retention, local capacity, and CAC trajectory.
+- **2–5 Years (Long-Term Moat & External Shocks):** SUSTAINABLE | FRAGILE | UNSUSTAINABLE — Copycat defense, platform/supply resilience, and margin durability.
 ```

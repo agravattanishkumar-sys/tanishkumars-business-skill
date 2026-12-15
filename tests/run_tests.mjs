@@ -206,9 +206,13 @@ test("SKILL.md frontmatter, relative links, and reference consistency pass", () 
     );
   }
 
-  // Ensure sample evaluation includes all 8 required sections from verdict-rubric.md
+  // Ensure Phase 0 capability gate and mandatory location/sustainability exist in SKILL.md
+  assert.ok(skillContent.includes("## Phase 0: Model & Tool Capability Gate"), "SKILL.md missing Phase 0 capability gate");
+  assert.ok(skillContent.includes("Sustainability"), "SKILL.md missing sustainability prediction");
+
+  // Ensure sample evaluation includes all 9 required sections from verdict-rubric.md
   const sampleContent = fs.readFileSync(path.join(REPO_ROOT, "examples", "sample-evaluation.md"), "utf8");
-  for (let i = 1; i <= 8; i += 1) {
+  for (let i = 1; i <= 9; i += 1) {
     assert.ok(
       sampleContent.includes(`### ${i}.`),
       `Sample evaluation missing section ### ${i}.`

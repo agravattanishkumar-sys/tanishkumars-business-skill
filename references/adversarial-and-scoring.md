@@ -81,3 +81,17 @@ When recommending customer discovery in the 7–14 day plan, write **4–5 non-l
 - Ask about **past behavior**, never hypothetical future behavior (*"Tell me about the last time you dealt with X"*—never *"Would you buy my app for \$20?"*).
 - Ask **what it cost them** in time, money, or lost revenue.
 - Ask **what they tried and why it disappointed them**.
+
+---
+
+## 7. Multi-Horizon Sustainability Prediction
+
+Survival at launch is not the same as multi-year sustainability. Evaluate durability across three horizons:
+
+| Horizon | Core Question | Key Failure Signals |
+| :--- | :--- | :--- |
+| **Short-Term (0–6 Months)** | Does starting cash survive initial launch, licensing delays, and early CAC before break-even? | Negative first-order cash with no repeat/annual cash upfront; Stress Case runway < 4 months |
+| **Medium-Term (6–24 Months)** | Once early adopters buy, do retention, repeat rate, and local market size sustain profitable growth? | High churn, saturated local neighborhood, rising ad CPMs, or founder delivery bottleneck |
+| **Long-Term (2–5 Years)** | Can margins and market share survive copycats, incumbent price wars, platform fee hikes, and input inflation? | Zero structural moat, single-platform/single-API dependency, or commodity race-to-the-bottom |
+
+Rate each horizon **`SUSTAINABLE`**, **`FRAGILE`**, or **`UNSUSTAINABLE`**, and name the exact **tipping point** (e.g., month/volume/CAC threshold) where the model stabilizes or collapses.

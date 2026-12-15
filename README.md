@@ -2,15 +2,16 @@
 
 A cross-agent skill built on the open [Agent Skills (`SKILL.md`)](https://agentskills.io) standard that works across **OpenAI Codex**, **Claude Code**, **Google Antigravity**, and any `SKILL.md`-compatible AI agent.
 
-Instead of giving generic cheerleading, this skill forces the AI agent through a rigorous, evidence-first validation pipeline:
-1. **Understand & Restate Hypothesis**: Classifies the business archetype and turns the pitch into a falsifiable one-sentence hypothesis.
-2. **Ask Only Missing Critical Questions**: Gathers target buyer urgency, pricing/take-rate/refunds, direct costs, acquisition plan, capacity, and runway before judging.
-3. **Run Deep Research ("Find the Catch")**: Investigates real competitors, public pricing, complaint signals, failure post-mortems, regulatory/platform traps, and real CAC/margin benchmarks (with a transparent offline fallback when search tools aren't available).
+Instead of giving generic cheerleading, this skill forces any capable AI agent through a rigorous, evidence-first validation pipeline:
+0. **Model & Tool Capability Gate**: Works across Codex, Claude Code, Antigravity, and other `SKILL.md` agents—while automatically refusing lightweight/mini/flash-lite models that cannot reliably execute deep multi-source research or multi-horizon sustainability modeling.
+1. **Understand, Restate Hypothesis & Lock Location**: Classifies the business archetype, turns the pitch into a falsifiable one-sentence hypothesis, and requires the **exact target location/area**.
+2. **Ask Only Missing Critical Questions**: Gathers location, target buyer urgency, pricing/take-rate/refunds, direct costs, acquisition plan, capacity, and runway before judging.
+3. **Run Exhaustive Deep Research & Local Competitor Mapping ("Find the Catch")**: Runs multi-wave searches across web indexes, local directories/reviews, pricing pages, failure post-mortems, and regional regulations to find **existing operators already running that business in that exact area**, local saturation, and real CAC/margin benchmarks.
 4. **Stress-Test Math, Strategy & Adversarial Panel**:
    - Computes Base Case **plus** Stress Case (`CAC +50%`, `direct cost +15%`, `retention -25%`) and Severe Case unit economics via `scripts/viability_math.mjs`.
-   - Explicitly tests whether the user's **proposed strategy** fits or breaks in that exact business.
+   - Explicitly tests whether the user's **proposed strategy** fits or breaks in that exact business (including 90-day incumbent counter-moves).
    - Simulates a **3-Persona Adversarial Panel** (Skeptical Customer, Competitor CEO, Skeptical CFO) and ranks the **Riskiest Assumptions**.
-5. **Deliver Scored Verdict (`GO` / `PIVOT` / `KILL`) & Mom Test Plan**: Outputs a 100-point weighted scorecard, survival thresholds, and cheap 7–14 day validation experiments + non-leading Mom Test interview questions.
+5. **Deliver Scored Verdict (`GO` / `PIVOT` / `KILL`), Sustainability Forecast & Mom Test Plan**: Outputs a 100-point weighted scorecard, **6-month / 1–2 year / 3–5 year sustainability predictions**, survival thresholds, and cheap 7–14 day validation experiments + non-leading Mom Test interview questions.
 
 ---
 
@@ -20,6 +21,7 @@ Instead of giving generic cheerleading, this skill forces the AI agent through a
 business-validator-skill/
 ├── SKILL.md                             # Core cross-agent skill instructions
 ├── README.md                            # Setup & usage guide
+├── SECURITY.md                          # Security & privacy guardrails
 ├── LICENSE                              # MIT License
 ├── references/
 │   ├── discovery-questions.md           # Archetype-specific intake questions

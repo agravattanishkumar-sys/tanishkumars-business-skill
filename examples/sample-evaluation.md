@@ -6,16 +6,16 @@ This example shows how an agent using `business-validator` handles a user pitch:
 
 ## Step 1: User Pitch
 
-> "I want to start an online gourmet cold-brew coffee subscription. My strategy is to sell cheaper than big specialty brands (\$18 per box instead of \$26) and grow quickly with Instagram/TikTok paid ads. Will it survive?"
+> "I want to start an online gourmet cold-brew coffee subscription targeting Austin, Texas (US). My strategy is to sell cheaper than big specialty brands (\$18 per box instead of \$26) and grow quickly with Instagram/TikTok paid ads. Will it survive?"
 
 ---
 
 ## Step 2: Hypothesis Restatement & Agent Intake (Phases 1 & 2)
 
 **Agent response:**
-> **Working Hypothesis:** *"Online specialty coffee drinkers drink cold brew weekly, currently buy \$26 D2C brands or \$6 grocery concentrates, and will pay \$18/box for a new subscription via paid Meta/TikTok ads because of the lower price."*
+> **Working Hypothesis:** *"Specialty coffee drinkers in Austin/US D2C markets drink cold brew weekly, currently buy \$26 D2C brands or \$6 grocery concentrates, and will pay \$18/box for a new subscription via paid Meta/TikTok ads because of the lower price."*
 >
-> You're proposing a D2C consumable brand competing on a **low-price + paid-ads** strategy. Before I score whether it survives and whether that strategy works, I need 6 quick details (rough estimates are fine):
+> You're proposing a D2C consumable brand in Austin/US competing on a **low-price + paid-ads** strategy. Before I run deep local & market research and score whether it survives, I need 6 quick details (rough estimates are fine):
 >
 > 1. **Direct cost per box:** What is your estimated cost for coffee, bottles/pouches, packaging, cold/insulated shipping, and payment fees per \$18 box?
 > 2. **Retention & refunds:** How many months do you expect an average subscriber to stay before canceling, and what refund/damaged-shipment rate do you expect?
@@ -54,7 +54,8 @@ This example shows how an agent using `business-validator` handles a user pitch:
 | Competitive Position & Moat | 5/15 | Contract co-packer has zero structural cost edge over \$26 incumbents |
 | Execution, Supply & Regulatory Feasibility | 10/20 | Food safety/shipping weight and co-packer MOQs strain \$4,000 capital |
 
-### 3. The Hidden Catches (Deep Research Findings)
+### 3. The Hidden Catches & Local Area Competitors (Deep Research Findings)
+- **Existing operators in target area (Austin, TX & US D2C):** Austin already has entrenched ready-to-drink cold brew brands and local roasters (e.g., *Chameleon Cold-Brew*, *High Brew Coffee* founded in Austin, *Houndstooth*, and supermarket jugs at H-E-B/Whole Foods). **Local saturation:** `Saturated` for standard ready-to-drink cold brew; `Balanced` only for specialized high-margin concentrates or office bulk kegs.
 - **Catch 1 — Heavy Liquid & Freight Penalty:** Parcel-shipping liquid cans/bottles eats margin; D2C winners ship shelf-stable concentrates or \$38–\$50+ multi-box bundles.
 - **Catch 2 — Paid Social CAC vs. Assumption:** You assumed \$22.50 CAC; D2C food/beverage paid social CAC frequently runs higher once creative fatigue and shipping sticker-shock hit checkout.
 - **Catch 3 — Grocery Anchor Price:** Shoppers compare \$18 + shipping against \$5–\$10 multi-serve grocery cold-brew jugs with zero wait time.
@@ -94,3 +95,8 @@ This example shows how an agent using `business-validator` handles a user pitch:
 2. *"How much did you spend on cold brew or iced coffee over the past two weeks?"*
 3. *"What annoyed you most about the last ready-to-drink or concentrate coffee you bought?"*
 4. *"Have you ever tried an online coffee subscription? Why did you keep or cancel it?"*
+
+### 9. Sustainability Prediction (Short / Medium / Long Term)
+- **0–6 Months (Launch Survival):** `UNSUSTAINABLE` — At −\$889/mo Base Case burn (and −\$2,157/mo under Stress), \$4,000 capital runs out in 1.9–4.5 months before reaching break-even.
+- **6–24 Months (Market & Local Saturation):** `UNSUSTAINABLE` — Paid social ad fatigue and Austin/grocery substitutes prevent repeatable acquisition below the \$5.25 max allowable CAC.
+- **2–5 Years (Long-Term Moat & External Shocks):** `UNSUSTAINABLE` — Using a contract co-packer with a low-price strategy offers zero defense against roaster cost spikes, freight inflation, or incumbent promos.
