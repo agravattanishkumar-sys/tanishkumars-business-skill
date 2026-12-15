@@ -1,7 +1,7 @@
 # Business Validator Skill (`business-validator`)
 
-[![Skill & Calculator Tests](https://github.com/<your-github-username>/tanishkumars-business-skill/actions/workflows/test.yml/badge.svg)](https://github.com/<your-github-username>/tanishkumars-business-skill/actions/workflows/test.yml)
-[![Deploy Web Simulator](https://github.com/<your-github-username>/tanishkumars-business-skill/actions/workflows/pages.yml/badge.svg)](https://github.com/<your-github-username>/tanishkumars-business-skill/actions/workflows/pages.yml)
+[![Skill & Calculator Tests](https://github.com/agravattanishkumar-sys/tanishkumars-business-skill/actions/workflows/test.yml/badge.svg)](https://github.com/agravattanishkumar-sys/tanishkumars-business-skill/actions/workflows/test.yml)
+[![Deploy Web Simulator](https://github.com/agravattanishkumar-sys/tanishkumars-business-skill/actions/workflows/pages.yml/badge.svg)](https://github.com/agravattanishkumar-sys/tanishkumars-business-skill/actions/workflows/pages.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
 A cross-agent business validation suite built on the open [Agent Skills (`SKILL.md`)](https://agentskills.io) standard—plus a **zero-dependency Interactive Web Simulator**, **CLI Interview Wizard**, **MCP Server**, **Regional Benchmark Dataset**, and **5-Year Multi-Archetype Backtester** that work across **OpenAI Codex**, **Claude Code**, **Cursor**, and **Google Antigravity**.
@@ -12,7 +12,7 @@ A cross-agent business validation suite built on the open [Agent Skills (`SKILL.
 
 1. **Use with any AI (Codex, Claude, Antigravity):**
    ```bash
-   npx skills add <your-github-username>/tanishkumars-business-skill
+   npx skills add agravattanishkumar-sys/tanishkumars-business-skill
    ```
    Then ask: *"Test my business idea in [City]: I want to sell X for ₹/$Y using [this strategy]."*
 2. **Open the Browser Calculator (Pin Plan A vs. Plan B):**
@@ -115,21 +115,21 @@ tanishkumars-business-skill/
 
 ## Installation as an Agent Skill (Codex, Claude Code, Antigravity)
 
-> After pushing to GitHub, replace `<your-github-username>` below with your GitHub handle.
+> Works immediately once pushed to `https://github.com/agravattanishkumar-sys/tanishkumars-business-skill`.
 
 ### Universal Skills CLI (`npx skills`)
 
 ```bash
-npx skills add <your-github-username>/tanishkumars-business-skill
+npx skills add agravattanishkumar-sys/tanishkumars-business-skill
 # Or global:
-npx skills add <your-github-username>/tanishkumars-business-skill -g
+npx skills add agravattanishkumar-sys/tanishkumars-business-skill -g
 ```
 
 ### Direct `git clone`, Claude `.zip` Upload & Plugin Mode
 - **Claude Desktop / Claude.ai (`.zip` Skill Upload):** Run `npm run pack-skill` (builds `dist/business-validator-skill.zip` with `business-validator/SKILL.md` at the archive root) and upload it directly under **Customize -> Skills**.
-- **Claude Code Plugin + Auto-MCP:** Clone or unzip `dist/business-validator-plugin.zip` and run `claude --plugin-dir ./business-validator-plugin` (includes `.claude-plugin/plugin.json` and `.mcp.json` zero-config MCP wiring) or `git clone https://github.com/<your-github-username>/tanishkumars-business-skill.git ~/.claude/skills/business-validator`.
-- **OpenAI Codex:** `git clone https://github.com/<your-github-username>/tanishkumars-business-skill.git ~/.agents/skills/business-validator` (or `.agents/skills/business-validator` in a project)
-- **Google Antigravity:** `git clone https://github.com/<your-github-username>/tanishkumars-business-skill.git ~/.gemini/config/skills/business-validator` (or `.agents/skills/business-validator` in a project)
+- **Claude Code Plugin + Auto-MCP:** Clone or unzip `dist/business-validator-plugin.zip` and run `claude --plugin-dir ./business-validator-plugin` (includes `.claude-plugin/plugin.json` and `.mcp.json` zero-config MCP wiring) or `git clone https://github.com/agravattanishkumar-sys/tanishkumars-business-skill.git ~/.claude/skills/business-validator`.
+- **OpenAI Codex:** `git clone https://github.com/agravattanishkumar-sys/tanishkumars-business-skill.git ~/.agents/skills/business-validator` (or `.agents/skills/business-validator` in a project)
+- **Google Antigravity:** `git clone https://github.com/agravattanishkumar-sys/tanishkumars-business-skill.git ~/.gemini/config/skills/business-validator` (or `.agents/skills/business-validator` in a project)
 
 ---
 
@@ -191,13 +191,13 @@ node scripts/eval_harness.mjs          # Automated benchmark verification
    git config user.name "Tanishkumar's business skill"
    git config user.email "Agravattanishkumar@gmail.com"
    ```
-2. **Update `<your-github-username>` in `README.md`** after creating a **Public** `tanishkumars-business-skill` repo on GitHub (and enable **GitHub Actions -> Pages** in repository settings to host the Web Simulator live).
+2. **Create a Public `tanishkumars-business-skill` repo** under `agravattanishkumar-sys` on GitHub (and enable **GitHub Actions -> Pages** in repository settings to host the Web Simulator live).
 3. **Push, enable GitHub Pages & optionally publish to npm**:
    ```bash
-   git remote add origin https://github.com/<your-github-username>/tanishkumars-business-skill.git
+   git remote add origin https://github.com/agravattanishkumar-sys/tanishkumars-business-skill.git
    git branch -M main
    git push -u origin main
-   npx skills add <your-github-username>/tanishkumars-business-skill
+   npx skills add agravattanishkumar-sys/tanishkumars-business-skill
    # Optional: publish CLI/MCP package to npm
    npm publish --access public
    ```
