@@ -198,6 +198,10 @@ const isMain =
     process.argv[1].endsWith("package_skill.mjs"));
 
 if (isMain) {
+  if (process.argv.includes("--help") || process.argv.includes("-h")) {
+    console.log("Usage: node scripts/package_skill.mjs [--help]  (builds dist/business-validator-skill.zip & plugin ZIP)");
+    process.exit(0);
+  }
   const out = buildReleaseZips();
   console.log("Created release ZIP archives:");
   console.log(`  1. Claude Skill ZIP  : ${out.skillZipPath} (${out.skillZipBytes} bytes)`);

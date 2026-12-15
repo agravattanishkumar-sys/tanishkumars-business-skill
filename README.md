@@ -1,7 +1,7 @@
 # Business Validator Skill (`business-validator`)
 
-[![Skill & Calculator Tests](https://github.com/<your-github-username>/business-validator-skill/actions/workflows/test.yml/badge.svg)](https://github.com/<your-github-username>/business-validator-skill/actions/workflows/test.yml)
-[![Deploy Web Simulator](https://github.com/<your-github-username>/business-validator-skill/actions/workflows/pages.yml/badge.svg)](https://github.com/<your-github-username>/business-validator-skill/actions/workflows/pages.yml)
+[![Skill & Calculator Tests](https://github.com/<your-github-username>/tanishkumars-business-skill/actions/workflows/test.yml/badge.svg)](https://github.com/<your-github-username>/tanishkumars-business-skill/actions/workflows/test.yml)
+[![Deploy Web Simulator](https://github.com/<your-github-username>/tanishkumars-business-skill/actions/workflows/pages.yml/badge.svg)](https://github.com/<your-github-username>/tanishkumars-business-skill/actions/workflows/pages.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
 A cross-agent business validation suite built on the open [Agent Skills (`SKILL.md`)](https://agentskills.io) standard—plus a **zero-dependency Interactive Web Simulator**, **CLI Interview Wizard**, **MCP Server**, **Regional Benchmark Dataset**, and **5-Year Multi-Archetype Backtester** that work across **OpenAI Codex**, **Claude Code**, **Cursor**, and **Google Antigravity**.
@@ -12,7 +12,7 @@ A cross-agent business validation suite built on the open [Agent Skills (`SKILL.
 
 1. **Use with any AI (Codex, Claude, Antigravity):**
    ```bash
-   npx skills add <your-github-username>/business-validator-skill
+   npx skills add <your-github-username>/tanishkumars-business-skill
    ```
    Then ask: *"Test my business idea in [City]: I want to sell X for ₹/$Y using [this strategy]."*
 2. **Open the Browser Calculator (Pin Plan A vs. Plan B):**
@@ -52,8 +52,12 @@ flowchart LR
 ## Repository Structure
 
 ```text
-business-validator-skill/
+tanishkumars-business-skill/
 ├── SKILL.md                                     # Core cross-agent skill instructions
+├── .claude-plugin/plugin.json                   # Claude Code plugin metadata
+├── .mcp.json                                    # Zero-config Claude Code MCP wiring
+├── assets/
+│   └── demo-preview.svg                         # Visual 9-book capability preview banner
 ├── package.json                                 # Zero-dependency npm/CLI/MCP manifest
 ├── README.md                                    # Setup, CLI, Web UI, MCP & publish guide
 ├── CONTRIBUTING.md                              # Contribution & validation guidelines
@@ -80,6 +84,7 @@ business-validator-skill/
 │   ├── profit-first-operating-system.md         # Profit First 5-account cash-management & OpEx caps
 │   ├── government-permits-and-precautions.md    # Loan rules (EMI/DSCR), Day-1 vs. threshold permits & precautions
 │   ├── strategy-stress-tests.md                 # Failure-mode tests for common strategies
+│   ├── strategy-architecture-playbook.md        # Rumelt Kernel, Playing to Win, 7 Powers & Blue Ocean ERRC
 │   ├── tycoon-and-ad-playbooks.md               # Tata/Ambani/Adani/Zoho/Costco/Bezos/Spanx playbooks & CAC ad tactics
 │   ├── offer-and-efficiency-playbook.md         # $100M Offers, Simple Numbers (LER), Zoho Arbitrage & Personal MBA
 │   ├── mcp-workflows.md                         # Multi-MCP handoff safety gates for ad/storefront MCPs
@@ -93,6 +98,7 @@ business-validator-skill/
 │   ├── export_deliverables.mjs                  # 60-month Excel CSV, 10-slide pitch memo & HTML smoke-test generator
 │   ├── mcp_server.mjs                           # Zero-dependency stdio MCP JSON-RPC 2.0 server
 │   ├── demo_showcase.mjs                        # Live 5-book turnaround CLI walkthrough
+│   ├── package_skill.mjs                        # Builds Claude Skill & Plugin release ZIPs
 │   └── eval_harness.mjs                         # Automated benchmark evaluation harness
 ├── examples/
 │   ├── sample-evaluation.md                     # KILL example (D2C cold brew)
@@ -114,16 +120,16 @@ business-validator-skill/
 ### Universal Skills CLI (`npx skills`)
 
 ```bash
-npx skills add <your-github-username>/business-validator-skill
+npx skills add <your-github-username>/tanishkumars-business-skill
 # Or global:
-npx skills add <your-github-username>/business-validator-skill -g
+npx skills add <your-github-username>/tanishkumars-business-skill -g
 ```
 
 ### Direct `git clone`, Claude `.zip` Upload & Plugin Mode
 - **Claude Desktop / Claude.ai (`.zip` Skill Upload):** Run `npm run pack-skill` (builds `dist/business-validator-skill.zip` with `business-validator/SKILL.md` at the archive root) and upload it directly under **Customize -> Skills**.
-- **Claude Code Plugin + Auto-MCP:** Clone or unzip `dist/business-validator-plugin.zip` and run `claude --plugin-dir ./business-validator-plugin` (includes `.claude-plugin/plugin.json` and `.mcp.json` zero-config MCP wiring) or `git clone https://github.com/<your-github-username>/business-validator-skill.git ~/.claude/skills/business-validator`.
-- **OpenAI Codex:** `git clone https://github.com/<your-github-username>/business-validator-skill.git ~/.agents/skills/business-validator` (or `.agents/skills/business-validator` in a project)
-- **Google Antigravity:** `git clone https://github.com/<your-github-username>/business-validator-skill.git ~/.gemini/config/skills/business-validator` (or `.agents/skills/business-validator` in a project)
+- **Claude Code Plugin + Auto-MCP:** Clone or unzip `dist/business-validator-plugin.zip` and run `claude --plugin-dir ./business-validator-plugin` (includes `.claude-plugin/plugin.json` and `.mcp.json` zero-config MCP wiring) or `git clone https://github.com/<your-github-username>/tanishkumars-business-skill.git ~/.claude/skills/business-validator`.
+- **OpenAI Codex:** `git clone https://github.com/<your-github-username>/tanishkumars-business-skill.git ~/.agents/skills/business-validator` (or `.agents/skills/business-validator` in a project)
+- **Google Antigravity:** `git clone https://github.com/<your-github-username>/tanishkumars-business-skill.git ~/.gemini/config/skills/business-validator` (or `.agents/skills/business-validator` in a project)
 
 ---
 
@@ -155,7 +161,7 @@ Connect `scripts/mcp_server.mjs` as a local stdio MCP server in your `mcp_config
   "mcpServers": {
     "business-validator": {
       "command": "node",
-      "args": ["/path/to/business-validator-skill/scripts/mcp_server.mjs"]
+      "args": ["/path/to/tanishkumars-business-skill/scripts/mcp_server.mjs"]
     }
   }
 }
@@ -180,18 +186,18 @@ node scripts/eval_harness.mjs          # Automated benchmark verification
 
 ## Before Pushing to GitHub (3-Step Publish Checklist)
 
-1. **Set your real Git author identity** (replace placeholder values):
+1. **Set your Git author identity** (already set locally in `d:\REPO`, or customize globally):
    ```bash
-   git config user.name "Your Name"
-   git config user.email "you@example.com"
+   git config user.name "Tanishkumar's business skill"
+   git config user.email "Agravattanishkumar@gmail.com"
    ```
-2. **Update `<your-github-username>` in `README.md`** after creating a **Public** `business-validator-skill` repo on GitHub (and enable **GitHub Actions -> Pages** in repository settings to host the Web Simulator live).
+2. **Update `<your-github-username>` in `README.md`** after creating a **Public** `tanishkumars-business-skill` repo on GitHub (and enable **GitHub Actions -> Pages** in repository settings to host the Web Simulator live).
 3. **Push, enable GitHub Pages & optionally publish to npm**:
    ```bash
-   git remote add origin https://github.com/<your-github-username>/business-validator-skill.git
+   git remote add origin https://github.com/<your-github-username>/tanishkumars-business-skill.git
    git branch -M main
    git push -u origin main
-   npx skills add <your-github-username>/business-validator-skill
+   npx skills add <your-github-username>/tanishkumars-business-skill
    # Optional: publish CLI/MCP package to npm
    npm publish --access public
    ```

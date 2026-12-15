@@ -13,6 +13,11 @@ import { evaluateViability } from "./viability_math.mjs";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
 
+if (process.argv.includes("--help") || process.argv.includes("-h")) {
+  console.log("Usage: node scripts/eval_harness.mjs [--help]");
+  process.exit(0);
+}
+
 const checks = [];
 
 function check(name, fn) {

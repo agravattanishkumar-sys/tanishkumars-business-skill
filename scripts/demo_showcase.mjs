@@ -202,6 +202,10 @@ export function runBookDemoShowcase() {
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
+  if (process.argv.includes("--help") || process.argv.includes("-h")) {
+    console.log("Usage: node scripts/demo_showcase.mjs [--help]");
+    process.exit(0);
+  }
   const results = runBookDemoShowcase();
   console.log("=== Business Validator: 5-Book Case Study Demo Showcase ===\n");
   for (const r of results) {

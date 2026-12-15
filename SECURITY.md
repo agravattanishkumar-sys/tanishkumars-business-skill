@@ -1,6 +1,6 @@
 # Security, Permission Scope & Privacy Policy
 
-`business-validator-skill` is designed for enterprise and security-conscious agent stacks (Claude Code, OpenAI Codex, Google Antigravity, Cursor, and MCP registries).
+`tanishkumars-business-skill` is designed for enterprise and security-conscious agent stacks (Claude Code, OpenAI Codex, Google Antigravity, Cursor, and MCP registries).
 
 ## 1. Permission Scope & Side-Effect Declaration
 

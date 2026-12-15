@@ -1264,6 +1264,25 @@ test("Co-founder governance, simulatorShareUrl, plugin manifests & ZIP packager 
   const zipOut = buildReleaseZips();
   assert.ok(fs.existsSync(zipOut.skillZipPath) && zipOut.skillZipBytes > 10000);
   assert.ok(fs.existsSync(zipOut.pluginZipPath) && zipOut.pluginZipBytes > 10000);
+
+  // Verify package name & --help across all helper scripts
+  const pkgJson = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"));
+  assert.equal(pkgJson.name, "tanishkumars-business-skill");
+  for (const scriptName of [
+    "backtest_archetypes.mjs",
+    "demo_showcase.mjs",
+    "eval_harness.mjs",
+    "export_deliverables.mjs",
+    "mcp_server.mjs",
+    "package_skill.mjs",
+    "strategy_backtest.mjs",
+    "viability_math.mjs",
+  ]) {
+    const out = execFileSync(process.execPath, [path.join(REPO_ROOT, "scripts", scriptName), "--help"], {
+      encoding: "utf8",
+    });
+    assert.match(out, /Usage:/i, `${scriptName} --help did not print Usage`);
+  }
 });
 
 console.log(`\nAll ${passed} test suites passed!`);

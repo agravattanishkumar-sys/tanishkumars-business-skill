@@ -286,6 +286,10 @@ const isMain =
     entryPath.endsWith("mcp_server.mjs"));
 
 if (isMain) {
+  if (process.argv.includes("--help") || process.argv.includes("-h")) {
+    console.log("Usage: node scripts/mcp_server.mjs [--help]  (reads JSON-RPC 2.0 requests from stdin)");
+    process.exit(0);
+  }
   const rl = readline.createInterface({
     input: process.stdin,
     crlfDelay: Infinity,

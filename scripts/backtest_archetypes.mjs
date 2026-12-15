@@ -184,6 +184,10 @@ const isMain =
     entryPath.endsWith("backtest_archetypes.mjs"));
 
 if (isMain) {
+  if (process.argv.includes("--help") || process.argv.includes("-h")) {
+    console.log("Usage: node scripts/backtest_archetypes.mjs [--json] [--help]");
+    process.exit(0);
+  }
   const results = runBacktest();
   if (process.argv.includes("--json")) {
     console.log(JSON.stringify(results, null, 2));

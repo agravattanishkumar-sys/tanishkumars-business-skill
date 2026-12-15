@@ -1,7 +1,8 @@
 {
-  "name": "business-validator-skill",
+  "name": "tanishkumars-business-skill",
   "version": "1.0.0",
   "description": "Cross-agent business stress-tester, deep catch-finder, 5-year sustainability simulator, MCP server, and interactive web calculator.",
+  "author": "Tanishkumar <Agravattanishkumar@gmail.com>",
   "type": "module",
   "bin": {
     "business-validator": "./bin/business-validator.mjs"

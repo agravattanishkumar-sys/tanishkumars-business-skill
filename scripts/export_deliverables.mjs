@@ -204,6 +204,10 @@ const isMain =
 
 if (isMain) {
   const argv = process.argv.slice(2);
+  if (argv.includes("--help") || argv.includes("-h")) {
+    console.log("Usage: node scripts/export_deliverables.mjs --smoke-test --title \"Offer\" --subtitle \"Details\" --price \"$49\"");
+    process.exit(0);
+  }
   const getFlag = (name) => {
     const idx = argv.indexOf(name);
     return idx !== -1 ? argv[idx + 1] : null;
