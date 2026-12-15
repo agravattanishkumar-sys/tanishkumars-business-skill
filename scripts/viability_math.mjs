@@ -5,20 +5,24 @@
  * Usage:
  *   node scripts/viability_math.mjs --price 49 --direct-cost 15 --fixed-monthly 2000 --cac 30 --repeat 3 --capital 10000
  *   node scripts/viability_math.mjs --price 29 --direct-cost 4 --fixed-monthly 1500 --cac 60 --monthly-churn 0.08 --capital 12000
- *   node scripts/viability_math.mjs --price 100 --take-rate 0.15 --direct-cost 2 --fixed-monthly 2000 --cac 25 --repeat 6 --capital 15000
+ *   node scripts/viability_math.mjs --price 16 --platform-fee 0.25 --refund-rate 0.03 --direct-cost 5.6 --fixed-monthly 4200 --cac 8 --organic-share 0.25 --repeat 3 --capital 15000 --upfront-capex 5000 --target-monthly-units 900
  *   node scripts/viability_math.mjs --self-test
  */
 
 const VALID_FLAGS = new Set([
   "price",
+  "discount-rate",
   "take-rate",
+  "platform-fee",
   "refund-rate",
   "direct-cost",
   "fixed-monthly",
   "cac",
+  "organic-share",
   "repeat",
   "monthly-churn",
   "capital",
+  "upfront-capex",
   "target-monthly-units",
   "self-test",
   "help",
@@ -75,21 +79,31 @@ function round(n, decimals = 2) {
 
 function computeCase({
   price,
+  discountRate,
   takeRate,
+  platformFee,
   refundRate,
   directCost,
   fixedMonthly,
   cac,
+  organicShare,
   monthlyChurn,
   repeatPurchases,
-  capital,
+  workingCapital,
   targetMonthlyUnits,
 }) {
-  const realizedRevenue = price * takeRate * (1 - refundRate);
+  const realizedRevenue =
+    price *
+    (1 - discountRate) *
+    takeRate *
+    (1 - platformFee) *
+    (1 - refundRate);
   const contributionMargin = realizedRevenue - directCost;
   const contributionMarginPct =
     realizedRevenue > 0 ? (contributionMargin / realizedRevenue) * 100 : 0;
-  const firstOrderNet = contributionMargin - cac;
+
+  const blendedCac = cac * (1 - organicShare);
+  const firstOrderNet = contributionMargin - blendedCac;
 
   const breakEvenUnitsPerMonth =
     contributionMargin > 0 && fixedMonthly > 0
@@ -102,27 +116,29 @@ function computeCase({
     monthlyChurn > 0 ? 1 / monthlyChurn : repeatPurchases;
 
   const ltv = contributionMargin * expectedPeriods;
-  const ltvToCac = cac > 0 ? ltv / cac : null;
+  const ltvToCac = blendedCac > 0 ? ltv / blendedCac : null;
   const cacPaybackPeriods =
-    cac > 0 && contributionMargin > 0 ? cac / contributionMargin : null;
+    blendedCac > 0 && contributionMargin > 0
+      ? blendedCac / contributionMargin
+      : null;
 
   const maxAllowableCacFor3xLtv = ltv > 0 ? ltv / 3 : 0;
   const maxAllowableCacFirstOrder = Math.max(0, contributionMargin);
 
   const zeroRevenueRunwayMonths =
-    fixedMonthly > 0 ? capital / fixedMonthly : null;
+    fixedMonthly > 0 ? workingCapital / fixedMonthly : null;
 
   let monthlyNetAtTarget = null;
   let runwayMonthsAtTarget = null;
   if (targetMonthlyUnits > 0) {
-    // Assumes steady-state customer acquisition proportional to target units / expectedPeriods
     const newCustomersPerMonth = targetMonthlyUnits / expectedPeriods;
     monthlyNetAtTarget =
       targetMonthlyUnits * contributionMargin -
-      newCustomersPerMonth * cac -
+      newCustomersPerMonth * blendedCac -
       fixedMonthly;
     if (monthlyNetAtTarget < 0) {
-      runwayMonthsAtTarget = capital > 0 ? capital / Math.abs(monthlyNetAtTarget) : 0;
+      runwayMonthsAtTarget =
+        workingCapital > 0 ? workingCapital / Math.abs(monthlyNetAtTarget) : 0;
     }
   }
 
@@ -130,6 +146,7 @@ function computeCase({
     realizedRevenuePerUnit: round(realizedRevenue, 2),
     contributionMargin: round(contributionMargin, 2),
     contributionMarginPct: round(contributionMarginPct, 1),
+    blendedCac: round(blendedCac, 2),
     firstOrderNetAfterCac: round(firstOrderNet, 2),
     breakEvenUnitsPerMonth,
     expectedCustomerPeriods: round(expectedPeriods, 2),
@@ -146,33 +163,47 @@ function computeCase({
 
 export function evaluateViability(input) {
   const price = toNum(input.price);
+  const discountRate = toNum(input.discountRate, 0);
   const takeRate = toNum(input.takeRate, 1);
+  const platformFee = toNum(input.platformFee, 0);
   const refundRate = toNum(input.refundRate, 0);
   const directCost = toNum(input.directCost, 0);
   const fixedMonthly = toNum(input.fixedMonthly, 0);
   const cac = toNum(input.cac, 0);
+  const organicShare = toNum(input.organicShare, 0);
   const monthlyChurn = toNum(input.monthlyChurn, 0);
   const repeatPurchases = toNum(input.repeat, 1);
   const capital = toNum(input.capital, 0);
+  const upfrontCapex = toNum(input.upfrontCapex, 0);
   const targetMonthlyUnits = toNum(input.targetMonthlyUnits, 0);
 
   if (price <= 0) {
     throw new Error("--price must be greater than 0");
   }
+  if (discountRate < 0 || discountRate >= 1) {
+    throw new Error("--discount-rate must be between 0 (inclusive) and 1 (exclusive)");
+  }
   if (takeRate <= 0 || takeRate > 1) {
     throw new Error("--take-rate must be between 0 (exclusive) and 1 (inclusive)");
   }
+  if (platformFee < 0 || platformFee >= 1) {
+    throw new Error("--platform-fee must be between 0 (inclusive) and 1 (exclusive)");
+  }
   if (refundRate < 0 || refundRate >= 1) {
     throw new Error("--refund-rate must be between 0 (inclusive) and 1 (exclusive)");
+  }
+  if (organicShare < 0 || organicShare > 1) {
+    throw new Error("--organic-share must be between 0 and 1");
   }
   if (
     directCost < 0 ||
     fixedMonthly < 0 ||
     cac < 0 ||
     capital < 0 ||
+    upfrontCapex < 0 ||
     targetMonthlyUnits < 0
   ) {
-    throw new Error("Costs, CAC, capital, and target volume cannot be negative");
+    throw new Error("Costs, CAC, capital, capex, and target volume cannot be negative");
   }
   if (monthlyChurn < 0 || monthlyChurn > 1) {
     throw new Error("--monthly-churn must be between 0 and 1 (e.g. 0.08 for 8%)");
@@ -181,20 +212,24 @@ export function evaluateViability(input) {
     throw new Error("--repeat must be greater than 0");
   }
 
+  const workingCapital = Math.max(0, capital - upfrontCapex);
+
   const metrics = computeCase({
     price,
+    discountRate,
     takeRate,
+    platformFee,
     refundRate,
     directCost,
     fixedMonthly,
     cac,
+    organicShare,
     monthlyChurn,
     repeatPurchases,
-    capital,
+    workingCapital,
     targetMonthlyUnits,
   });
 
-  // Stress-test scenarios (real-world friction)
   const stressChurn =
     monthlyChurn > 0 ? Math.min(1, monthlyChurn * 1.33) : 0;
   const stressRepeat =
@@ -202,14 +237,17 @@ export function evaluateViability(input) {
 
   const stressCase = computeCase({
     price,
+    discountRate,
     takeRate,
+    platformFee,
     refundRate,
     directCost: directCost * 1.15,
     fixedMonthly,
     cac: cac * 1.5,
+    organicShare,
     monthlyChurn: stressChurn,
     repeatPurchases: stressRepeat,
-    capital,
+    workingCapital,
     targetMonthlyUnits,
   });
 
@@ -220,31 +258,62 @@ export function evaluateViability(input) {
 
   const severeCase = computeCase({
     price: price * 0.9,
+    discountRate,
     takeRate,
+    platformFee,
     refundRate,
     directCost: directCost * 1.2,
     fixedMonthly,
     cac: cac * 2,
+    organicShare,
     monthlyChurn: severeChurn,
     repeatPurchases: severeRepeat,
-    capital,
+    workingCapital,
     targetMonthlyUnits,
   });
 
   const warnings = [];
+  const fatalDealBreakers = [];
+
+  if (upfrontCapex > capital) {
+    fatalDealBreakers.push(
+      "INSUFFICIENT_CAPITAL_FOR_CAPEX: Upfront capex/inventory exceeds total starting capital before Day 1."
+    );
+  }
   if (metrics.contributionMargin <= 0) {
+    fatalDealBreakers.push(
+      "NON_POSITIVE_CONTRIBUTION_MARGIN: Every sale loses or makes $0 before fixed costs and CAC."
+    );
     warnings.push(
       "NEGATIVE_OR_ZERO_CONTRIBUTION_MARGIN: Every sale loses or makes $0 before fixed costs and CAC."
     );
   }
   if (
-    cac > 0 &&
+    metrics.blendedCac > 0 &&
+    metrics.ltvToCac !== null &&
+    metrics.ltvToCac < 1
+  ) {
+    fatalDealBreakers.push(
+      "LTV_BELOW_CAC: Lifetime gross profit is lower than blended customer acquisition cost."
+    );
+  }
+  if (
+    metrics.runwayMonthsAtTarget !== null &&
+    metrics.runwayMonthsAtTarget < 2
+  ) {
+    fatalDealBreakers.push(
+      "IMMEDIATE_RUNWAY_COLLAPSE: Working capital burns out in under 2 months at target volume."
+    );
+  }
+
+  if (
+    metrics.blendedCac > 0 &&
     metrics.firstOrderNetAfterCac < 0 &&
     monthlyChurn === 0 &&
     repeatPurchases <= 1
   ) {
     warnings.push(
-      "FIRST_ORDER_LOSS_NO_REPEAT: CAC exceeds margin on a one-time purchase."
+      "FIRST_ORDER_LOSS_NO_REPEAT: Blended CAC exceeds margin on a one-time purchase."
     );
   }
   if (metrics.ltvToCac !== null && metrics.ltvToCac < 3) {
@@ -262,7 +331,7 @@ export function evaluateViability(input) {
     metrics.zeroRevenueRunwayMonths < 6
   ) {
     warnings.push(
-      "SHORT_RUNWAY: Capital covers fewer than 6 months of fixed burn at zero revenue."
+      "SHORT_RUNWAY: Working capital covers fewer than 6 months of fixed burn at zero revenue."
     );
   }
   if (
@@ -274,17 +343,29 @@ export function evaluateViability(input) {
     );
   }
 
+  const recommendedDirectiveCap =
+    fatalDealBreakers.length > 0
+      ? "KILL"
+      : warnings.length > 0
+        ? "PIVOT"
+        : "GO_ELIGIBLE";
+
   return {
     inputs: {
       price,
+      discountRate,
       takeRate,
+      platformFee,
       refundRate,
       directCost,
       fixedMonthly,
       cac,
+      organicShare,
       monthlyChurn: monthlyChurn || null,
       repeatPurchases: monthlyChurn > 0 ? null : repeatPurchases,
       capital,
+      upfrontCapex,
+      workingCapital: round(workingCapital, 2),
       targetMonthlyUnits: targetMonthlyUnits || null,
     },
     metrics,
@@ -297,6 +378,10 @@ export function evaluateViability(input) {
         assumptions: "CAC x2, price -10%, directCost +20%, retention/repeat -35%",
         ...severeCase,
       },
+    },
+    guardrails: {
+      recommendedDirectiveCap,
+      fatalDealBreakers,
     },
     warnings,
   };
@@ -316,6 +401,7 @@ function runSelfTest() {
   if (res.metrics.ltv !== 120) throw new Error("Expected LTV 120");
   if (res.metrics.maxAllowableCacFor3xLtv !== 40) throw new Error("Expected maxAllowableCacFor3xLtv 40");
   if (res.metrics.zeroRevenueRunwayMonths !== 4) throw new Error("Expected 4 months runway");
+  if (res.guardrails.recommendedDirectiveCap !== "PIVOT") throw new Error("Expected PIVOT cap on 4mo runway");
   if (!res.scenarios.stressCase) throw new Error("Expected stressCase scenario");
 
   let threwOnBoolean = false;
@@ -334,14 +420,18 @@ function printHelp() {
 
 Options:
   --price <num>                 Selling price or GMV per order/month (required)
-  --take-rate <0..1>            Platform take-rate for marketplaces (default 1)
+  --discount-rate <0..1>        Average promotional discount rate (default 0)
+  --take-rate <0..1>            Marketplace take-rate kept by platform (default 1)
+  --platform-fee <0..1>         Third-party platform commission paid by seller (default 0)
   --refund-rate <0..1>          Expected refund/return rate (default 0)
   --direct-cost <num>           Direct cost per unit / month (COGS, shipping, fees, API)
   --fixed-monthly <num>         Monthly fixed overhead (rent, tools, salaries)
-  --cac <num>                   Customer acquisition cost per customer
+  --cac <num>                   Paid customer acquisition cost per customer
+  --organic-share <0..1>        Share of customers acquired at $0 CAC (default 0)
   --repeat <num>                Expected total purchases per customer (non-subscription, default 1)
   --monthly-churn <0..1>        Monthly churn rate as decimal, e.g. 0.08 for 8%
-  --capital <num>               Starting cash / runway budget
+  --capital <num>               Total starting cash budget
+  --upfront-capex <num>         Upfront fit-out, equipment, or initial MOQ inventory (default 0)
   --target-monthly-units <num>  Optional monthly sales volume target to model burn/profit
   --self-test                   Run built-in verification test
   --help                        Show this help`);
@@ -373,14 +463,18 @@ if (isMain) {
   try {
     const result = evaluateViability({
       price: args.price,
+      discountRate: args["discount-rate"] ?? 0,
       takeRate: args["take-rate"] ?? 1,
+      platformFee: args["platform-fee"] ?? 0,
       refundRate: args["refund-rate"] ?? 0,
       directCost: args["direct-cost"] ?? 0,
       fixedMonthly: args["fixed-monthly"] ?? 0,
       cac: args.cac ?? 0,
+      organicShare: args["organic-share"] ?? 0,
       monthlyChurn: args["monthly-churn"] ?? 0,
       repeat: args.repeat ?? 1,
       capital: args.capital ?? 0,
+      upfrontCapex: args["upfront-capex"] ?? 0,
       targetMonthlyUnits: args["target-monthly-units"] ?? 0,
     });
     console.log(JSON.stringify(result, null, 2));

@@ -14,7 +14,12 @@ After gathering the user's location and business details, do **not** take optimi
 ## 7 Exhaustive Research Waves
 
 ### Wave 1: Local Area & Existing Operators (Mandatory)
-- Search specifically for businesses **already operating this exact or adjacent model in the user's city, neighborhood, or target region** (e.g., `"<business type> in <city/area>"`, `"best <service/product> near <neighborhood>"`, local directory / Google Maps / Justdial / Yelp / Zomato / Clutch / G2 regional listings).
+- Search specifically for businesses **already operating this exact or adjacent model in the user's city, neighborhood, or target region** (e.g., `"<business type> in <city/area>"`, `"best <service/product> near <neighborhood>"`, local directory / Google Maps listings).
+- Use region-matched directory & registry queries so you find real operators instead of generic SEO blog listicles:
+  - **India:** Google Maps + `"<category> <city/area> Justdial"`, Zomato/Swiggy (food), IndiaMART (B2B/suppliers), FSSAI / MCA public records.
+  - **US & Canada:** Google Maps + Yelp + Better Business Bureau (`BBB`), G2/Clutch (B2B), state Secretary of State / county health inspection portals.
+  - **UK & EU:** Google Maps + Trustpilot + Companies House (UK) / local municipal trade registries.
+  - **SEA / LATAM / MENA:** Google Maps + Shopee/Lazada/Grab (SEA), MercadoLibre/Rappi (LATAM), local free-zone/chamber directories (MENA).
 - Extract:
   - **Named existing local operators** (3–5+ real businesses already serving that area) and how long they have operated.
   - **Local pricing & offers** actually charged in that geography.

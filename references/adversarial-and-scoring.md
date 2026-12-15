@@ -71,7 +71,7 @@ Score each pillar honestly using evidence from Intake (Phase 2), Deep Research (
 - **50–74 (`PIVOT / CONDITIONAL`):** Viable core, but specific pricing, channel, or cost weaknesses must change before scaling.
 - **0–49 (`KILL / HIGH RISK OF FAILURE`):** Fundamental structural flaw; do not invest major capital without a complete model redesign.
 
-> **Fatal Deal-Breaker Override:** Even if total points ≥ 50, cap the directive at **`KILL / HIGH RISK OF FAILURE`** whenever contribution margin is ≤ 0, LTV:CAC < 1.0x with no organic distribution, or a legal/licensing barrier blocks operation.
+> **Fatal Deal-Breaker Override:** Even if total points ≥ 50, cap the directive at **`KILL / HIGH RISK OF FAILURE`** whenever contribution margin is ≤ 0, LTV:CAC < 1.0x with paid acquisition, upfront capex exceeds starting capital, runway at target volume is < 2 months, or a legal/licensing barrier blocks operation. When running `scripts/viability_math.mjs`, always respect `guardrails.recommendedDirectiveCap` (`KILL` or `PIVOT` caps cannot be overridden upward).
 
 ---
 

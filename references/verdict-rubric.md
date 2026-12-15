@@ -45,7 +45,7 @@ Present your findings concisely using these exact sections:
   - *Assumption -> Market Reality -> The Catch*
 
 ## 4. Survival Math, Stress-Test & Capacity Ceiling
-- **Base Case:** Realized revenue, direct cost, contribution margin (\$ and %), break-even units/mo, CAC, LTV, LTV:CAC, CAC payback, max allowable CAC (3:1 LTV:CAC), runway months.
+- **Base Case:** Realized revenue (after discounts, platform fees/take-rate, refunds), direct cost, contribution margin (\$ and %), blended CAC, break-even units/mo, LTV, LTV:CAC, CAC payback, max allowable CAC (3:1 LTV:CAC), working capital (after upfront capex), runway months, and `guardrails.recommendedDirectiveCap`.
 - **Stress Case (CAC +50%, direct cost +15%, retention -25%):** Show whether unit economics still survive real-world friction.
 - **Bottom-Up Market / Capacity Ceiling:** Year 1 reachable volume or physical capacity ceiling vs. break-even.
 *(Clearly mark user-provided numbers vs. research benchmarks.)*

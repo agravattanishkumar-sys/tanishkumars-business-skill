@@ -109,13 +109,77 @@ test("Negative contribution margin and zero-cost boundary cases behave safely", 
   assert.equal(zeroCapBurn.metrics.runwayMonthsAtTarget, 0);
 });
 
+// 4b. Platform fee, discount rate, organic share, upfront capex & directive caps
+test("Platform fee, discount rate, organic share, upfront capex & guardrails work", () => {
+  // Cloud kitchen PIVOT scenario
+  const pivotCase = evaluateViability({
+    price: 16,
+    platformFee: 0.25,
+    refundRate: 0.03,
+    directCost: 5.6,
+    fixedMonthly: 4200,
+    cac: 8,
+    organicShare: 0.25,
+    repeat: 3,
+    capital: 15000,
+    upfrontCapex: 5000,
+    targetMonthlyUnits: 900,
+  });
+  assert.equal(pivotCase.inputs.workingCapital, 10000);
+  assert.equal(pivotCase.metrics.realizedRevenuePerUnit, 11.64);
+  assert.equal(pivotCase.metrics.blendedCac, 6);
+  assert.equal(pivotCase.metrics.ltvToCac, 3.02);
+  assert.equal(pivotCase.metrics.monthlyNetAtTarget, -564);
+  assert.equal(pivotCase.guardrails.recommendedDirectiveCap, "PIVOT");
+
+  // SaaS GO_ELIGIBLE scenario
+  const goCase = evaluateViability({
+    price: 79,
+    directCost: 6,
+    fixedMonthly: 1800,
+    cac: 150,
+    organicShare: 0.3,
+    monthlyChurn: 0.05,
+    capital: 18000,
+    upfrontCapex: 1000,
+    targetMonthlyUnits: 60,
+  });
+  assert.equal(goCase.metrics.blendedCac, 105);
+  assert.equal(goCase.metrics.ltvToCac, 13.9);
+  assert.equal(goCase.guardrails.recommendedDirectiveCap, "GO_ELIGIBLE");
+  assert.equal(goCase.guardrails.fatalDealBreakers.length, 0);
+
+  // Discount rate + insufficient capex -> KILL
+  const discountKill = evaluateViability({
+    price: 100,
+    discountRate: 0.2,
+    platformFee: 0.25,
+    directCost: 10,
+    fixedMonthly: 1000,
+    capital: 3000,
+    upfrontCapex: 4000,
+  });
+  assert.equal(discountKill.metrics.realizedRevenuePerUnit, 60);
+  assert.equal(discountKill.inputs.workingCapital, 0);
+  assert.equal(discountKill.guardrails.recommendedDirectiveCap, "KILL");
+  assert.ok(
+    discountKill.guardrails.fatalDealBreakers.some((d) =>
+      d.startsWith("INSUFFICIENT_CAPITAL_FOR_CAPEX")
+    )
+  );
+});
+
 // 5. Input validation errors
 test("Invalid inputs throw clear errors", () => {
   assert.throws(() => evaluateViability({ price: 0 }), /--price/);
   assert.throws(() => evaluateViability({ price: true }), /numeric/);
   assert.throws(() => evaluateViability({ price: 10, takeRate: 1.5 }), /--take-rate/);
   assert.throws(() => evaluateViability({ price: 10, takeRate: 0 }), /--take-rate/);
+  assert.throws(() => evaluateViability({ price: 10, discountRate: 1 }), /--discount-rate/);
+  assert.throws(() => evaluateViability({ price: 10, platformFee: 1 }), /--platform-fee/);
   assert.throws(() => evaluateViability({ price: 10, refundRate: 1 }), /--refund-rate/);
+  assert.throws(() => evaluateViability({ price: 10, organicShare: 1.1 }), /--organic-share/);
+  assert.throws(() => evaluateViability({ price: 10, upfrontCapex: -10 }), /negative/);
   assert.throws(() => evaluateViability({ price: 10, directCost: -1 }), /negative/);
   assert.throws(() => evaluateViability({ price: 10, monthlyChurn: 1.2 }), /--monthly-churn/);
   assert.throws(() => evaluateViability({ price: 10, repeat: 0 }), /--repeat/);
@@ -210,14 +274,26 @@ test("SKILL.md frontmatter, relative links, and reference consistency pass", () 
   assert.ok(skillContent.includes("## Phase 0: Model & Tool Capability Gate"), "SKILL.md missing Phase 0 capability gate");
   assert.ok(skillContent.includes("Sustainability"), "SKILL.md missing sustainability prediction");
 
-  // Ensure sample evaluation includes all 9 required sections from verdict-rubric.md
-  const sampleContent = fs.readFileSync(path.join(REPO_ROOT, "examples", "sample-evaluation.md"), "utf8");
-  for (let i = 1; i <= 9; i += 1) {
+  // Ensure all examples exist, are linked in SKILL.md, and include all 9 required sections
+  const exampleDir = path.join(REPO_ROOT, "examples");
+  for (const exFile of fs.readdirSync(exampleDir)) {
     assert.ok(
-      sampleContent.includes(`### ${i}.`),
-      `Sample evaluation missing section ### ${i}.`
+      skillContent.includes(`./examples/${exFile}`),
+      `Example file not linked from SKILL.md: ${exFile}`
     );
+    const exContent = fs.readFileSync(path.join(exampleDir, exFile), "utf8");
+    for (let i = 1; i <= 9; i += 1) {
+      assert.ok(
+        exContent.includes(`### ${i}.`),
+        `Example ${exFile} missing section ### ${i}.`
+      );
+    }
   }
+
+  // Ensure CI workflow, CONTRIBUTING.md, and eval prompts exist
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, ".github", "workflows", "test.yml")));
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "CONTRIBUTING.md")));
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "tests", "eval_prompts.md")));
 });
 
 console.log(`\nAll ${passed} test suites passed!`);

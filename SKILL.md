@@ -59,10 +59,10 @@ From the user's pitch, summarize concisely:
 Ask **only the missing critical questions** (5–8 focused questions—never re-ask what the user already stated), selected from [Discovery Questions](./references/discovery-questions.md):
 1. **Exact target location / service area** (mandatory—city, area/neighborhood, country, or target regions, plus any local operators already known)
 2. **Customer, urgency & budgeted spend** (who pays, current alternative, and whether they already spend time/money solving this)
-3. **Pricing, take-rate/refunds & direct delivery cost**
-4. **Acquisition strategy, expected CAC & target monthly volume**
+3. **Pricing, discounts, platform fees/take-rate, refunds & direct delivery cost**
+4. **Acquisition strategy, paid CAC, organic share & target monthly volume**
 5. **Retention / repeat frequency & capacity constraints**
-6. **Monthly fixed overhead, starting capital & edge/moat**
+6. **Monthly fixed overhead, starting capital, upfront capex/inventory & edge/moat**
 
 Tell the user: *"Share rough estimates if you don't have exact numbers—even ballpark figures plus your exact location let us run deep competitor research and stress-test survival."*
 
@@ -81,8 +81,8 @@ Follow [Deep Research Protocol](./references/deep-research-protocol.md) across m
 ### Phase 4: Stress-Test Math, Strategy, Adversarial Panel & Sustainability
 
 1. **Run Base Case + Downside Stress-Test Math**:
-   - Compute contribution margin, break-even volume, LTV, LTV:CAC, CAC payback, `maxAllowableCacFor3xLtv`, runway months, and **Stress Case (CAC +50%, cost +15%, retention -25%)** plus bottom-up market/capacity ceiling.
-   - If Node.js is available, run [viability_math.mjs](./scripts/viability_math.mjs); otherwise compute transparently step-by-step.
+   - Compute contribution margin, break-even volume, LTV, LTV:CAC, CAC payback, `maxAllowableCacFor3xLtv`, working-capital runway (after upfront capex/MOQ), and **Stress Case (CAC +50%, cost +15%, retention -25%)** plus bottom-up market/capacity ceiling.
+   - If Node.js is available, run [viability_math.mjs](./scripts/viability_math.mjs) (using `--platform-fee`, `--discount-rate`, `--organic-share`, and `--upfront-capex` where applicable) and enforce `guardrails.recommendedDirectiveCap`; otherwise compute transparently step-by-step.
 2. **Stress-Test Strategy & Second-Order Effects**:
    - Check against [Strategy Stress-Tests](./references/strategy-stress-tests.md), Phase 3 local/market findings, and incumbent 90-day counter-moves.
 3. **Run Adversarial Panel, Risk Matrix & Sustainability Forecast**:
@@ -98,4 +98,4 @@ Output the complete assessment following [Verdict Rubric](./references/verdict-r
 - **Cheapest 7–14 Day Validation Tests** + **Mom Test Interview Questions**.
 - **Sustainability Prediction** (`6-Month Survival`, `1–2 Year Sustainability`, `3–5 Year Durability`, and key tipping points).
 
-See [Sample Evaluation](./examples/sample-evaluation.md) for the expected depth and format.
+See [Sample Evaluation](./examples/sample-evaluation.md) (`KILL` D2C), [SaaS GO Example](./examples/saas-go-evaluation.md), and [Cloud Kitchen PIVOT Example](./examples/cloud-kitchen-pivot-evaluation.md) for expected depth across all three verdicts.
