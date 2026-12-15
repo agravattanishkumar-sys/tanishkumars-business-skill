@@ -13,6 +13,7 @@
     "strategies": "node scripts/strategy_backtest.mjs",
     "eval": "node scripts/eval_harness.mjs",
     "demo": "node scripts/demo_showcase.mjs",
+    "pack-skill": "node scripts/package_skill.mjs",
     "mcp": "node scripts/mcp_server.mjs",
     "web": "node bin/business-validator.mjs --web"
   },

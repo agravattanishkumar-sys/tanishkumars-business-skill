@@ -298,6 +298,9 @@ async function runInteractiveWizard(opts = {}) {
       fs.writeFileSync(path.resolve(process.cwd(), opts.smokeTest), html, "utf8");
       console.log(`Saved smoke-test HTML page to ${opts.smokeTest}`);
     }
+    if (res.simulatorShareUrl) {
+      console.log(`\nShareable Live Web Simulator Link:\n  ${res.simulatorShareUrl}`);
+    }
   } finally {
     rl.close();
   }

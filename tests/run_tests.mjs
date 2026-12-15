@@ -15,6 +15,7 @@ import {
 import { handleJsonRpc } from "../scripts/mcp_server.mjs";
 import { createWebServer } from "../bin/business-validator.mjs";
 import { runBookDemoShowcase } from "../scripts/demo_showcase.mjs";
+import { buildReleaseZips } from "../scripts/package_skill.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -1203,6 +1204,66 @@ test("Strategy Architecture (4 books) & 2029+ live calibration work accurately",
   const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
   assert.ok(webHtml.includes('id="strategyArchBox"') && webHtml.includes('id="strategyPitch"'));
   assert.ok(webJs.includes("strategyArchitecture") && webJs.includes("futureProof2029"));
+});
+
+// 21. Co-founder split/deadlock, simulatorShareUrl, Claude plugin manifests & ZIP packager
+test("Co-founder governance, simulatorShareUrl, plugin manifests & ZIP packager pass", () => {
+  const unvestedPartners = evaluateViability({
+    archetype: "saas",
+    region: "us_canada",
+    price: 79,
+    directCost: 6,
+    fixedMonthly: 1800,
+    ownerDraw: 1200, // 600/partner -> triggers MULTI_FOUNDER_LOW_DRAW
+    cac: 120,
+    monthlyChurn: 0.05,
+    capital: 25000,
+    targetMonthlyUnits: 60,
+    cofounders: 2,
+    cofounderEqualSplit: true,
+    cofounderVesting: false,
+    pledgingProperty: false,
+  });
+  assert.equal(unvestedPartners.cofounderGovernance.cofounders, 2);
+  assert.equal(unvestedPartners.cofounderGovernance.equalSplitDeadlockRisk, true);
+  assert.equal(unvestedPartners.cofounderGovernance.unvestedWalkawayRisk, true);
+  assert.equal(unvestedPartners.cofounderGovernance.lowDrawPerPartnerRisk, true);
+  assert.equal(unvestedPartners.cofounderGovernance.perFounderOwnerDraw, 600);
+  assert.ok(unvestedPartners.warnings.some((w) => w.startsWith("COFOUNDER_50_50_DEADLOCK")));
+  assert.ok(unvestedPartners.warnings.some((w) => w.startsWith("COFOUNDER_NO_VESTING")));
+  assert.ok(unvestedPartners.warnings.some((w) => w.startsWith("MULTI_FOUNDER_LOW_DRAW")));
+  assert.ok(
+    unvestedPartners.simulatorShareUrl.startsWith("./web/index.html#") &&
+      unvestedPartners.simulatorShareUrl.includes("cofounders=2") &&
+      unvestedPartners.simulatorShareUrl.includes("cofounderEqualSplit=true")
+  );
+  assert.throws(
+    () => evaluateViability({ price: 50, directCost: 10, capital: 5000, cofounders: 0 }),
+    /--cofounders must be between 1 and 10/
+  );
+
+  // Verify Claude plugin manifests, visual README banner, and Web UI cofounder wiring
+  const pluginJson = JSON.parse(
+    fs.readFileSync(path.join(REPO_ROOT, ".claude-plugin", "plugin.json"), "utf8")
+  );
+  assert.equal(pluginJson.name, "business-validator");
+  const dotMcp = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, ".mcp.json"), "utf8"));
+  assert.ok(dotMcp.mcpServers["business-validator"]);
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "assets", "demo-preview.svg")));
+
+  const indexHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
+  const webJs2 = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
+  assert.ok(
+    indexHtml.includes('id="cofounders"') &&
+      indexHtml.includes('id="cofounderEqualSplit"') &&
+      indexHtml.includes('id="cofounderVesting"')
+  );
+  assert.ok(webJs2.includes("cofounderGovernance") && webJs2.includes("cofounderEqualSplit"));
+
+  // Build real ZIP archives for Claude Skill Upload & Full Plugin testing
+  const zipOut = buildReleaseZips();
+  assert.ok(fs.existsSync(zipOut.skillZipPath) && zipOut.skillZipBytes > 10000);
+  assert.ok(fs.existsSync(zipOut.pluginZipPath) && zipOut.pluginZipBytes > 10000);
 });
 
 console.log(`\nAll ${passed} test suites passed!`);

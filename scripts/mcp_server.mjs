@@ -75,6 +75,9 @@ const TOOLS = [
         emergencySavings: { type: "number" },
         creditScore: { type: "number" },
         pledgingProperty: { type: "boolean" },
+        cofounders: { type: "number" },
+        cofounderEqualSplit: { type: "boolean" },
+        cofounderVesting: { type: "boolean" },
         region: {
           type: "string",
           enum: ["india", "us_canada", "uk_eu", "sea", "latam", "mena"],

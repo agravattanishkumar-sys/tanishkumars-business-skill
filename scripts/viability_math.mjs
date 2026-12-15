@@ -50,6 +50,9 @@ const VALID_FLAGS = new Set([
   "emergency-savings",
   "credit-score",
   "pledging-property",
+  "cofounders",
+  "cofounder-equal-split",
+  "cofounder-vesting",
   "tiers",
   "self-test",
   "help",
@@ -1174,6 +1177,103 @@ function buildGrowthLevers({
   };
 }
 
+function buildCofounderGovernance({
+  cofounders,
+  cofounderEqualSplit,
+  cofounderVesting,
+  ownerDraw,
+  region,
+}) {
+  if (cofounders <= 1) {
+    return {
+      cofounders: 1,
+      equalSplitDeadlockRisk: false,
+      unvestedWalkawayRisk: false,
+      perFounderOwnerDraw: round(ownerDraw, 2),
+      lowDrawPerPartnerRisk: false,
+      summary: "Solo founder setup — zero partner deadlock or split-equity risk.",
+    };
+  }
+  const perFounderOwnerDraw = round(ownerDraw / cofounders, 2);
+  const minHealthyPartnerDraw = region === "india" ? 15000 : 1000;
+  const lowDrawPerPartnerRisk = ownerDraw > 0 && perFounderOwnerDraw < minHealthyPartnerDraw;
+  const equalSplitDeadlockRisk = cofounders === 2 && cofounderEqualSplit;
+  const unvestedWalkawayRisk = !cofounderVesting;
+
+  return {
+    cofounders,
+    equalSplitDeadlockRisk,
+    unvestedWalkawayRisk,
+    perFounderOwnerDraw,
+    lowDrawPerPartnerRisk,
+    summary:
+      `${cofounders} co-founders (${perFounderOwnerDraw}/mo avg draw each). ` +
+      (equalSplitDeadlockRisk ? "50/50 deadlock risk! " : "") +
+      (unvestedWalkawayRisk
+        ? "Add a 4-year vesting + 1-year cliff agreement before issuing full equity."
+        : "4-year vesting protects equity against early departures."),
+  };
+}
+
+export function buildSimulatorHash(input, pageUrl = "./web/index.html") {
+  const params = new URLSearchParams();
+  const keys = [
+    "archetype",
+    "region",
+    "price",
+    "discountRate",
+    "takeRate",
+    "platformFee",
+    "refundRate",
+    "directCost",
+    "fixedMonthly",
+    "ownerDraw",
+    "annualFixedInflation",
+    "cac",
+    "organicShare",
+    "repeat",
+    "monthlyChurn",
+    "capital",
+    "loanAmount",
+    "loanApr",
+    "loanTermMonths",
+    "upfrontCapex",
+    "inventoryMonths",
+    "receivableDays",
+    "prelaunchMonths",
+    "taxRate",
+    "maxMonthlyCapacity",
+    "founderHoursPerWeek",
+    "monthlyLabor",
+    "gatewayFee",
+    "badDebtRate",
+    "staffStepUnits",
+    "staffStepCost",
+    "targetMonthlyUnits",
+    "proofLevel",
+    "householdExpenses",
+    "personalEmi",
+    "otherMonthlyIncome",
+    "emergencySavings",
+    "creditScore",
+    "cofounders",
+    "seasonality",
+    "strategyPitch",
+  ];
+  for (const k of keys) {
+    const val = input[k];
+    if (val !== undefined && val !== null && val !== "") {
+      params.set(k, String(val));
+    }
+  }
+  for (const cb of ["pledgingProperty", "cofounderEqualSplit", "cofounderVesting"]) {
+    if (input[cb] === true) {
+      params.set(cb, "true");
+    }
+  }
+  return `${pageUrl}#${params.toString()}`;
+}
+
 export function evaluateViability(input) {
   const tierResolved = resolveTiers(
     input.tiers,
@@ -1223,6 +1323,13 @@ export function evaluateViability(input) {
       ? null
       : toNum(input.creditScore);
   const pledgingProperty = toBool(input.pledgingProperty, false);
+  const cofounders = Math.round(toNum(input.cofounders, 1));
+  const cofounderEqualSplit = toBool(input.cofounderEqualSplit, false);
+  const cofounderVesting = toBool(input.cofounderVesting, false);
+
+  if (cofounders < 1 || cofounders > 10) {
+    throw new Error("--cofounders must be between 1 and 10");
+  }
 
   if (
     householdExpenses < 0 ||
@@ -1801,6 +1908,29 @@ export function evaluateViability(input) {
     );
   }
 
+  const cofounderGovernance = buildCofounderGovernance({
+    cofounders,
+    cofounderEqualSplit,
+    cofounderVesting,
+    ownerDraw,
+    region,
+  });
+  if (cofounderGovernance.equalSplitDeadlockRisk) {
+    warnings.push(
+      "COFOUNDER_50_50_DEADLOCK: 50/50 split with no tie-breaker risks partner deadlock—use weighted equity (e.g. 51/49), vesting, or a shot-gun buyout clause."
+    );
+  }
+  if (cofounderGovernance.unvestedWalkawayRisk) {
+    warnings.push(
+      `COFOUNDER_NO_VESTING: ${cofounders} co-founders without 4-year vesting/1-year cliff risks a partner leaving early with permanent unearned equity.`
+    );
+  }
+  if (cofounderGovernance.lowDrawPerPartnerRisk) {
+    warnings.push(
+      `MULTI_FOUNDER_LOW_DRAW: Total owner draw (${round(ownerDraw, 2)}/mo across ${cofounders} partners = ${cofounderGovernance.perFounderOwnerDraw}/partner) risks personal burnout unless partners hold outside income.`
+    );
+  }
+
   const cappedTarget =
     maxMonthlyCapacity > 0 ? Math.min(targetMonthlyUnits, maxMonthlyCapacity) : targetMonthlyUnits;
 
@@ -1978,6 +2108,53 @@ export function evaluateViability(input) {
     profitFirst,
     simpleNumbers,
     personalSurvival,
+    cofounderGovernance,
+    simulatorShareUrl: buildSimulatorHash({
+      archetype,
+      region,
+      price: round(price, 2),
+      discountRate,
+      takeRate,
+      platformFee,
+      refundRate,
+      directCost: round(directCost, 2),
+      fixedMonthly: round(fixedMonthly, 2),
+      ownerDraw: round(ownerDraw, 2),
+      annualFixedInflation,
+      cac,
+      organicShare,
+      repeat: repeatPurchases,
+      monthlyChurn,
+      capital,
+      loanAmount,
+      loanApr,
+      loanTermMonths,
+      upfrontCapex,
+      inventoryMonths,
+      receivableDays,
+      prelaunchMonths,
+      taxRate,
+      maxMonthlyCapacity,
+      founderHoursPerWeek,
+      monthlyLabor,
+      gatewayFee,
+      badDebtRate,
+      staffStepUnits,
+      staffStepCost,
+      targetMonthlyUnits,
+      proofLevel,
+      householdExpenses,
+      personalEmi,
+      otherMonthlyIncome,
+      emergencySavings,
+      creditScore,
+      pledgingProperty,
+      cofounders,
+      cofounderEqualSplit,
+      cofounderVesting,
+      seasonality,
+      strategyPitch: input.strategyPitch ?? "",
+    }),
     recommendations: {
       fixMyBusiness,
       stopLossRule,
@@ -2063,6 +2240,9 @@ Options:
   --emergency-savings <num>       Untouched family emergency savings kept outside business capital
   --credit-score <300..900>       Approximate CIBIL/FICO credit score band (for loan rate realism)
   --pledging-property [bool]      true if mortgaging home/family property for business (triggers safety check)
+  --cofounders <1..10>            Number of co-founders (default 1; flags partner draw & equity risks)
+  --cofounder-equal-split [bool]  true if 2 founders split 50/50 (flags deadlock risk)
+  --cofounder-vesting [bool]      true if 4-year vesting / 1-year cliff agreement is in place
   --tiers <json>                  JSON array of {price, directCost, share} bundles summing to 1.0
   --self-test                     Run built-in verification test
   --help                        Show this help`);
@@ -2133,6 +2313,9 @@ if (isMain) {
       emergencySavings: args["emergency-savings"] ?? 0,
       creditScore: args["credit-score"] ?? null,
       pledgingProperty: args["pledging-property"] ?? false,
+      cofounders: args.cofounders ?? 1,
+      cofounderEqualSplit: args["cofounder-equal-split"] ?? false,
+      cofounderVesting: args["cofounder-vesting"] ?? false,
       tiers: args.tiers ?? null,
     });
     console.log(JSON.stringify(result, null, 2));

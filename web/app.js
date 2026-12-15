@@ -45,6 +45,7 @@ const FIELDS = [
   "otherMonthlyIncome",
   "emergencySavings",
   "creditScore",
+  "cofounders",
   "strategyPitch",
   "seasonality",
 ];
@@ -147,9 +148,11 @@ function applyPreset(input) {
     seasonality: "flat",
   };
   el("pledgingProperty").checked = false;
+  el("cofounderEqualSplit").checked = false;
+  el("cofounderVesting").checked = false;
   el("useTiers").checked = false;
   el("tiersBox").hidden = true;
-  const merged = { ...defaults, ...input };
+  const merged = { cofounders: 1, ...defaults, ...input };
   for (const field of FIELDS) {
     el(field).value = merged[field];
   }
@@ -219,6 +222,9 @@ function readInput() {
     emergencySavings: Number(el("emergencySavings").value),
     creditScore: el("creditScore").value === "" ? null : Number(el("creditScore").value),
     pledgingProperty: el("pledgingProperty").checked,
+    cofounders: Number(el("cofounders").value) || 1,
+    cofounderEqualSplit: el("cofounderEqualSplit").checked,
+    cofounderVesting: el("cofounderVesting").checked,
     strategyPitch: el("strategyPitch").value,
     seasonality: el("seasonality").value,
     tiers,
@@ -230,6 +236,9 @@ function syncUrlHash() {
   for (const field of [...FIELDS, "region"]) {
     params.set(field, el(field).value);
   }
+  for (const cb of ["pledgingProperty", "cofounderEqualSplit", "cofounderVesting"]) {
+    if (el(cb).checked) params.set(cb, "true");
+  }
   history.replaceState(null, "", `#${params.toString()}`);
 }
 
@@ -239,6 +248,11 @@ function hydrateFromHash() {
   for (const field of [...FIELDS, "region"]) {
     if (params.has(field)) {
       el(field).value = params.get(field);
+    }
+  }
+  for (const cb of ["pledgingProperty", "cofounderEqualSplit", "cofounderVesting"]) {
+    if (params.has(cb)) {
+      el(cb).checked = params.get(cb) === "true";
     }
   }
 }
@@ -469,7 +483,12 @@ function buildSimpleSummary(input, res) {
     ps && ps.lossAbsorptionVerdict !== "NOT_PROVIDED"
       ? ` <strong>Personal survival if it fails:</strong> ${ps.lossAbsorptionVerdict}${ps.personalRunwayIfBusinessFailsMonths !== null ? ` (${ps.personalRunwayIfBusinessFailsMonths} mo family buffer)` : ""}.`
       : "";
-  return `<strong>In Simple Words:</strong> ${verdictPlain} ${profitLine}${probLine}${stopRule}${proofLine}${personalLine}`;
+  const cg = res.cofounderGovernance;
+  const partnerLine =
+    cg && cg.cofounders > 1
+      ? ` <strong>Co-Founders (${cg.cofounders}):</strong> ${cg.summary}`
+      : "";
+  return `<strong>In Simple Words:</strong> ${verdictPlain} ${profitLine}${probLine}${stopRule}${proofLine}${personalLine}${partnerLine}`;
 }
 
 function renderProfitFirst(res) {
@@ -797,6 +816,8 @@ for (const field of [
   ...FIELDS,
   "region",
   "pledgingProperty",
+  "cofounderEqualSplit",
+  "cofounderVesting",
   "t1Price",
   "t1Cost",
   "t1Share",

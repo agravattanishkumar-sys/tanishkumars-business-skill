@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "business-validator": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/mcp_server.mjs"]
+    }
+  }
+}

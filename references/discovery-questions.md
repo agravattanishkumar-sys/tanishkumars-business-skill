@@ -16,6 +16,7 @@ Ask only what is missing from the user's description. Keep questions concrete an
    - Does any **other monthly income** (spouse/job/rent) cover those bills, and how much **untouched family emergency savings** sit outside business capital?
    - If taking a loan: what is your **approximate CIBIL / credit score band** (`<650`, `650–719`, `720–749`, `750+`)?
    - Are you **renting or planning to pledge any home/family property** as loan collateral (Yes/No)?
+   - Are you starting **solo or with co-founders**? If 2+ partners: is it a **50/50 split** without a tie-breaker, do you have a **4-year vesting + 1-year cliff**, and can the Year-1 owner draw pay everyone?
    - If the business loses 100% of its starting money, how will you survive and recover over the next 6–12 months?
 
 ---

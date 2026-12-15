@@ -6,6 +6,8 @@
 
 A cross-agent business validation suite built on the open [Agent Skills (`SKILL.md`)](https://agentskills.io) standard—plus a **zero-dependency Interactive Web Simulator**, **CLI Interview Wizard**, **MCP Server**, **Regional Benchmark Dataset**, and **5-Year Multi-Archetype Backtester** that work across **OpenAI Codex**, **Claude Code**, **Cursor**, and **Google Antigravity**.
 
+![Business Validator 9-Book Preview](./assets/demo-preview.svg)
+
 ## Quick Start (3 Easy Ways to Use)
 
 1. **Use with any AI (Codex, Claude, Antigravity):**
@@ -117,9 +119,10 @@ npx skills add <your-github-username>/business-validator-skill
 npx skills add <your-github-username>/business-validator-skill -g
 ```
 
-### Direct `git clone` per Agent
+### Direct `git clone`, Claude `.zip` Upload & Plugin Mode
+- **Claude Desktop / Claude.ai (`.zip` Skill Upload):** Run `npm run pack-skill` (builds `dist/business-validator-skill.zip` with `business-validator/SKILL.md` at the archive root) and upload it directly under **Customize -> Skills**.
+- **Claude Code Plugin + Auto-MCP:** Clone or unzip `dist/business-validator-plugin.zip` and run `claude --plugin-dir ./business-validator-plugin` (includes `.claude-plugin/plugin.json` and `.mcp.json` zero-config MCP wiring) or `git clone https://github.com/<your-github-username>/business-validator-skill.git ~/.claude/skills/business-validator`.
 - **OpenAI Codex:** `git clone https://github.com/<your-github-username>/business-validator-skill.git ~/.agents/skills/business-validator` (or `.agents/skills/business-validator` in a project)
-- **Claude Code:** `git clone https://github.com/<your-github-username>/business-validator-skill.git ~/.claude/skills/business-validator` (or `.claude/skills/business-validator` in a project)
 - **Google Antigravity:** `git clone https://github.com/<your-github-username>/business-validator-skill.git ~/.gemini/config/skills/business-validator` (or `.agents/skills/business-validator` in a project)
 
 ---

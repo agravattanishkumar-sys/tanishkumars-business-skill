@@ -1,0 +1,17 @@
+{
+  "name": "business-validator",
+  "version": "1.0.0",
+  "description": "9-book cross-agent business validator, catch-finder, Profit First & Simple Numbers CFO, 5-year Monte Carlo simulator, and MCP server.",
+  "author": {
+    "name": "business-validator contributors"
+  },
+  "license": "MIT",
+  "keywords": [
+    "business-validation",
+    "unit-economics",
+    "profit-first",
+    "mom-test",
+    "mcp-server",
+    "skill"
+  ]
+}
