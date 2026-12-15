@@ -330,6 +330,30 @@ test("Receivables lag, seasonality, inflation, multi-tiers & Fix-My-Business sol
   assert.ok(brokenD2c.recommendations.fixMyBusiness.targetPriceForGo > 18);
   assert.ok(brokenD2c.recommendations.fixMyBusiness.priceIncreasePct > 0);
   assert.ok(brokenD2c.recommendations.fixMyBusiness.actions.length >= 1);
+
+  // Monte Carlo survival probability, ownerDraw, inventoryMonths & proofLevel
+  const monteCarlo = evaluateViability({
+    archetype: "d2c",
+    price: 44,
+    refundRate: 0.04,
+    directCost: 16,
+    fixedMonthly: 1200,
+    ownerDraw: 800,
+    cac: 28,
+    organicShare: 0.35,
+    repeat: 3.5,
+    capital: 16000,
+    upfrontCapex: 3500,
+    inventoryMonths: 1.5,
+    proofLevel: "preorders",
+    targetMonthlyUnits: 220,
+  });
+  assert.equal(monteCarlo.inputs.effectiveFixedMonthly, 2000);
+  assert.equal(monteCarlo.inputs.inventoryMonths, 1.5);
+  assert.equal(monteCarlo.evidence.isValidated, true);
+  assert.equal(monteCarlo.survivalProbability.simulations, 300);
+  assert.ok(monteCarlo.survivalProbability.survive2YearsPct >= 0 && monteCarlo.survivalProbability.survive2YearsPct <= 100);
+  assert.ok(monteCarlo.survivalProbability.survive5YearsPct >= 0 && monteCarlo.survivalProbability.survive5YearsPct <= 100);
 });
 
 // 5. Input validation errors
@@ -351,6 +375,9 @@ test("Invalid inputs throw clear errors", () => {
   assert.throws(() => evaluateViability({ price: 10, receivableDays: 200 }), /--receivable-days/);
   assert.throws(() => evaluateViability({ price: 10, annualFixedInflation: 1.5 }), /--annual-fixed-inflation/);
   assert.throws(() => evaluateViability({ price: 10, tiers: [{ price: 10, share: 0.5 }] }), /sum to 1\.0/);
+  assert.throws(() => evaluateViability({ price: 10, proofLevel: "magic" }), /--proof-level/);
+  assert.throws(() => evaluateViability({ price: 10, ownerDraw: -100 }), /negative/);
+  assert.throws(() => evaluateViability({ price: 10, inventoryMonths: 15 }), /--inventory-months/);
   assert.throws(() => evaluateViability({ price: 1e13 }), /bounds/);
   assert.throws(() => evaluateViability({ price: 10, directCost: -1 }), /negative/);
   assert.throws(() => evaluateViability({ price: 10, monthlyChurn: 1.2 }), /--monthly-churn/);

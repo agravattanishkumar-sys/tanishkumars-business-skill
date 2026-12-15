@@ -27,6 +27,9 @@ const VALID_FLAGS = new Set([
   "loan-term-months",
   "upfront-capex",
   "target-monthly-units",
+  "owner-draw",
+  "inventory-months",
+  "proof-level",
   "archetype",
   "receivable-days",
   "seasonality",
@@ -35,6 +38,13 @@ const VALID_FLAGS = new Set([
   "self-test",
   "help",
 ]);
+
+const PROOF_LEVELS = {
+  guessed: { isValidated: false, confidenceLabel: "Low (unvalidated guesses — run 7-day customer tests first)" },
+  interviewed: { isValidated: false, confidenceLabel: "Medium-Low (talked to buyers, but no paid proof yet)" },
+  preorders: { isValidated: true, confidenceLabel: "Medium-High (backed by real pre-orders or signed deposits)" },
+  paying: { isValidated: true, confidenceLabel: "High (backed by live paying customer data)" },
+};
 
 const SEASONALITY_PROFILES = {
   flat: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
@@ -429,6 +439,7 @@ function simulateCashflow({
   loanTermMonths,
   workingCapital,
   receivableDays = 0,
+  inventoryMonths = 0,
   seasonality = "flat",
   annualFixedInflation = 0,
   includeMonthlySeries = true,
@@ -446,6 +457,7 @@ function simulateCashflow({
 
   let cash = workingCapital;
   let prevUnits = 0;
+  let peakStockUnits = 0;
   let lowestCashBalance = workingCapital;
   let lowestCashMonth = 0;
   let firstPositiveNetMonth = null;
@@ -463,6 +475,12 @@ function simulateCashflow({
     const fixedThisMonth = fixedMonthly * (1 + annualFixedInflation) ** yearIdx;
     const emiThisMonth = month <= loanTermMonths ? monthlyEmi : 0;
 
+    const neededStockUnits = units * inventoryMonths;
+    const extraStockCost = Math.max(0, neededStockUnits - peakStockUnits) * directCost;
+    if (neededStockUnits > peakStockUnits) {
+      peakStockUnits = neededStockUnits;
+    }
+
     const billedRevenue = units * realizedRevenuePerUnit;
     arQueue[month + wholeLag] += billedRevenue * (1 - fracLag);
     if (fracLag > 0) {
@@ -473,6 +491,7 @@ function simulateCashflow({
     const netCashflow =
       collectedRevenue -
       units * directCost -
+      extraStockCost -
       newCustomers * blendedCac -
       fixedThisMonth -
       emiThisMonth;
@@ -572,6 +591,97 @@ function buildCapitalAllocation({
   };
 }
 
+function createSeededRng(seed = 20261214) {
+  let state = seed >>> 0;
+  return () => {
+    state += 0x6d2b79f5;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function computeSurvivalProbability({
+  targetMonthlyUnits,
+  realizedRevenuePerUnit,
+  directCost,
+  blendedCac,
+  expectedPeriods,
+  effectiveFixedMonthly,
+  monthlyEmi,
+  loanTermMonths,
+  workingCapital,
+  receivableDays,
+  inventoryMonths,
+  seasonality,
+  annualFixedInflation,
+}) {
+  if (targetMonthlyUnits <= 0) return null;
+
+  const simulations = 300;
+  const rand = createSeededRng(20261214);
+  let survived24 = 0;
+  let survived60 = 0;
+  const failStats = { count: 0, demandSum: 0, costSum: 0, cacSum: 0, retentionSum: 0 };
+
+  for (let i = 0; i < simulations; i += 1) {
+    const demandMult = 0.65 + rand() * 0.5;
+    const costMult = 0.95 + rand() * 0.3;
+    const cacMult = 0.8 + rand() * 1.0;
+    const retentionMult = 0.7 + rand() * 0.55;
+
+    const sim = simulateCashflow({
+      months: 60,
+      targetMonthlyUnits: targetMonthlyUnits * demandMult,
+      realizedRevenuePerUnit,
+      directCost: directCost * costMult,
+      blendedCac: blendedCac * cacMult,
+      expectedPeriods: Math.max(1, expectedPeriods * retentionMult),
+      fixedMonthly: effectiveFixedMonthly,
+      monthlyEmi,
+      loanTermMonths,
+      workingCapital,
+      receivableDays,
+      inventoryMonths,
+      seasonality,
+      annualFixedInflation,
+      includeMonthlySeries: false,
+    });
+
+    const outMonth = sim.runsOutOfCashMonth;
+    if (outMonth === null || outMonth > 24) survived24 += 1;
+    if (outMonth === null) {
+      survived60 += 1;
+    } else {
+      failStats.count += 1;
+      failStats.demandSum += demandMult;
+      failStats.costSum += costMult;
+      failStats.cacSum += cacMult;
+      failStats.retentionSum += retentionMult;
+    }
+  }
+
+  let biggestRiskDriver = "None (resilient across simulated swings)";
+  if (failStats.count > 0) {
+    const drivers = [
+      { label: "Sales volume dropping below target", score: 0.9 - failStats.demandSum / failStats.count },
+      { label: "Ad / customer acquisition cost spikes", score: failStats.cacSum / failStats.count - 1.3 },
+      { label: "Direct product / delivery cost creep", score: failStats.costSum / failStats.count - 1.1 },
+      { label: "Customers leaving earlier than expected", score: 0.975 - failStats.retentionSum / failStats.count },
+    ];
+    drivers.sort((a, b) => b.score - a.score);
+    biggestRiskDriver = drivers[0].label;
+  }
+
+  return {
+    simulations,
+    survive2YearsPct: round((survived24 / simulations) * 100, 1),
+    survive5YearsPct: round((survived60 / simulations) * 100, 1),
+    biggestRiskDriver,
+  };
+}
+
 export function evaluateViability(input) {
   const tierResolved = resolveTiers(
     input.tiers,
@@ -595,10 +705,23 @@ export function evaluateViability(input) {
   const loanTermMonths = toNum(input.loanTermMonths, 36);
   const upfrontCapex = toNum(input.upfrontCapex, 0);
   const targetMonthlyUnits = toNum(input.targetMonthlyUnits, 0);
+  const ownerDraw = toNum(input.ownerDraw, 0);
+  const inventoryMonths = toNum(input.inventoryMonths, 0);
+  const proofLevel = String(input.proofLevel ?? "guessed").toLowerCase();
   const archetype = String(input.archetype ?? "general").toLowerCase();
   const receivableDays = toNum(input.receivableDays, 0);
   const seasonality = String(input.seasonality ?? "flat").toLowerCase();
   const annualFixedInflation = toNum(input.annualFixedInflation, 0);
+
+  if (!Object.prototype.hasOwnProperty.call(PROOF_LEVELS, proofLevel)) {
+    throw new Error(`--proof-level must be one of: ${Object.keys(PROOF_LEVELS).join(", ")}`);
+  }
+  if (ownerDraw < 0 || inventoryMonths < 0) {
+    throw new Error("Owner draw and inventory months cannot be negative");
+  }
+  if (inventoryMonths > 12) {
+    throw new Error("--inventory-months must be between 0 and 12");
+  }
 
   if (!Object.prototype.hasOwnProperty.call(ALLOCATION_PROFILES, archetype)) {
     throw new Error(
@@ -661,6 +784,7 @@ export function evaluateViability(input) {
 
   const totalStartingFunds = capital + loanAmount;
   const workingCapital = Math.max(0, totalStartingFunds - upfrontCapex);
+  const effectiveFixedMonthly = fixedMonthly + ownerDraw;
   const debtSharePct =
     totalStartingFunds > 0 ? (loanAmount / totalStartingFunds) * 100 : 0;
   const monthlyEmi = computeMonthlyEmi(loanAmount, loanApr, loanTermMonths);
@@ -672,7 +796,7 @@ export function evaluateViability(input) {
     platformFee,
     refundRate,
     directCost,
-    fixedMonthly,
+    fixedMonthly: effectiveFixedMonthly,
     monthlyEmi,
     cac,
     organicShare,
@@ -694,7 +818,7 @@ export function evaluateViability(input) {
     platformFee,
     refundRate,
     directCost: directCost * 1.15,
-    fixedMonthly,
+    fixedMonthly: effectiveFixedMonthly,
     monthlyEmi,
     cac: cac * 1.5,
     organicShare,
@@ -716,7 +840,7 @@ export function evaluateViability(input) {
     platformFee,
     refundRate,
     directCost: directCost * 1.2,
-    fixedMonthly,
+    fixedMonthly: effectiveFixedMonthly,
     monthlyEmi,
     cac: cac * 2,
     organicShare,
@@ -733,7 +857,7 @@ export function evaluateViability(input) {
     platformFee,
     refundRate,
     directCost,
-    fixedMonthly,
+    fixedMonthly: effectiveFixedMonthly,
     monthlyEmi,
     cac,
     organicShare,
@@ -750,7 +874,7 @@ export function evaluateViability(input) {
     platformFee,
     refundRate,
     directCost,
-    fixedMonthly,
+    fixedMonthly: effectiveFixedMonthly,
     monthlyEmi,
     cac,
     organicShare,
@@ -767,7 +891,7 @@ export function evaluateViability(input) {
     platformFee,
     refundRate,
     directCost,
-    fixedMonthly,
+    fixedMonthly: effectiveFixedMonthly,
     monthlyEmi,
     cac: cac * 0.7,
     organicShare,
@@ -784,11 +908,12 @@ export function evaluateViability(input) {
     directCost,
     blendedCac: metrics.blendedCac,
     expectedPeriods: metrics.expectedCustomerPeriods,
-    fixedMonthly,
+    fixedMonthly: effectiveFixedMonthly,
     monthlyEmi,
     loanTermMonths,
     workingCapital,
     receivableDays,
+    inventoryMonths,
     seasonality,
     annualFixedInflation,
     includeMonthlySeries: true,
@@ -814,11 +939,12 @@ export function evaluateViability(input) {
     directCost,
     blendedCac: metrics.blendedCac,
     expectedPeriods: metrics.expectedCustomerPeriods,
-    fixedMonthly,
+    fixedMonthly: effectiveFixedMonthly,
     monthlyEmi,
     loanTermMonths,
     workingCapital,
     receivableDays,
+    inventoryMonths,
     seasonality,
     annualFixedInflation,
     includeMonthlySeries: false,
@@ -831,14 +957,31 @@ export function evaluateViability(input) {
     directCost: directCost * 1.15,
     blendedCac: stressCase.blendedCac,
     expectedPeriods: stressCase.expectedCustomerPeriods,
-    fixedMonthly,
+    fixedMonthly: effectiveFixedMonthly,
     monthlyEmi,
     loanTermMonths,
     workingCapital,
     receivableDays,
+    inventoryMonths,
     seasonality,
     annualFixedInflation,
     includeMonthlySeries: false,
+  });
+
+  const survivalProbability = computeSurvivalProbability({
+    targetMonthlyUnits,
+    realizedRevenuePerUnit: metrics.realizedRevenuePerUnit,
+    directCost,
+    blendedCac: metrics.blendedCac,
+    expectedPeriods: metrics.expectedCustomerPeriods,
+    effectiveFixedMonthly,
+    monthlyEmi,
+    loanTermMonths,
+    workingCapital,
+    receivableDays,
+    inventoryMonths,
+    seasonality,
+    annualFixedInflation,
   });
 
   const sustainability5Years =
@@ -872,7 +1015,7 @@ export function evaluateViability(input) {
     archetype,
     totalStartingFunds,
     upfrontCapex,
-    fixedMonthly,
+    fixedMonthly: effectiveFixedMonthly,
     monthlyEmi,
     targetMonthlyUnits,
     expectedPeriods: metrics.expectedCustomerPeriods,
@@ -1010,7 +1153,7 @@ export function evaluateViability(input) {
     platformFee,
     refundRate,
     directCost,
-    fixedMonthly,
+    fixedMonthly: effectiveFixedMonthly,
     monthlyEmi,
     cac,
     organicShare,
@@ -1023,6 +1166,8 @@ export function evaluateViability(input) {
     recommendedDirectiveCap,
   });
 
+  const proofInfo = PROOF_LEVELS[proofLevel];
+
   return {
     inputs: {
       price: round(price, 2),
@@ -1032,6 +1177,8 @@ export function evaluateViability(input) {
       refundRate,
       directCost: round(directCost, 2),
       fixedMonthly,
+      ownerDraw,
+      effectiveFixedMonthly,
       cac,
       organicShare,
       monthlyChurn: monthlyChurn || null,
@@ -1046,9 +1193,16 @@ export function evaluateViability(input) {
       targetMonthlyUnits: targetMonthlyUnits || null,
       archetype,
       receivableDays,
+      inventoryMonths,
       seasonality,
       annualFixedInflation,
+      proofLevel,
       tiersSummary: tierResolved.tiersSummary,
+    },
+    evidence: {
+      proofLevel,
+      isValidated: proofInfo.isValidated,
+      confidenceNote: proofInfo.confidenceLabel,
     },
     metrics,
     scenarios: {
@@ -1077,6 +1231,7 @@ export function evaluateViability(input) {
     },
     cashflow12Months,
     sustainability5Years,
+    survivalProbability,
     capitalAllocation,
     recommendations: {
       fixMyBusiness,
@@ -1138,6 +1293,9 @@ Options:
   --loan-term-months <num>      Loan repayment term in months (default 36)
   --upfront-capex <num>         Upfront fit-out, equipment, permits, or initial MOQ inventory (default 0)
   --target-monthly-units <num>    Optional monthly sales volume target to model burn/profit, DSCR & 5-yr horizon
+  --owner-draw <num>              Founder monthly personal salary / living expenses (default 0)
+  --inventory-months <0..12>      Months of stock/COGS tied up in inventory working capital (default 0)
+  --proof-level <level>           guessed | interviewed | preorders | paying (default guessed)
   --archetype <type>              saas | d2c | local | agency | marketplace | content | general
   --receivable-days <0..180>      Average invoice collection delay in days (e.g. 45 for Net-45)
   --seasonality <curve>           flat | q4-peak | monsoon-dip | summer-peak (default flat)
@@ -1189,6 +1347,9 @@ if (isMain) {
       loanTermMonths: args["loan-term-months"] ?? 36,
       upfrontCapex: args["upfront-capex"] ?? 0,
       targetMonthlyUnits: args["target-monthly-units"] ?? 0,
+      ownerDraw: args["owner-draw"] ?? 0,
+      inventoryMonths: args["inventory-months"] ?? 0,
+      proofLevel: args["proof-level"] ?? "guessed",
       archetype: args.archetype ?? "general",
       receivableDays: args["receivable-days"] ?? 0,
       seasonality: args.seasonality ?? "flat",
