@@ -68,3 +68,8 @@ This example demonstrates a business that passes both **Base Case** and **Stress
 - **0–6 Months:** `SUSTAINABLE` — \$17,000 working capital provides 9.4 months zero-revenue runway to reach the 25-customer break-even mark.
 - **6–24 Months:** `SUSTAINABLE` — High retention and automated vendor-chasing workflow create word-of-mouth referrals across regional property managers.
 - **2–5 Years:** `FRAGILE -> SUSTAINABLE WITH MOAT` — Long-term durability depends on building vendor-side network effects (pre-verified local contractors) so property suites cannot easily displace it.
+
+### 10. Loans, Government Permissions & Founder Precautions
+- **Loan Advice:** **No loan needed at launch** (\$18,000 cash covers 9.4 months runway). If borrowing later to accelerate sales hiring once at 25+ customers, cap debt so monthly EMI stays ≤ 10% of revenue (\$474/mo at 60 accounts) and Stress Case DSCR ≥ `1.5x` at ≤ 12% APR.
+- **Government Permissions (US / Texas):** Texas LLC + EIN, Texas Franchise Tax / Sales Tax assessment (SaaS is partially taxable in Texas—verify with CPA), Terms of Service + Privacy Policy, and SOC-2-ready data handling for stored vendor insurance documents.
+- **Essential Precautions:** Use a written co-founder vesting agreement if partnering, run a USPTO trademark search before branding, maintain a backup OCR/email provider, and never store raw sensitive PII without encryption.

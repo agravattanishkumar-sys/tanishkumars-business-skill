@@ -68,3 +68,8 @@ This example shows a real-life **delivery-only Cloud Kitchen** where Base Case u
 - **0–6 Months:** `FRAGILE` — 2.4 months zero-revenue runway leaves almost no buffer during the 3–6 month app rating ramp.
 - **6–24 Months:** `CONDITIONAL` — Survives only if AOV increases and ≥25–30% of repeat demand shifts off aggregator apps.
 - **2–5 Years:** `FRAGILE -> SUSTAINABLE WITH DIRECT BASE` — Long-term survival requires owned direct ordering, catering contracts, or a physical pickup window to escape rising aggregator fees.
+
+### 10. Loans, Government Permissions & Founder Precautions
+- **Loan Advice:** **Do NOT borrow for launch lease/fit-out** while `LTV:CAC` collapses to `1.30x` under Stress. Only consider an equipment/expansion loan (< 40% of capital, ≤ 12%–14% APR, Stress DSCR ≥ `1.25x`, EMI ≤ 10%–15% of revenue) after 3 months of profitable unit economics.
+- **Government Permissions (Austin, TX):** Texas LLC + EIN + Texas Sales Tax Permit, Austin/Travis County Health Department food establishment permit + commercial kitchen inspection, Certified Food Manager & Food Handler cards, Fire Marshal hood/suppression clearance, and local zoning/commissary agreement.
+- **Essential Precautions:** Rent a shared commissary kitchen first instead of signing a 24-month dark-kitchen lease; carry commercial general + product liability insurance; add a WhatsApp/QR direct-order card inside every bag so aggregator dependency drops below 70%.

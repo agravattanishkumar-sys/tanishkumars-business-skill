@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency unit economics, stress-testing & survival math helper for business-validator.
+ * Zero-dependency unit economics, debt/loan, stress-testing & survival math helper for business-validator.
  *
  * Usage:
  *   node scripts/viability_math.mjs --price 49 --direct-cost 15 --fixed-monthly 2000 --cac 30 --repeat 3 --capital 10000
  *   node scripts/viability_math.mjs --price 29 --direct-cost 4 --fixed-monthly 1500 --cac 60 --monthly-churn 0.08 --capital 12000
- *   node scripts/viability_math.mjs --price 16 --platform-fee 0.25 --refund-rate 0.03 --direct-cost 5.6 --fixed-monthly 4200 --cac 8 --organic-share 0.25 --repeat 3 --capital 15000 --upfront-capex 5000 --target-monthly-units 900
+ *   node scripts/viability_math.mjs --price 16 --platform-fee 0.25 --refund-rate 0.03 --direct-cost 5.6 --fixed-monthly 4200 --cac 8 --organic-share 0.25 --repeat 3 --capital 10000 --loan-amount 5000 --loan-apr 12 --loan-term-months 36 --upfront-capex 5000 --target-monthly-units 900
  *   node scripts/viability_math.mjs --self-test
  */
 
@@ -22,6 +22,9 @@ const VALID_FLAGS = new Set([
   "repeat",
   "monthly-churn",
   "capital",
+  "loan-amount",
+  "loan-apr",
+  "loan-term-months",
   "upfront-capex",
   "target-monthly-units",
   "self-test",
@@ -29,7 +32,7 @@ const VALID_FLAGS = new Set([
 ]);
 
 function parseArgs(argv) {
-  if (!Array.isArray(argv) || argv.length > 40) {
+  if (!Array.isArray(argv) || argv.length > 44) {
     throw new Error("Invalid or excessive CLI arguments");
   }
   const args = Object.create(null);
@@ -83,6 +86,16 @@ function round(n, decimals = 2) {
   return Math.round(n * factor) / factor;
 }
 
+function computeMonthlyEmi(loanAmount, loanApr, loanTermMonths) {
+  if (loanAmount <= 0) return 0;
+  const monthlyRate = loanApr / 100 / 12;
+  if (monthlyRate === 0) {
+    return loanAmount / loanTermMonths;
+  }
+  const factor = (1 + monthlyRate) ** loanTermMonths;
+  return (loanAmount * monthlyRate * factor) / (factor - 1);
+}
+
 function computeCase({
   price,
   discountRate,
@@ -91,6 +104,7 @@ function computeCase({
   refundRate,
   directCost,
   fixedMonthly,
+  monthlyEmi,
   cac,
   organicShare,
   monthlyChurn,
@@ -111,10 +125,11 @@ function computeCase({
   const blendedCac = cac * (1 - organicShare);
   const firstOrderNet = contributionMargin - blendedCac;
 
+  const totalFixedWithDebt = fixedMonthly + monthlyEmi;
   const breakEvenUnitsPerMonth =
-    contributionMargin > 0 && fixedMonthly > 0
-      ? Math.ceil(fixedMonthly / contributionMargin)
-      : fixedMonthly === 0 && contributionMargin > 0
+    contributionMargin > 0 && totalFixedWithDebt > 0
+      ? Math.ceil(totalFixedWithDebt / contributionMargin)
+      : totalFixedWithDebt === 0 && contributionMargin > 0
         ? 0
         : null;
 
@@ -132,19 +147,32 @@ function computeCase({
   const maxAllowableCacFirstOrder = Math.max(0, contributionMargin);
 
   const zeroRevenueRunwayMonths =
-    fixedMonthly > 0 ? workingCapital / fixedMonthly : null;
+    totalFixedWithDebt > 0 ? workingCapital / totalFixedWithDebt : null;
 
+  let operatingMonthlyNetAtTarget = null;
   let monthlyNetAtTarget = null;
   let runwayMonthsAtTarget = null;
+  let dscrAtTarget = null;
+  let emiToRevenuePctAtTarget = null;
+
   if (targetMonthlyUnits > 0) {
     const newCustomersPerMonth = targetMonthlyUnits / expectedPeriods;
-    monthlyNetAtTarget =
+    operatingMonthlyNetAtTarget =
       targetMonthlyUnits * contributionMargin -
       newCustomersPerMonth * blendedCac -
       fixedMonthly;
+    monthlyNetAtTarget = operatingMonthlyNetAtTarget - monthlyEmi;
+
     if (monthlyNetAtTarget < 0) {
       runwayMonthsAtTarget =
         workingCapital > 0 ? workingCapital / Math.abs(monthlyNetAtTarget) : 0;
+    }
+
+    if (monthlyEmi > 0) {
+      dscrAtTarget = operatingMonthlyNetAtTarget / monthlyEmi;
+      const monthlyRevenue = targetMonthlyUnits * realizedRevenue;
+      emiToRevenuePctAtTarget =
+        monthlyRevenue > 0 ? (monthlyEmi / monthlyRevenue) * 100 : null;
     }
   }
 
@@ -154,6 +182,7 @@ function computeCase({
     contributionMarginPct: round(contributionMarginPct, 1),
     blendedCac: round(blendedCac, 2),
     firstOrderNetAfterCac: round(firstOrderNet, 2),
+    monthlyLoanEmi: round(monthlyEmi, 2),
     breakEvenUnitsPerMonth,
     expectedCustomerPeriods: round(expectedPeriods, 2),
     ltv: round(ltv, 2),
@@ -162,8 +191,11 @@ function computeCase({
     maxAllowableCacFor3xLtv: round(maxAllowableCacFor3xLtv, 2),
     maxAllowableCacFirstOrder: round(maxAllowableCacFirstOrder, 2),
     zeroRevenueRunwayMonths: round(zeroRevenueRunwayMonths, 1),
+    operatingMonthlyNetAtTarget: round(operatingMonthlyNetAtTarget, 2),
     monthlyNetAtTarget: round(monthlyNetAtTarget, 2),
     runwayMonthsAtTarget: round(runwayMonthsAtTarget, 1),
+    dscrAtTarget: round(dscrAtTarget, 2),
+    emiToRevenuePctAtTarget: round(emiToRevenuePctAtTarget, 1),
   };
 }
 
@@ -173,6 +205,7 @@ function simulateCashflow12Months({
   blendedCac,
   expectedPeriods,
   fixedMonthly,
+  monthlyEmi,
   workingCapital,
 }) {
   if (targetMonthlyUnits <= 0) return null;
@@ -194,7 +227,10 @@ function simulateCashflow12Months({
     const retainedUnits = prevUnits * retentionRate;
     const newCustomers = Math.max(0, units - retainedUnits);
     const netCashflow =
-      units * contributionMargin - newCustomers * blendedCac - fixedMonthly;
+      units * contributionMargin -
+      newCustomers * blendedCac -
+      fixedMonthly -
+      monthlyEmi;
     cash += netCashflow;
 
     if (netCashflow > 0 && firstPositiveNetMonth === null) {
@@ -243,6 +279,9 @@ export function evaluateViability(input) {
   const monthlyChurn = toNum(input.monthlyChurn, 0);
   const repeatPurchases = toNum(input.repeat, 1);
   const capital = toNum(input.capital, 0);
+  const loanAmount = toNum(input.loanAmount, 0);
+  const loanApr = toNum(input.loanApr, 0);
+  const loanTermMonths = toNum(input.loanTermMonths, 36);
   const upfrontCapex = toNum(input.upfrontCapex, 0);
   const targetMonthlyUnits = toNum(input.targetMonthlyUnits, 0);
 
@@ -269,10 +308,17 @@ export function evaluateViability(input) {
     fixedMonthly < 0 ||
     cac < 0 ||
     capital < 0 ||
+    loanAmount < 0 ||
     upfrontCapex < 0 ||
     targetMonthlyUnits < 0
   ) {
-    throw new Error("Costs, CAC, capital, capex, and target volume cannot be negative");
+    throw new Error("Costs, CAC, capital, loan amount, capex, and target volume cannot be negative");
+  }
+  if (loanApr < 0 || loanApr > 200) {
+    throw new Error("--loan-apr must be between 0 and 200");
+  }
+  if (loanTermMonths <= 0) {
+    throw new Error("--loan-term-months must be greater than 0");
   }
   if (monthlyChurn < 0 || monthlyChurn > 1) {
     throw new Error("--monthly-churn must be between 0 and 1 (e.g. 0.08 for 8%)");
@@ -281,7 +327,11 @@ export function evaluateViability(input) {
     throw new Error("--repeat must be greater than 0");
   }
 
-  const workingCapital = Math.max(0, capital - upfrontCapex);
+  const totalStartingFunds = capital + loanAmount;
+  const workingCapital = Math.max(0, totalStartingFunds - upfrontCapex);
+  const debtSharePct =
+    totalStartingFunds > 0 ? (loanAmount / totalStartingFunds) * 100 : 0;
+  const monthlyEmi = computeMonthlyEmi(loanAmount, loanApr, loanTermMonths);
 
   const metrics = computeCase({
     price,
@@ -291,6 +341,7 @@ export function evaluateViability(input) {
     refundRate,
     directCost,
     fixedMonthly,
+    monthlyEmi,
     cac,
     organicShare,
     monthlyChurn,
@@ -312,6 +363,7 @@ export function evaluateViability(input) {
     refundRate,
     directCost: directCost * 1.15,
     fixedMonthly,
+    monthlyEmi,
     cac: cac * 1.5,
     organicShare,
     monthlyChurn: stressChurn,
@@ -333,6 +385,7 @@ export function evaluateViability(input) {
     refundRate,
     directCost: directCost * 1.2,
     fixedMonthly,
+    monthlyEmi,
     cac: cac * 2,
     organicShare,
     monthlyChurn: severeChurn,
@@ -349,6 +402,7 @@ export function evaluateViability(input) {
     refundRate,
     directCost,
     fixedMonthly,
+    monthlyEmi,
     cac,
     organicShare,
     monthlyChurn,
@@ -365,6 +419,7 @@ export function evaluateViability(input) {
     refundRate,
     directCost,
     fixedMonthly,
+    monthlyEmi,
     cac,
     organicShare,
     monthlyChurn,
@@ -381,6 +436,7 @@ export function evaluateViability(input) {
     refundRate,
     directCost,
     fixedMonthly,
+    monthlyEmi,
     cac: cac * 0.7,
     organicShare,
     monthlyChurn,
@@ -395,15 +451,16 @@ export function evaluateViability(input) {
     blendedCac: metrics.blendedCac,
     expectedPeriods: metrics.expectedCustomerPeriods,
     fixedMonthly,
+    monthlyEmi,
     workingCapital,
   });
 
   const warnings = [];
   const fatalDealBreakers = [];
 
-  if (upfrontCapex > capital) {
+  if (upfrontCapex > totalStartingFunds) {
     fatalDealBreakers.push(
-      "INSUFFICIENT_CAPITAL_FOR_CAPEX: Upfront capex/inventory exceeds total starting capital before Day 1."
+      "INSUFFICIENT_CAPITAL_FOR_CAPEX: Upfront capex/inventory exceeds total starting funds (cash + loan) before Day 1."
     );
   }
   if (metrics.contributionMargin <= 0) {
@@ -429,6 +486,15 @@ export function evaluateViability(input) {
   ) {
     fatalDealBreakers.push(
       "IMMEDIATE_RUNWAY_COLLAPSE: Working capital burns out in under 2 months at target volume."
+    );
+  }
+  if (
+    loanAmount > 0 &&
+    stressCase.dscrAtTarget !== null &&
+    stressCase.dscrAtTarget < 1
+  ) {
+    fatalDealBreakers.push(
+      "DEBT_DEFAULT_RISK_UNDER_STRESS: Stress Case operating cashflow cannot cover monthly loan EMI (DSCR < 1.0x)."
     );
   }
 
@@ -457,7 +523,7 @@ export function evaluateViability(input) {
     metrics.zeroRevenueRunwayMonths < 6
   ) {
     warnings.push(
-      "SHORT_RUNWAY: Working capital covers fewer than 6 months of fixed burn at zero revenue."
+      "SHORT_RUNWAY: Working capital covers fewer than 6 months of fixed burn + EMI at zero revenue."
     );
   }
   if (
@@ -466,6 +532,43 @@ export function evaluateViability(input) {
   ) {
     warnings.push(
       "FRAGILE_UNDER_STRESS: Unit economics break when CAC rises 50%, costs rise 15%, and retention drops 25%."
+    );
+  }
+  if (loanAmount > 0 && debtSharePct > 60) {
+    warnings.push(
+      "HIGH_DEBT_RATIO: Loan exceeds 60% of total starting funds, creating heavy solvency pressure before traction."
+    );
+  }
+  if (loanAmount > 0 && loanApr > 18) {
+    warnings.push(
+      "HIGH_INTEREST_APR: Borrowing APR exceeds 18%, risking predatory debt drain on operating margins."
+    );
+  }
+  if (
+    loanAmount > 0 &&
+    metrics.dscrAtTarget !== null &&
+    metrics.dscrAtTarget < 1.25
+  ) {
+    warnings.push(
+      "LOW_DSCR: Base Case Debt Service Coverage Ratio is below 1.25x safety threshold."
+    );
+  } else if (
+    loanAmount > 0 &&
+    stressCase.dscrAtTarget !== null &&
+    stressCase.dscrAtTarget >= 1 &&
+    stressCase.dscrAtTarget < 1.25
+  ) {
+    warnings.push(
+      "THIN_DSCR_UNDER_STRESS: Stress Case DSCR drops below 1.25x, leaving thin loan-repayment margin."
+    );
+  }
+  if (
+    loanAmount > 0 &&
+    metrics.emiToRevenuePctAtTarget !== null &&
+    metrics.emiToRevenuePctAtTarget > 15
+  ) {
+    warnings.push(
+      "HIGH_EMI_TO_REVENUE: Monthly loan EMI exceeds 15% of target monthly realized revenue."
     );
   }
 
@@ -490,6 +593,10 @@ export function evaluateViability(input) {
       monthlyChurn: monthlyChurn || null,
       repeatPurchases: monthlyChurn > 0 ? null : repeatPurchases,
       capital,
+      loanAmount,
+      loanApr: loanAmount > 0 ? loanApr : 0,
+      loanTermMonths: loanAmount > 0 ? loanTermMonths : null,
+      debtSharePct: round(debtSharePct, 1),
       upfrontCapex,
       workingCapital: round(workingCapital, 2),
       targetMonthlyUnits: targetMonthlyUnits || null,
@@ -571,9 +678,12 @@ Options:
   --organic-share <0..1>        Share of customers acquired at $0 CAC (default 0)
   --repeat <num>                Expected total purchases per customer (non-subscription, default 1)
   --monthly-churn <0..1>        Monthly churn rate as decimal, e.g. 0.08 for 8%
-  --capital <num>               Total starting cash budget
-  --upfront-capex <num>         Upfront fit-out, equipment, or initial MOQ inventory (default 0)
-  --target-monthly-units <num>  Optional monthly sales volume target to model burn/profit
+  --capital <num>               Founder equity / own starting cash budget
+  --loan-amount <num>           Optional business loan principal (default 0)
+  --loan-apr <0..200>           Annual loan interest rate in % (e.g. 12 for 12% APR)
+  --loan-term-months <num>      Loan repayment term in months (default 36)
+  --upfront-capex <num>         Upfront fit-out, equipment, permits, or initial MOQ inventory (default 0)
+  --target-monthly-units <num>  Optional monthly sales volume target to model burn/profit & DSCR
   --self-test                   Run built-in verification test
   --help                        Show this help`);
 }
@@ -615,6 +725,9 @@ if (isMain) {
       monthlyChurn: args["monthly-churn"] ?? 0,
       repeat: args.repeat ?? 1,
       capital: args.capital ?? 0,
+      loanAmount: args["loan-amount"] ?? 0,
+      loanApr: args["loan-apr"] ?? 0,
+      loanTermMonths: args["loan-term-months"] ?? 36,
       upfrontCapex: args["upfront-capex"] ?? 0,
       targetMonthlyUnits: args["target-monthly-units"] ?? 0,
     });

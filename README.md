@@ -28,6 +28,7 @@ business-validator-skill/
 │   ├── discovery-questions.md                   # Location-first & archetype-specific intake
 │   ├── deep-research-protocol.md                # Multi-wave catch & local competitor research
 │   ├── regional-presets.md                      # Regional fee, tax, COD/RTO & compliance baselines
+│   ├── government-permits-and-precautions.md    # Loan rules (EMI/DSCR), Day-1 vs. threshold permits & precautions
 │   ├── strategy-stress-tests.md                 # Failure-mode tests for common strategies
 │   ├── adversarial-and-scoring.md               # 3-persona panel, assumptions matrix, 100-pt scorecard, Mom Test
 │   └── verdict-rubric.md                        # Directive mapping, sustainability & report template
@@ -94,8 +95,8 @@ Run the zero-dependency unit-economics & stress-test calculator directly with No
 # B2B SaaS with 30% organic share and $1,000 setup capex
 node scripts/viability_math.mjs --price 79 --direct-cost 6 --fixed-monthly 1800 --cac 150 --organic-share 0.3 --monthly-churn 0.05 --capital 18000 --upfront-capex 1000 --target-monthly-units 60
 
-# Delivery cloud kitchen with 25% aggregator fee, 3% refunds, 25% organic repeat, and $5,000 fit-out capex
-node scripts/viability_math.mjs --price 16 --platform-fee 0.25 --refund-rate 0.03 --direct-cost 5.6 --fixed-monthly 4200 --cac 8 --organic-share 0.25 --repeat 3 --capital 15000 --upfront-capex 5000 --target-monthly-units 900
+# Delivery cloud kitchen with 25% aggregator fee, 3% refunds, 25% organic repeat, $5,000 fit-out capex, and an optional $5,000 loan at 12% APR
+node scripts/viability_math.mjs --price 16 --platform-fee 0.25 --refund-rate 0.03 --direct-cost 5.6 --fixed-monthly 4200 --cac 8 --organic-share 0.25 --repeat 3 --capital 10000 --loan-amount 5000 --loan-apr 12 --loan-term-months 36 --upfront-capex 5000 --target-monthly-units 900
 
 # Marketplace keeping 15% take-rate on $100 GMV
 node scripts/viability_math.mjs --price 100 --take-rate 0.15 --refund-rate 0.03 --direct-cost 2 --fixed-monthly 2000 --cac 25 --repeat 6 --capital 15000

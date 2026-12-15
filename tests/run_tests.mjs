@@ -174,6 +174,73 @@ test("Platform fee, discount rate, organic share, upfront capex & guardrails wor
   );
 });
 
+// 4c. Loan EMI, DSCR & debt guardrails
+test("Loan EMI, DSCR, zero-APR edge case, and debt guardrails work", () => {
+  // Healthy loan scenario (B2B SaaS / service with strong DSCR)
+  const healthyLoan = evaluateViability({
+    price: 79,
+    directCost: 6,
+    fixedMonthly: 1800,
+    cac: 150,
+    organicShare: 0.3,
+    monthlyChurn: 0.05,
+    capital: 18000,
+    loanAmount: 12000,
+    loanApr: 12,
+    loanTermMonths: 36,
+    upfrontCapex: 5000,
+    targetMonthlyUnits: 60,
+  });
+  // $12,000 at 12% APR over 36 mo -> EMI = $398.57
+  assert.equal(healthyLoan.inputs.debtSharePct, 40);
+  assert.equal(healthyLoan.inputs.workingCapital, 25000);
+  assert.equal(healthyLoan.metrics.monthlyLoanEmi, 398.57);
+  assert.equal(healthyLoan.metrics.operatingMonthlyNetAtTarget, 2265);
+  assert.equal(healthyLoan.metrics.monthlyNetAtTarget, 1866.43);
+  assert.equal(healthyLoan.metrics.dscrAtTarget, 5.68);
+  assert.equal(healthyLoan.metrics.emiToRevenuePctAtTarget, 8.4);
+  assert.equal(healthyLoan.guardrails.recommendedDirectiveCap, "GO_ELIGIBLE");
+
+  // Predatory / risky loan causing Stress Case DSCR < 1.0x -> KILL
+  const riskyLoan = evaluateViability({
+    price: 16,
+    platformFee: 0.25,
+    refundRate: 0.03,
+    directCost: 5.6,
+    fixedMonthly: 4200,
+    cac: 8,
+    organicShare: 0.25,
+    repeat: 3,
+    capital: 4000,
+    loanAmount: 12000,
+    loanApr: 24,
+    loanTermMonths: 24,
+    upfrontCapex: 5000,
+    targetMonthlyUnits: 900,
+  });
+  assert.equal(riskyLoan.inputs.debtSharePct, 75);
+  assert.ok(riskyLoan.warnings.some((w) => w.startsWith("HIGH_DEBT_RATIO")));
+  assert.ok(riskyLoan.warnings.some((w) => w.startsWith("HIGH_INTEREST_APR")));
+  assert.equal(riskyLoan.guardrails.recommendedDirectiveCap, "KILL");
+  assert.ok(
+    riskyLoan.guardrails.fatalDealBreakers.some((d) =>
+      d.startsWith("DEBT_DEFAULT_RISK_UNDER_STRESS")
+    )
+  );
+
+  // Zero-APR loan edge case
+  const zeroApr = evaluateViability({
+    price: 100,
+    directCost: 20,
+    fixedMonthly: 1000,
+    capital: 10000,
+    loanAmount: 12000,
+    loanApr: 0,
+    loanTermMonths: 12,
+  });
+  assert.equal(zeroApr.metrics.monthlyLoanEmi, 1000);
+});
+
 // 5. Input validation errors
 test("Invalid inputs throw clear errors", () => {
   assert.throws(() => evaluateViability({ price: 0 }), /--price/);
@@ -185,6 +252,9 @@ test("Invalid inputs throw clear errors", () => {
   assert.throws(() => evaluateViability({ price: 10, refundRate: 1 }), /--refund-rate/);
   assert.throws(() => evaluateViability({ price: 10, organicShare: 1.1 }), /--organic-share/);
   assert.throws(() => evaluateViability({ price: 10, upfrontCapex: -10 }), /negative/);
+  assert.throws(() => evaluateViability({ price: 10, loanAmount: -500 }), /negative/);
+  assert.throws(() => evaluateViability({ price: 10, loanApr: 250 }), /--loan-apr/);
+  assert.throws(() => evaluateViability({ price: 10, loanTermMonths: 0 }), /--loan-term-months/);
   assert.throws(() => evaluateViability({ price: 1e13 }), /bounds/);
   assert.throws(() => evaluateViability({ price: 10, directCost: -1 }), /negative/);
   assert.throws(() => evaluateViability({ price: 10, monthlyChurn: 1.2 }), /--monthly-churn/);
@@ -288,7 +358,7 @@ test("SKILL.md frontmatter, relative links, and reference consistency pass", () 
       `Example file not linked from SKILL.md: ${exFile}`
     );
     const exContent = fs.readFileSync(path.join(exampleDir, exFile), "utf8");
-    for (let i = 1; i <= 9; i += 1) {
+    for (let i = 1; i <= 10; i += 1) {
       assert.ok(
         exContent.includes(`### ${i}.`),
         `Example ${exFile} missing section ### ${i}.`

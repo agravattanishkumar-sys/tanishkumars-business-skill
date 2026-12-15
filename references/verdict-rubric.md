@@ -45,7 +45,7 @@ Present your findings concisely using these exact sections:
   - *Assumption -> Market Reality -> The Catch*
 
 ## 4. Survival Math, Stress-Test & Capacity Ceiling
-- **Base Case:** Realized revenue (after discounts, platform fees/take-rate, refunds), direct cost, contribution margin (\$ and %), blended CAC, break-even units/mo, LTV, LTV:CAC, CAC payback, max allowable CAC (3:1 LTV:CAC), working capital (after upfront capex), runway months, and `guardrails.recommendedDirectiveCap`.
+- **Base Case:** Realized revenue (after discounts, platform fees/take-rate, refunds), direct cost, contribution margin (\$ and %), blended CAC, break-even units/mo, LTV, LTV:CAC, CAC payback, max allowable CAC (3:1 LTV:CAC), working capital (after upfront capex), monthly loan EMI & DSCR (if borrowing), 12-month ramp cashflow, runway months, and `guardrails.recommendedDirectiveCap`.
 - **Stress Case (CAC +50%, direct cost +15%, retention -25%):** Show whether unit economics still survive real-world friction.
 - **Bottom-Up Market / Capacity Ceiling:** Year 1 reachable volume or physical capacity ceiling vs. break-even.
 *(Clearly mark user-provided numbers vs. research benchmarks.)*
@@ -73,4 +73,9 @@ Present your findings concisely using these exact sections:
 - **0–6 Months (Launch Survival):** SUSTAINABLE | FRAGILE | UNSUSTAINABLE — Reason & cash tipping point.
 - **6–24 Months (Market & Local Saturation):** SUSTAINABLE | FRAGILE | UNSUSTAINABLE — Retention, local capacity, and CAC trajectory.
 - **2–5 Years (Long-Term Moat & External Shocks):** SUSTAINABLE | FRAGILE | UNSUSTAINABLE — Copycat defense, platform/supply resilience, and margin durability.
+
+## 10. Loans, Government Permissions & Founder Precautions
+- **Loan / Financing Advice:** Should the founder borrow now or wait? Safe max debt share (≤ 50%), target interest APR, max monthly EMI (≤ 10–15% of revenue), and Stress Case DSCR ≥ 1.25x.
+- **Government Permissions (Target Jurisdiction):** Day-1 mandatory permits/licenses (before sale #1) vs. revenue-threshold registrations, plus estimated permit fees & 30–90 day approval lead time.
+- **Essential Precautions:** Financial/lease lock-in safeguards, co-founder/IP/insurance checks, and backup supplier + owned customer-list protections.
 ```

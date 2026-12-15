@@ -62,7 +62,7 @@ Ask **only the missing critical questions** (5–8 focused questions—never re-
 3. **Pricing, discounts, platform fees/take-rate, refunds & direct delivery cost**
 4. **Acquisition strategy, paid CAC, organic share & target monthly volume**
 5. **Retention / repeat frequency & capacity constraints**
-6. **Monthly fixed overhead, starting capital, upfront capex/inventory & edge/moat**
+6. **Monthly fixed overhead, own capital vs. loan (amount, APR %, term), upfront capex/inventory & edge/moat**
 
 Tell the user: *"Share rough estimates if you don't have exact numbers—even ballpark figures plus your exact location let us run deep competitor research and stress-test survival."*
 
@@ -75,14 +75,14 @@ Follow [Deep Research Protocol](./references/deep-research-protocol.md) and [Reg
 2. **Broader Competitors & Substitutes:** Public pricing, free alternatives, bundles, and switching friction.
 3. **Industry Benchmarks:** Realistic CAC, margins, churn, refund rates, local rent/wages/shipping.
 4. **Failure Post-Mortems & Silent Killers:** Working-capital lockups, spoilage, seasonality, hidden fees.
-5. **Local Regulations & Gatekeeper Platforms:** Permits/licensing in that jurisdiction and platform fee/policy risks.
+5. **Local Regulations, Government Permits & Gatekeeper Platforms:** Mandatory Day-1 vs. revenue-threshold licenses in that jurisdiction (per [Government Permits & Precautions](./references/government-permits-and-precautions.md)) and platform fee/policy risks.
 6. **Multi-Order Strategy Precedent & Buyer Complaints:** Real-world proof of whether the user's strategy works or fails in that niche + live "already paying" complaint signals.
 
 ### Phase 4: Stress-Test Math, Strategy, Adversarial Panel & Sustainability
 
 1. **Run Base Case + Downside Stress-Test Math**:
-   - Compute contribution margin, break-even volume, LTV, LTV:CAC, CAC payback, `maxAllowableCacFor3xLtv`, working-capital runway (after upfront capex/MOQ), and **Stress Case (CAC +50%, cost +15%, retention -25%)** plus bottom-up market/capacity ceiling.
-   - If Node.js is available, run [viability_math.mjs](./scripts/viability_math.mjs) (using `--platform-fee`, `--discount-rate`, `--organic-share`, and `--upfront-capex` where applicable) and enforce `guardrails.recommendedDirectiveCap`; otherwise compute transparently step-by-step.
+   - Compute contribution margin, break-even volume, LTV, LTV:CAC, CAC payback, `maxAllowableCacFor3xLtv`, working-capital runway (after upfront capex/MOQ), loan EMI/DSCR (if borrowing), 12-month ramp cashflow, and **Stress Case (CAC +50%, cost +15%, retention -25%)** plus bottom-up market/capacity ceiling.
+   - If Node.js is available, run [viability_math.mjs](./scripts/viability_math.mjs) (using `--platform-fee`, `--discount-rate`, `--organic-share`, `--upfront-capex`, and `--loan-amount`/`--loan-apr`/`--loan-term-months` where applicable) and enforce `guardrails.recommendedDirectiveCap`; otherwise compute transparently step-by-step.
 2. **Stress-Test Strategy & Second-Order Effects**:
    - Check against [Strategy Stress-Tests](./references/strategy-stress-tests.md), Phase 3 local/market findings, and incumbent 90-day counter-moves.
 3. **Run Adversarial Panel, Risk Matrix & Sustainability Forecast**:
@@ -97,5 +97,6 @@ Output the complete assessment following [Verdict Rubric](./references/verdict-r
 - **Adversarial Critique & Riskiest Assumptions Matrix**.
 - **Cheapest 7–14 Day Validation Tests** + **Mom Test Interview Questions**.
 - **Sustainability Prediction** (`6-Month Survival`, `1–2 Year Sustainability`, `3–5 Year Durability`, and key tipping points).
+- **Loans, Government Permits & Precautions** (when to borrow/safe debt %, Day-1 vs. threshold permits, and essential founder safeguards from [Government Permits & Precautions](./references/government-permits-and-precautions.md)).
 
 See [Sample Evaluation](./examples/sample-evaluation.md) (`KILL` D2C), [SaaS GO Example](./examples/saas-go-evaluation.md), and [Cloud Kitchen PIVOT Example](./examples/cloud-kitchen-pivot-evaluation.md) for expected depth across all three verdicts.

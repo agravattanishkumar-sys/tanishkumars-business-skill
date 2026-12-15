@@ -100,3 +100,8 @@ This example shows how an agent using `business-validator` handles a user pitch:
 - **0–6 Months (Launch Survival):** `UNSUSTAINABLE` — At −\$889/mo Base Case burn (and −\$2,157/mo under Stress), \$4,000 capital runs out in 1.9–4.5 months before reaching break-even.
 - **6–24 Months (Market & Local Saturation):** `UNSUSTAINABLE` — Paid social ad fatigue and Austin/grocery substitutes prevent repeatable acquisition below the \$5.25 max allowable CAC.
 - **2–5 Years (Long-Term Moat & External Shocks):** `UNSUSTAINABLE` — Using a contract co-packer with a low-price strategy offers zero defense against roaster cost spikes, freight inflation, or incumbent promos.
+
+### 10. Loans, Government Permissions & Founder Precautions
+- **Loan Advice:** **Do NOT take a business loan.** With `LTV:CAC = 0.70x` and negative monthly net cashflow, borrowing at any interest rate only accelerates personal debt default.
+- **Government Permissions (US / Texas):** Business entity + EIN, Texas Sales Tax permit (food/beverage taxability check), FDA food labeling compliance, and co-packer food-manufacturing facility registration (verify co-packer's valid permits before contracting).
+- **Essential Precautions:** Do not commit to a large co-packer MOQ or print 5,000 pouches before passing the \$100 deposit test; carry product liability insurance for consumable beverages.
