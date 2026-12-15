@@ -28,12 +28,14 @@ business-validator-skill/
 │   ├── discovery-questions.md                   # Location-first & archetype-specific intake
 │   ├── deep-research-protocol.md                # Multi-wave catch & local competitor research
 │   ├── regional-presets.md                      # Regional fee, tax, COD/RTO & compliance baselines
+│   ├── capital-allocation-and-backtest.md       # Capital allocation profiles & 5-year horizon guide
 │   ├── government-permits-and-precautions.md    # Loan rules (EMI/DSCR), Day-1 vs. threshold permits & precautions
 │   ├── strategy-stress-tests.md                 # Failure-mode tests for common strategies
 │   ├── adversarial-and-scoring.md               # 3-persona panel, assumptions matrix, 100-pt scorecard, Mom Test
 │   └── verdict-rubric.md                        # Directive mapping, sustainability & report template
 ├── scripts/
-│   └── viability_math.mjs                       # Zero-dependency unit-economics & stress-test calculator
+│   ├── viability_math.mjs                       # Unit-economics, debt/loan, capital allocation & 5-yr simulator
+│   └── backtest_archetypes.mjs                  # 5-year sustainability backtest across all business archetypes
 ├── examples/
 │   ├── sample-evaluation.md                     # KILL example (D2C cold brew)
 │   ├── saas-go-evaluation.md                    # GO example (B2B niche SaaS)
@@ -102,10 +104,11 @@ node scripts/viability_math.mjs --price 16 --platform-fee 0.25 --refund-rate 0.0
 node scripts/viability_math.mjs --price 100 --take-rate 0.15 --refund-rate 0.03 --direct-cost 2 --fixed-monthly 2000 --cac 25 --repeat 6 --capital 15000
 ```
 
-Run the full repository test suite:
+Run the full repository test suite and multi-archetype 5-year backtest:
 
 ```bash
 node tests/run_tests.mjs
+node scripts/backtest_archetypes.mjs
 ```
 
 See [tests/eval_prompts.md](./tests/eval_prompts.md) to benchmark prompt behavior across Codex, Claude Code, and Antigravity.

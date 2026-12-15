@@ -27,9 +27,62 @@ const VALID_FLAGS = new Set([
   "loan-term-months",
   "upfront-capex",
   "target-monthly-units",
+  "archetype",
   "self-test",
   "help",
 ]);
+
+const ALLOCATION_PROFILES = {
+  saas: {
+    setupAndInfraPct: 20,
+    advertisingAndGrowthPct: 35,
+    operatingRunwayReservePct: 30,
+    permitsAndLegalPct: 5,
+    emergencyBufferPct: 10,
+  },
+  d2c: {
+    setupInventoryAndCapexPct: 35,
+    advertisingAndGrowthPct: 25,
+    operatingRunwayReservePct: 20,
+    permitsAndLegalPct: 5,
+    emergencyBufferPct: 15,
+  },
+  local: {
+    fitoutEquipmentAndDepositsPct: 35,
+    advertisingAndGrowthPct: 10,
+    operatingRunwayReservePct: 35,
+    permitsAndLegalPct: 5,
+    emergencyBufferPct: 15,
+  },
+  agency: {
+    toolsAndSetupPct: 15,
+    advertisingAndOutboundPct: 30,
+    operatingRunwayReservePct: 35,
+    permitsAndLegalPct: 5,
+    emergencyBufferPct: 15,
+  },
+  marketplace: {
+    platformBuildAndOpsPct: 25,
+    supplyDemandAcquisitionPct: 35,
+    operatingRunwayReservePct: 25,
+    permitsAndLegalPct: 5,
+    emergencyBufferPct: 10,
+  },
+  content: {
+    gearAndProductionPct: 20,
+    advertisingAndDistributionPct: 25,
+    operatingRunwayReservePct: 35,
+    permitsAndLegalPct: 5,
+    emergencyBufferPct: 15,
+  },
+  general: {
+    setupInventoryAndCapexPct: 25,
+    advertisingAndGrowthPct: 25,
+    operatingRunwayReservePct: 30,
+    permitsAndLegalPct: 5,
+    emergencyBufferPct: 15,
+  },
+};
 
 function parseArgs(argv) {
   if (!Array.isArray(argv) || argv.length > 44) {
@@ -199,14 +252,17 @@ function computeCase({
   };
 }
 
-function simulateCashflow12Months({
+function simulateCashflow({
+  months,
   targetMonthlyUnits,
   contributionMargin,
   blendedCac,
   expectedPeriods,
   fixedMonthly,
   monthlyEmi,
+  loanTermMonths,
   workingCapital,
+  includeMonthlySeries = true,
 }) {
   if (targetMonthlyUnits <= 0) return null;
 
@@ -220,17 +276,19 @@ function simulateCashflow12Months({
   let firstPositiveNetMonth = null;
   let runsOutOfCashMonth = cash < 0 ? 0 : null;
   const monthly = [];
+  const yearSnapshots = [];
 
-  for (let month = 1; month <= 12; month += 1) {
+  for (let month = 1; month <= months; month += 1) {
     const ramp = rampWeights[month - 1] ?? 1;
     const units = targetMonthlyUnits * ramp;
     const retainedUnits = prevUnits * retentionRate;
     const newCustomers = Math.max(0, units - retainedUnits);
+    const emiThisMonth = month <= loanTermMonths ? monthlyEmi : 0;
     const netCashflow =
       units * contributionMargin -
       newCustomers * blendedCac -
       fixedMonthly -
-      monthlyEmi;
+      emiThisMonth;
     cash += netCashflow;
 
     if (netCashflow > 0 && firstPositiveNetMonth === null) {
@@ -244,13 +302,22 @@ function simulateCashflow12Months({
       runsOutOfCashMonth = month;
     }
 
-    monthly.push({
-      month,
-      units: round(units, 1),
-      newCustomers: round(newCustomers, 1),
-      netCashflow: round(netCashflow, 2),
-      endingCash: round(cash, 2),
-    });
+    if (includeMonthlySeries) {
+      monthly.push({
+        month,
+        units: round(units, 1),
+        newCustomers: round(newCustomers, 1),
+        netCashflow: round(netCashflow, 2),
+        endingCash: round(cash, 2),
+      });
+    }
+    if (month % 12 === 0) {
+      yearSnapshots.push({
+        year: month / 12,
+        endingCash: round(cash, 2),
+        cumulativeNetProfit: round(cash - workingCapital, 2),
+      });
+    }
     prevUnits = units;
   }
 
@@ -259,10 +326,62 @@ function simulateCashflow12Months({
     startingWorkingCapital: round(workingCapital, 2),
     lowestCashBalance: round(lowestCashBalance, 2),
     lowestCashMonth,
-    endingCashMonth12: round(cash, 2),
+    endingCash: round(cash, 2),
     firstPositiveNetMonth,
     runsOutOfCashMonth,
-    monthly,
+    yearsSurvived:
+      runsOutOfCashMonth !== null
+        ? round(runsOutOfCashMonth / 12, 2)
+        : round(months / 12, 1),
+    survivedFullHorizon: runsOutOfCashMonth === null,
+    yearSnapshots,
+    monthly: includeMonthlySeries ? monthly : undefined,
+  };
+}
+
+function buildCapitalAllocation({
+  archetype,
+  totalStartingFunds,
+  upfrontCapex,
+  fixedMonthly,
+  monthlyEmi,
+  targetMonthlyUnits,
+  expectedPeriods,
+  blendedCac,
+}) {
+  const profile = ALLOCATION_PROFILES[archetype] ?? ALLOCATION_PROFILES.general;
+  const buckets = {};
+  let advertisingTotalBudget = 0;
+
+  for (const [key, pct] of Object.entries(profile)) {
+    const label = key.replace(/Pct$/, "");
+    const amount = round((totalStartingFunds * pct) / 100, 2);
+    buckets[label] = { pct, amount };
+    if (key.includes("advertising") || key.includes("supplyDemand")) {
+      advertisingTotalBudget = amount;
+    }
+  }
+
+  const initialCacBuffer =
+    targetMonthlyUnits > 0
+      ? Math.min(3, expectedPeriods) * (targetMonthlyUnits / expectedPeriods) * blendedCac
+      : 0;
+  const recommendedMinimumCapital = round(
+    upfrontCapex + (fixedMonthly + monthlyEmi) * 6 + initialCacBuffer,
+    2
+  );
+
+  const actualCapexPct =
+    totalStartingFunds > 0 ? round((upfrontCapex / totalStartingFunds) * 100, 1) : 0;
+
+  return {
+    archetype,
+    totalStartingFunds: round(totalStartingFunds, 2),
+    recommendedMinimumCapital,
+    capitalGap: round(Math.max(0, recommendedMinimumCapital - totalStartingFunds), 2),
+    actualUpfrontCapexPct: actualCapexPct,
+    recommendedMonthlyAdBudgetCap: round(advertisingTotalBudget / 6, 2),
+    buckets,
   };
 }
 
@@ -284,6 +403,13 @@ export function evaluateViability(input) {
   const loanTermMonths = toNum(input.loanTermMonths, 36);
   const upfrontCapex = toNum(input.upfrontCapex, 0);
   const targetMonthlyUnits = toNum(input.targetMonthlyUnits, 0);
+  const archetype = String(input.archetype ?? "general").toLowerCase();
+
+  if (!Object.prototype.hasOwnProperty.call(ALLOCATION_PROFILES, archetype)) {
+    throw new Error(
+      `--archetype must be one of: ${Object.keys(ALLOCATION_PROFILES).join(", ")}`
+    );
+  }
 
   if (price <= 0) {
     throw new Error("--price must be greater than 0");
@@ -445,14 +571,94 @@ export function evaluateViability(input) {
     targetMonthlyUnits,
   });
 
-  const cashflow12Months = simulateCashflow12Months({
+  const sim12 = simulateCashflow({
+    months: 12,
     targetMonthlyUnits,
     contributionMargin: metrics.contributionMargin,
     blendedCac: metrics.blendedCac,
     expectedPeriods: metrics.expectedCustomerPeriods,
     fixedMonthly,
     monthlyEmi,
+    loanTermMonths,
     workingCapital,
+    includeMonthlySeries: true,
+  });
+
+  const cashflow12Months = sim12
+    ? {
+        assumptions: sim12.assumptions,
+        startingWorkingCapital: sim12.startingWorkingCapital,
+        lowestCashBalance: sim12.lowestCashBalance,
+        lowestCashMonth: sim12.lowestCashMonth,
+        endingCashMonth12: sim12.endingCash,
+        firstPositiveNetMonth: sim12.firstPositiveNetMonth,
+        runsOutOfCashMonth: sim12.runsOutOfCashMonth,
+        monthly: sim12.monthly,
+      }
+    : null;
+
+  const base60 = simulateCashflow({
+    months: 60,
+    targetMonthlyUnits,
+    contributionMargin: metrics.contributionMargin,
+    blendedCac: metrics.blendedCac,
+    expectedPeriods: metrics.expectedCustomerPeriods,
+    fixedMonthly,
+    monthlyEmi,
+    loanTermMonths,
+    workingCapital,
+    includeMonthlySeries: false,
+  });
+
+  const stress60 = simulateCashflow({
+    months: 60,
+    targetMonthlyUnits,
+    contributionMargin: stressCase.contributionMargin,
+    blendedCac: stressCase.blendedCac,
+    expectedPeriods: stressCase.expectedCustomerPeriods,
+    fixedMonthly,
+    monthlyEmi,
+    loanTermMonths,
+    workingCapital,
+    includeMonthlySeries: false,
+  });
+
+  const sustainability5Years =
+    base60 && stress60
+      ? {
+          baseCase: {
+            yearsSurvived: base60.yearsSurvived,
+            survived5Years: base60.survivedFullHorizon,
+            runsOutOfCashMonth: base60.runsOutOfCashMonth,
+            yearSnapshots: base60.yearSnapshots,
+          },
+          stressCase: {
+            yearsSurvived: stress60.yearsSurvived,
+            survived5Years: stress60.survivedFullHorizon,
+            runsOutOfCashMonth: stress60.runsOutOfCashMonth,
+            yearSnapshots: stress60.yearSnapshots,
+          },
+          annualizedYear1RoiPct:
+            totalStartingFunds > 0
+              ? round(
+                  ((base60.yearSnapshots[0].cumulativeNetProfit) /
+                    totalStartingFunds) *
+                    100,
+                  1
+                )
+              : null,
+        }
+      : null;
+
+  const capitalAllocation = buildCapitalAllocation({
+    archetype,
+    totalStartingFunds,
+    upfrontCapex,
+    fixedMonthly,
+    monthlyEmi,
+    targetMonthlyUnits,
+    expectedPeriods: metrics.expectedCustomerPeriods,
+    blendedCac: metrics.blendedCac,
   });
 
   const warnings = [];
@@ -600,6 +806,7 @@ export function evaluateViability(input) {
       upfrontCapex,
       workingCapital: round(workingCapital, 2),
       targetMonthlyUnits: targetMonthlyUnits || null,
+      archetype,
     },
     metrics,
     scenarios: {
@@ -627,6 +834,8 @@ export function evaluateViability(input) {
       },
     },
     cashflow12Months,
+    sustainability5Years,
+    capitalAllocation,
     guardrails: {
       recommendedDirectiveCap,
       fatalDealBreakers,
@@ -683,7 +892,8 @@ Options:
   --loan-apr <0..200>           Annual loan interest rate in % (e.g. 12 for 12% APR)
   --loan-term-months <num>      Loan repayment term in months (default 36)
   --upfront-capex <num>         Upfront fit-out, equipment, permits, or initial MOQ inventory (default 0)
-  --target-monthly-units <num>  Optional monthly sales volume target to model burn/profit & DSCR
+  --target-monthly-units <num>  Optional monthly sales volume target to model burn/profit, DSCR & 5-yr horizon
+  --archetype <type>            saas | d2c | local | agency | marketplace | content | general (default general)
   --self-test                   Run built-in verification test
   --help                        Show this help`);
 }
@@ -730,6 +940,7 @@ if (isMain) {
       loanTermMonths: args["loan-term-months"] ?? 36,
       upfrontCapex: args["upfront-capex"] ?? 0,
       targetMonthlyUnits: args["target-monthly-units"] ?? 0,
+      archetype: args.archetype ?? "general",
     });
     console.log(JSON.stringify(result, null, 2));
   } catch (err) {

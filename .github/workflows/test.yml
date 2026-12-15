@@ -22,6 +22,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check scripts/viability_math.mjs
+          node --check scripts/backtest_archetypes.mjs
           node --check tests/run_tests.mjs
 
       - name: Run unit-economics calculator self-test
@@ -29,3 +30,6 @@ jobs:
 
       - name: Run full repository test suite
         run: node tests/run_tests.mjs
+
+      - name: Run 5-year multi-archetype backtest
+        run: node scripts/backtest_archetypes.mjs

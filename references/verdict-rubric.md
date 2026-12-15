@@ -39,14 +39,16 @@ Present your findings concisely using these exact sections:
 | Execution, Supply & Regulatory Feasibility | /20 | ... |
 
 ## 3. The Hidden Catches & Local Area Competitors (Deep Research Findings)
+- **Websites & sources inspected:** Exact URLs/sites checked during live research (or explicit note if offline).
 - **Existing operators in target location:** Named local/regional businesses already running this or adjacent models in the user's area, their pricing, review complaints, and local saturation (`Underserved` / `Balanced` / `Saturated`).
-- **What else research uncovered:** Broader competitors, free substitutes, regulatory/platform hurdles, and industry failure post-mortems (or note explicitly if live search was unavailable).
+- **What else research uncovered:** Broader competitors, free substitutes, regulatory/platform hurdles, and industry failure post-mortems.
 - **User Assumptions vs. Market Reality:**
   - *Assumption -> Market Reality -> The Catch*
 
-## 4. Survival Math, Stress-Test & Capacity Ceiling
-- **Base Case:** Realized revenue (after discounts, platform fees/take-rate, refunds), direct cost, contribution margin (\$ and %), blended CAC, break-even units/mo, LTV, LTV:CAC, CAC payback, max allowable CAC (3:1 LTV:CAC), working capital (after upfront capex), monthly loan EMI & DSCR (if borrowing), 12-month ramp cashflow, runway months, and `guardrails.recommendedDirectiveCap`.
-- **Stress Case (CAC +50%, direct cost +15%, retention -25%):** Show whether unit economics still survive real-world friction.
+## 4. Survival Math, Capital Allocation & Capacity Ceiling
+- **Target Buyer Recommendation (if unspecified):** Recommended primary buyer segment(s) with highest willingness-to-pay and lowest CAC.
+- **Base Case & Stress Case:** Realized revenue, direct cost, contribution margin (\$ and %), blended CAC, break-even units/mo, LTV, LTV:CAC, CAC payback, max allowable CAC (3:1 LTV:CAC), working capital, loan EMI & DSCR (if borrowing), 12-month & 5-year survival years (`sustainability5Years`), and `guardrails.recommendedDirectiveCap`.
+- **Recommended Capital Allocation & Minimum Investment:** Exact recommended budget split (setup/capex, advertising/monthly ad cap, operating runway reserve, permits/legal, emergency buffer) to keep cash flow positive and maximize ROI.
 - **Bottom-Up Market / Capacity Ceiling:** Year 1 reachable volume or physical capacity ceiling vs. break-even.
 *(Clearly mark user-provided numbers vs. research benchmarks.)*
 
@@ -69,7 +71,8 @@ Present your findings concisely using these exact sections:
 - 2–3 fast, low-cost real-world tests (deposit test, pre-orders, concierge MVP) targeting the riskiest assumption, with explicit pass/fail criteria.
 - **4–5 Mom Test Interview Questions:** Non-leading questions focused on past behavior and real spend.
 
-## 9. Sustainability Prediction (Short / Medium / Long Term)
+## 9. Sustainability Prediction (Short / Medium / Long Term & 5-Year Horizon)
+- **Modeled Survival Horizon:** Base Case **`X.X` years** (`sustainability5Years.baseCase.yearsSurvived`) | Stress Case **`Y.Y` years** (`sustainability5Years.stressCase.yearsSurvived`) | Year 1 ROI on Capital (`%`).
 - **0–6 Months (Launch Survival):** SUSTAINABLE | FRAGILE | UNSUSTAINABLE — Reason & cash tipping point.
 - **6–24 Months (Market & Local Saturation):** SUSTAINABLE | FRAGILE | UNSUSTAINABLE — Retention, local capacity, and CAC trajectory.
 - **2–5 Years (Long-Term Moat & External Shocks):** SUSTAINABLE | FRAGILE | UNSUSTAINABLE — Copycat defense, platform/supply resilience, and margin durability.

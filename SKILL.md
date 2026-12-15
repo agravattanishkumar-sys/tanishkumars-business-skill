@@ -34,7 +34,7 @@ This skill requires **deep multi-step reasoning**, **broad multi-source web/loca
 ## Core Rules
 
 1. **Understand before judging**: Restate the pitch as a falsifiable hypothesis, classify the business archetype, and lock in the **exact target location/geography** before asking follow-ups or scoring.
-2. **Never skip required inputs**: Location and core unit-economics inputs are mandatory. If missing, ask the user first—never fabricate demand, margins, or costs. Accept rough ballpark ranges when exact numbers are unknown.
+2. **Never skip required inputs—but solve missing buyer clarity**: Location and core unit-economics inputs are required. If the user does **not** know their target buyer/audience, proactively propose **2–3 high-WTP buyer segments** suited to their offer and location, explain which improves margins/retention most, and confirm one before scoring. Accept rough ballpark ranges when exact numbers are unknown.
 3. **Exhaustive multi-source & local research**: Never take optimistic assumptions at face value. Run multi-wave searches across web indexes, local maps/directories, competitor pricing pages, review complaints, failure post-mortems, and local regulatory docs until catch saturation. Always check whether **someone is already running this business in that exact area**.
 4. **Stress-test downside & second-order effects**: Always test whether unit economics survive real-world friction (CAC +50%, costs +15%, retention -25%) and how incumbents will react in 90 days.
 5. **Test strategy separately from idea**: A good business can fail from a mismatched strategy (e.g., paid ads on thin margins, price-undercutting without a cost edge, cold outbound for low-ticket B2C).
@@ -64,13 +64,13 @@ Ask **only the missing critical questions** (5–8 focused questions—never re-
 5. **Retention / repeat frequency & capacity constraints**
 6. **Monthly fixed overhead, own capital vs. loan (amount, APR %, term), upfront capex/inventory & edge/moat**
 
-Tell the user: *"Share rough estimates if you don't have exact numbers—even ballpark figures plus your exact location let us run deep competitor research and stress-test survival."*
+Tell the user: *"Share rough estimates if you don't have exact numbers—and if you're unsure who your ideal buyer is, tell me and I'll recommend the highest-profit segments for your area."*
 
 Wait for the user's answers before Phase 3. (Only proceed without answers if the user explicitly requests a hypothetical run; label assumptions clearly and mark Confidence as Low.)
 
 ### Phase 3: Exhaustive Deep Research — Find the Catch & Local Operators
 
-Follow [Deep Research Protocol](./references/deep-research-protocol.md) and [Regional Presets](./references/regional-presets.md) across multiple search waves until no new major catches emerge:
+Follow [Deep Research Protocol](./references/deep-research-protocol.md) and [Regional Presets](./references/regional-presets.md) across multiple search waves until no new major catches emerge, and transparently list every website/source checked (using a visual browser subagent for public pages when available and helpful):
 1. **Local Area & Existing Operators (Mandatory):** Find who is **already doing this exact or adjacent business in that city/neighborhood/region**, their pricing, customer reviews/complaints, and local market saturation (Underserved / Balanced / Saturated).
 2. **Broader Competitors & Substitutes:** Public pricing, free alternatives, bundles, and switching friction.
 3. **Industry Benchmarks:** Realistic CAC, margins, churn, refund rates, local rent/wages/shipping.
@@ -80,9 +80,9 @@ Follow [Deep Research Protocol](./references/deep-research-protocol.md) and [Reg
 
 ### Phase 4: Stress-Test Math, Strategy, Adversarial Panel & Sustainability
 
-1. **Run Base Case + Downside Stress-Test Math**:
-   - Compute contribution margin, break-even volume, LTV, LTV:CAC, CAC payback, `maxAllowableCacFor3xLtv`, working-capital runway (after upfront capex/MOQ), loan EMI/DSCR (if borrowing), 12-month ramp cashflow, and **Stress Case (CAC +50%, cost +15%, retention -25%)** plus bottom-up market/capacity ceiling.
-   - If Node.js is available, run [viability_math.mjs](./scripts/viability_math.mjs) (using `--platform-fee`, `--discount-rate`, `--organic-share`, `--upfront-capex`, and `--loan-amount`/`--loan-apr`/`--loan-term-months` where applicable) and enforce `guardrails.recommendedDirectiveCap`; otherwise compute transparently step-by-step.
+1. **Run Base Case, Downside Stress-Test & 5-Year Sustainability Math**:
+   - Compute contribution margin, break-even volume, LTV, LTV:CAC, CAC payback, `maxAllowableCacFor3xLtv`, working-capital runway (after upfront capex/MOQ), loan EMI/DSCR (if borrowing), 12-month ramp cashflow, **5-year survival duration (`sustainability5Years`)**, and **Capital Allocation (`capitalAllocation`)** across setup/capex, advertising, operating reserve, permits, and emergency buffer (using [Capital Allocation & Backtest](./references/capital-allocation-and-backtest.md)).
+   - If Node.js is available, run [viability_math.mjs](./scripts/viability_math.mjs) (passing `--archetype`, `--platform-fee`, `--discount-rate`, `--organic-share`, `--upfront-capex`, and `--loan-amount`/`--loan-apr`/`--loan-term-months` where applicable) and enforce `guardrails.recommendedDirectiveCap`; otherwise compute transparently step-by-step.
 2. **Stress-Test Strategy & Second-Order Effects**:
    - Check against [Strategy Stress-Tests](./references/strategy-stress-tests.md), Phase 3 local/market findings, and incumbent 90-day counter-moves.
 3. **Run Adversarial Panel, Risk Matrix & Sustainability Forecast**:
@@ -93,10 +93,11 @@ Follow [Deep Research Protocol](./references/deep-research-protocol.md) and [Reg
 Output the complete assessment following [Verdict Rubric](./references/verdict-rubric.md):
 - **Directive & Score**: `GO (SURVIVE)` / `PIVOT (CONDITIONAL)` / `KILL (HIGH RISK OF FAILURE)` with 100-point breakdown + Strategy Fit (`WORKS` / `NEEDS ADJUSTMENT` / `MISALIGNED`).
 - **Hidden Catches & Local Area Competitors** (named local operators found, local saturation, and `Assumption -> Market Reality -> The Catch`).
-- **Base vs. Stress-Test Unit Economics & Capacity Ceiling**.
+- **Base vs. Stress-Test Unit Economics, Capital Allocation & 5-Year Horizon** (recommended capital split across ads/capex/runway/permits/buffer and how many years the model sustains).
 - **Adversarial Critique & Riskiest Assumptions Matrix**.
 - **Cheapest 7–14 Day Validation Tests** + **Mom Test Interview Questions**.
-- **Sustainability Prediction** (`6-Month Survival`, `1–2 Year Sustainability`, `3–5 Year Durability`, and key tipping points).
+- **Sustainability Prediction** (`0–6 Months`, `6–24 Months`, `2–5 Years`, and exact `sustainability5Years` survival years).
 - **Loans, Government Permits & Precautions** (when to borrow/safe debt %, Day-1 vs. threshold permits, and essential founder safeguards from [Government Permits & Precautions](./references/government-permits-and-precautions.md)).
+- **Sources & Websites Checked** (transparent list of every site/page inspected).
 
 See [Sample Evaluation](./examples/sample-evaluation.md) (`KILL` D2C), [SaaS GO Example](./examples/saas-go-evaluation.md), and [Cloud Kitchen PIVOT Example](./examples/cloud-kitchen-pivot-evaluation.md) for expected depth across all three verdicts.

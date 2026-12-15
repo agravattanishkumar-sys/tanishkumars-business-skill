@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { evaluateViability } from "../scripts/viability_math.mjs";
+import { runBacktest } from "../scripts/backtest_archetypes.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -241,6 +242,40 @@ test("Loan EMI, DSCR, zero-APR edge case, and debt guardrails work", () => {
   assert.equal(zeroApr.metrics.monthlyLoanEmi, 1000);
 });
 
+// 4d. 5-year sustainability horizon, capital allocation & archetype backtest
+test("5-year sustainability simulation, capital allocation & multi-archetype backtest pass", () => {
+  const saas = evaluateViability({
+    archetype: "saas",
+    price: 79,
+    directCost: 6,
+    fixedMonthly: 1800,
+    cac: 150,
+    organicShare: 0.3,
+    monthlyChurn: 0.05,
+    capital: 18000,
+    upfrontCapex: 1000,
+    targetMonthlyUnits: 60,
+  });
+  assert.equal(saas.sustainability5Years.baseCase.yearsSurvived, 5);
+  assert.equal(saas.sustainability5Years.baseCase.survived5Years, true);
+  assert.equal(saas.sustainability5Years.stressCase.yearsSurvived, 5);
+  assert.equal(saas.sustainability5Years.baseCase.yearSnapshots.length, 5);
+  assert.equal(saas.capitalAllocation.archetype, "saas");
+  const pctSum = Object.values(saas.capitalAllocation.buckets).reduce(
+    (sum, b) => sum + b.pct,
+    0
+  );
+  assert.equal(pctSum, 100);
+  assert.equal(saas.capitalAllocation.recommendedMonthlyAdBudgetCap, 1050);
+
+  const backtest = runBacktest();
+  assert.equal(backtest.length, 9);
+  const archetypesCovered = new Set(backtest.map((r) => r.archetype));
+  for (const req of ["saas", "d2c", "local", "agency", "marketplace", "content"]) {
+    assert.ok(archetypesCovered.has(req), `Missing archetype in backtest: ${req}`);
+  }
+});
+
 // 5. Input validation errors
 test("Invalid inputs throw clear errors", () => {
   assert.throws(() => evaluateViability({ price: 0 }), /--price/);
@@ -255,6 +290,7 @@ test("Invalid inputs throw clear errors", () => {
   assert.throws(() => evaluateViability({ price: 10, loanAmount: -500 }), /negative/);
   assert.throws(() => evaluateViability({ price: 10, loanApr: 250 }), /--loan-apr/);
   assert.throws(() => evaluateViability({ price: 10, loanTermMonths: 0 }), /--loan-term-months/);
+  assert.throws(() => evaluateViability({ price: 10, archetype: "crypto-ponzi" }), /--archetype/);
   assert.throws(() => evaluateViability({ price: 1e13 }), /bounds/);
   assert.throws(() => evaluateViability({ price: 10, directCost: -1 }), /negative/);
   assert.throws(() => evaluateViability({ price: 10, monthlyChurn: 1.2 }), /--monthly-churn/);
