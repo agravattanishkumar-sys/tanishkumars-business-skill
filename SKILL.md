@@ -62,8 +62,8 @@ Ask **only the missing critical questions** (5–8 focused questions—never re-
 2. **Customer, urgency & budgeted spend** (who pays, current alternative, and whether they already spend time/money solving this)
 3. **Pricing, discounts, platform fees/take-rate, refunds & direct delivery cost**
 4. **Acquisition strategy, paid CAC, organic share & target monthly volume**
-5. **Retention / repeat frequency, slow-season dips & capacity constraints**
-6. **Monthly fixed overhead, owner's personal monthly living draw, payment/stock delays, own capital vs. loan (amount, APR %, term), upfront capex/inventory & current customer proof (guessed vs. real pre-orders/paying)**
+5. **Retention / repeat frequency, slow-season dips, weekday vs. weekend split, physical max capacity & founder hours/week**
+6. **Monthly fixed overhead, owner's personal monthly living draw, pre-launch wait months (dead rent), profit tax %, gateway/bad-debt %, hiring step-up threshold, payment/stock delays, own capital vs. loan, upfront capex & customer proof**
 
 Tell the user: *"Share rough estimates if you don't have exact numbers—and if you're unsure who your ideal buyer is, tell me and I'll recommend the highest-profit segments for your area."*
 
@@ -78,12 +78,13 @@ Follow [Deep Research Protocol](./references/deep-research-protocol.md) and [Reg
 4. **Failure Post-Mortems & Silent Killers:** Working-capital lockups, spoilage, seasonality, hidden fees.
 5. **Local Regulations, Government Permits & Gatekeeper Platforms:** Mandatory Day-1 vs. revenue-threshold licenses in that jurisdiction (per [Government Permits & Precautions](./references/government-permits-and-precautions.md)) and platform fee/policy risks.
 6. **Multi-Order Strategy Precedent & Buyer Complaints:** Real-world proof of whether the user's strategy works or fails in that niche + live "already paying" complaint signals.
+7. **Best Place to Maximize Profit (Wave 8):** Compare the user's chosen location against **2–3 highest-profit alternative areas/neighborhoods or target markets** (better rent-to-sales ratio, high buyer density, weak local rivals, or lower COD/RTO) plus supplier & price-war shock resilience.
 
 ### Phase 4: Stress-Test Math, Strategy, Adversarial Panel & Sustainability
 
 1. **Run Base Case, Downside Stress-Test & 5-Year Sustainability Math**:
-   - Compute contribution margin, break-even volume, LTV, LTV:CAC, CAC payback, `maxAllowableCacFor3xLtv`, working-capital runway (including owner living draw, payment/inventory cash lag, and seasonal slowdowns), loan EMI/DSCR, 12-month ramp cashflow, **5-year survival duration (`sustainability5Years`)**, **300-run survival probability (`survivalProbability`)**, **Capital Allocation (`capitalAllocation`)**, and **"Fix My Business" (`recommendations.fixMyBusiness`)** (using [Capital Allocation & Backtest](./references/capital-allocation-and-backtest.md)).
-   - If Node.js is available, run [viability_math.mjs](./scripts/viability_math.mjs) (passing `--owner-draw`, `--inventory-months`, `--receivable-days`, `--seasonality`, `--proof-level`, `--archetype`, `--platform-fee`, `--discount-rate`, `--organic-share`, `--upfront-capex`, and `--loan-amount`/`--loan-apr`/`--loan-term-months` where applicable) and enforce `guardrails.recommendedDirectiveCap`; otherwise compute transparently step-by-step.
+   - Compute contribution margin, break-even volume, LTV, LTV:CAC, CAC payback, `maxAllowableCacFor3xLtv`, working-capital runway (including owner living draw, pre-launch wait months, profit tax, physical max capacity, hiring step-ups, gateway/bad-debt leakage, payment/inventory cash lag, and seasonal slowdowns), loan EMI/DSCR, 12-month ramp cashflow, **5-year survival duration (`sustainability5Years`)**, **300-run survival probability (`survivalProbability`)**, **Capital Allocation (`capitalAllocation`)**, **"Fix My Business" (`recommendations.fixMyBusiness`)**, and **Stop-Loss Quit-Early Rule (`recommendations.stopLossRule`)** (using [Capital Allocation & Backtest](./references/capital-allocation-and-backtest.md)).
+   - If Node.js is available, run [viability_math.mjs](./scripts/viability_math.mjs) (passing `--owner-draw`, `--inventory-months`, `--receivable-days`, `--prelaunch-months`, `--tax-rate`, `--max-monthly-capacity`, `--staff-step-units`/`--staff-step-cost`, `--gateway-fee`, `--bad-debt-rate`, `--founder-hours-per-week`, `--seasonality`, `--proof-level`, `--archetype`, `--platform-fee`, `--discount-rate`, `--organic-share`, `--upfront-capex`, and `--loan-amount`/`--loan-apr`/`--loan-term-months` where applicable) and enforce `guardrails.recommendedDirectiveCap`; otherwise compute transparently step-by-step.
 2. **Stress-Test Strategy, Tycoon Playbooks & Advertising Tactics**:
    - Check against [Strategy Stress-Tests](./references/strategy-stress-tests.md), [Tycoon & Ad Playbooks](./references/tycoon-and-ad-playbooks.md), Phase 3 local/market findings, and incumbent 90-day counter-moves.
    - Run [strategy_backtest.mjs](./scripts/strategy_backtest.mjs) (if Node.js is available) to backtest famous leader strategies (Tata, Ambani, Adani, Zoho, Costco, Bezos, Spanx), synthesize a custom profitable turnaround strategy if needed, and match ad tactics to `maxAllowableCacFor3xLtv`.
@@ -94,13 +95,13 @@ Follow [Deep Research Protocol](./references/deep-research-protocol.md) and [Reg
 
 Output the complete assessment following [Verdict Rubric](./references/verdict-rubric.md):
 - **Directive & Score**: `GO (SURVIVE)` / `PIVOT (CONDITIONAL)` / `KILL (HIGH RISK OF FAILURE)` with 100-point breakdown + Strategy Fit (`WORKS` / `NEEDS ADJUSTMENT` / `MISALIGNED`).
-- **Hidden Catches & Local Area Competitors** (named local operators found, local saturation, and `Assumption -> Market Reality -> The Catch`).
+- **Hidden Catches, Local Area Competitors & Best Place to Maximize Profit** (named local operators found, local saturation, **recommended highest-profit neighborhoods/zones or online markets**, and `Assumption -> Market Reality -> The Catch`).
 - **Base vs. Stress-Test Unit Economics, Capital Allocation & 5-Year Horizon** (recommended capital split across ads/capex/runway/permits/buffer and how many years the model sustains).
 - **Strategy Fit, Tycoon Backtest & Advertising Plan** (which iconic playbooks survive vs. fail here, custom profitable strategy, CAC-matched ad channels + stop-loss rules, and top profit optimization levers).
 - **Adversarial Critique & Riskiest Assumptions Matrix**.
 - **Cheapest 7–14 Day Validation Tests** + **Mom Test Interview Questions**.
 - **Sustainability Prediction** (`0–6 Months`, `6–24 Months`, `2–5 Years`, exact `sustainability5Years` survival years, `survivalProbability` 2-yr/5-yr %, and biggest risk driver).
-- **Loans, Government Permits & Precautions** (when to borrow/safe debt %, Day-1 vs. threshold permits, and essential founder safeguards from [Government Permits & Precautions](./references/government-permits-and-precautions.md)).
+- **Loans, Government Permits, Stop-Loss & Precautions** (when to borrow/safe debt %, Day-1 vs. threshold permits, **exact Day/Loss Stop-Loss Quit-Early rule**, supplier/price-war shock defense, and essential founder safeguards from [Government Permits & Precautions](./references/government-permits-and-precautions.md)).
 - **Sources & Websites Checked** (transparent list of every site/page inspected).
 
 See [Sample Evaluation](./examples/sample-evaluation.md) (`KILL` D2C), [SaaS GO Example](./examples/saas-go-evaluation.md), and [Cloud Kitchen PIVOT Example](./examples/cloud-kitchen-pivot-evaluation.md) for expected depth across all three verdicts.

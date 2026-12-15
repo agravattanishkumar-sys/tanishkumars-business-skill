@@ -26,8 +26,36 @@ const FIELDS = [
   "receivableDays",
   "inventoryMonths",
   "proofLevel",
+  "prelaunchMonths",
+  "taxRate",
+  "maxMonthlyCapacity",
+  "founderHoursPerWeek",
+  "gatewayFee",
+  "badDebtRate",
+  "staffStepUnits",
+  "staffStepCost",
   "seasonality",
 ];
+
+const CURRENCY_SYMBOLS = {
+  india: "₹",
+  us_canada: "$",
+  uk_eu: "€",
+  sea: "$",
+  latam: "$",
+  mena: "$",
+};
+
+function currencySymbol() {
+  return CURRENCY_SYMBOLS[el("region")?.value] ?? "$";
+}
+
+function fmtMoney(n) {
+  if (n === null || n === undefined) return "N/A";
+  const num = Number(n);
+  const abs = Math.abs(num).toLocaleString(undefined, { maximumFractionDigits: 2 });
+  return `${num < 0 ? "-" : ""}${currencySymbol()}${abs}`;
+}
 
 const BAR_COLORS = ["#38bdf8", "#22c55e", "#f59e0b", "#a855f7", "#ec4899"];
 
@@ -89,6 +117,14 @@ function applyPreset(input) {
     receivableDays: 0,
     inventoryMonths: 0,
     proofLevel: "guessed",
+    prelaunchMonths: 0,
+    taxRate: 0,
+    maxMonthlyCapacity: 0,
+    founderHoursPerWeek: 45,
+    gatewayFee: 0,
+    badDebtRate: 0,
+    staffStepUnits: 0,
+    staffStepCost: 0,
     seasonality: "flat",
   };
   el("useTiers").checked = false;
@@ -147,6 +183,14 @@ function readInput() {
     receivableDays: Number(el("receivableDays").value),
     inventoryMonths: Number(el("inventoryMonths").value),
     proofLevel: el("proofLevel").value,
+    prelaunchMonths: Number(el("prelaunchMonths").value),
+    taxRate: Number(el("taxRate").value),
+    maxMonthlyCapacity: Number(el("maxMonthlyCapacity").value),
+    founderHoursPerWeek: Number(el("founderHoursPerWeek").value),
+    gatewayFee: Number(el("gatewayFee").value),
+    badDebtRate: Number(el("badDebtRate").value),
+    staffStepUnits: Number(el("staffStepUnits").value),
+    staffStepCost: Number(el("staffStepCost").value),
     seasonality: el("seasonality").value,
     tiers,
   };
@@ -281,8 +325,13 @@ function renderInsights(archetype, region) {
   const regionInfo = benchmarksDb.regions[region];
   const archInfo = regionInfo?.archetypes?.[archetype];
   const wedges = benchmarksDb.buyerWedgePlaybook[archetype] ?? [];
+  const locations = benchmarksDb.bestLocationZones?.[archetype] ?? [];
 
   container.innerHTML = `
+    <div class="insight-box">
+      <h4>Best Places to Run This (${archetype})</h4>
+      <ul>${locations.map((loc) => `<li>${loc}</li>`).join("") || "<li>Pick lower-rent side streets near high-intent daily buyers.</li>"}</ul>
+    </div>
     <div class="insight-box">
       <h4>Recommended Buyer Wedges (${archetype})</h4>
       <ul>${wedges.map((w) => `<li>${w}</li>`).join("") || "<li>Focus on highest-urgency repeat buyers first.</li>"}</ul>
@@ -337,15 +386,18 @@ function buildSimpleSummary(input, res) {
 
   const profitLine =
     m.contributionMargin > 0
-      ? `You keep <strong>${fmt(m.contributionMargin)}</strong> profit per sale (${m.contributionMarginPct}%), and need <strong>${fmt(m.breakEvenUnitsPerMonth)}</strong> sales/month to cover bills${input.ownerDraw > 0 ? " + your salary" : ""}${m.monthlyLoanEmi > 0 ? " + loan EMI" : ""}.`
-      : `You currently <strong>lose ${fmt(Math.abs(m.contributionMargin))}</strong> on every sale before paying bills or ads.`;
+      ? `You keep <strong>${fmtMoney(m.contributionMargin)}</strong> profit per sale (${m.contributionMarginPct}%), and need <strong>${fmt(m.breakEvenUnitsPerMonth)}</strong> sales/month to cover bills${input.ownerDraw > 0 ? " + your salary" : ""}${m.monthlyLoanEmi > 0 ? " + loan EMI" : ""}.`
+      : `You currently <strong>lose ${fmtMoney(Math.abs(m.contributionMargin))}</strong> on every sale before paying bills or ads.`;
 
   const probLine = prob
     ? ` In 300 random real-world tests, your cash has a <strong>${prob.survive2YearsPct}% chance</strong> of surviving 2 years and <strong>${prob.survive5YearsPct}%</strong> for 5 years (biggest risk: <em>${prob.biggestRiskDriver}</em>).`
     : ` Set <em>Target Monthly Units &gt; 0</em> to run the 300-case survival probability check.`;
 
+  const stopRule = res.recommendations.stopLossRule?.summary
+    ? ` <strong>Safety Stop Rule:</strong> ${res.recommendations.stopLossRule.summary}`
+    : "";
   const proofLine = ` <strong>Proof check:</strong> ${res.evidence.confidenceNote}.`;
-  return `<strong>In Simple Words:</strong> ${verdictPlain} ${profitLine}${probLine}${proofLine}`;
+  return `<strong>In Simple Words:</strong> ${verdictPlain} ${profitLine}${probLine}${stopRule}${proofLine}`;
 }
 
 function recalculate() {
@@ -398,13 +450,13 @@ function recalculate() {
     const m = res.metrics;
     const s = res.scenarios.stressCase;
     const kpis = [
-      ["Weighted Price / Cost", `${fmt(res.inputs.price)} / ${fmt(res.inputs.directCost)}`],
-      ["Contribution Margin", `${fmt(m.contributionMargin)} (${m.contributionMarginPct}%)`],
-      ["Blended CAC / LTV", `${fmt(m.blendedCac)} / ${fmt(m.ltv)}`],
+      ["Weighted Price / Cost", `${fmtMoney(res.inputs.price)} / ${fmtMoney(res.inputs.directCost)}`],
+      ["Contribution Margin", `${fmtMoney(m.contributionMargin)} (${m.contributionMarginPct}%)`],
+      ["Blended CAC / LTV", `${fmtMoney(m.blendedCac)} / ${fmtMoney(m.ltv)}`],
       ["LTV : CAC (Base / Stress)", `${m.ltvToCac ?? "N/A"}x / ${s.ltvToCac ?? "N/A"}x`],
       ["Break-Even Units / Mo", fmt(m.breakEvenUnitsPerMonth)],
-      ["Working Capital", fmt(res.inputs.workingCapital)],
-      ["Monthly Net (Target)", fmt(m.monthlyNetAtTarget)],
+      ["Working Capital", fmtMoney(res.inputs.workingCapital)],
+      ["Monthly Net (Target)", fmtMoney(m.monthlyNetAtTarget)],
       ["DSCR (Base / Stress)", `${m.dscrAtTarget ?? "N/A"}x / ${s.dscrAtTarget ?? "N/A"}x`],
     ];
     el("kpiGrid").innerHTML = kpis
@@ -463,6 +515,17 @@ el("clearScenarioBtn").addEventListener("click", () => {
   recalculate();
 });
 
+el("applyWeekMixBtn").addEventListener("click", () => {
+  const wd = Number(el("weekdayUnits").value) || 0;
+  const we = Number(el("weekendUnits").value) || 0;
+  el("targetMonthlyUnits").value = Math.round(wd * 22 + we * 8);
+  recalculate();
+});
+
+el("printBtn").addEventListener("click", () => {
+  window.print();
+});
+
 el("copyLinkBtn").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(window.location.href);
@@ -490,6 +553,7 @@ el("exportBtn").addEventListener("click", () => {
 - **Safe Monthly Ad Budget Cap:** ${res.capitalAllocation.recommendedMonthlyAdBudgetCap}
 - **Fix-My-Business Target Price:** ${res.recommendations.fixMyBusiness.targetPriceForGo}
 - **300-Run Survival Probability:** ${res.survivalProbability ? `${res.survivalProbability.survive2YearsPct}% (2-Yr) / ${res.survivalProbability.survive5YearsPct}% (5-Yr) — Biggest Risk: ${res.survivalProbability.biggestRiskDriver}` : "N/A"}
+- **Safety Stop-Loss Rule:** ${res.recommendations.stopLossRule.summary}
 - **Customer Proof Level:** ${res.evidence.confidenceNote}
 `;
   const blob = new Blob([md], { type: "text/markdown" });

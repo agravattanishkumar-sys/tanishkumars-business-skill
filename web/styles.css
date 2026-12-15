@@ -398,3 +398,34 @@ select {
   color: #fecaca;
   font-size: 0.84rem;
 }
+
+@media print {
+  body {
+    background: #ffffff;
+    color: #0f172a;
+  }
+  .topbar,
+  .presets-bar,
+  .controls-panel,
+  .header-actions,
+  #applyFixPriceBtn {
+    display: none !important;
+  }
+  .layout {
+    display: block;
+    padding: 0;
+  }
+  .panel {
+    background: #ffffff;
+    border-color: #cbd5e1;
+    break-inside: avoid;
+    margin-bottom: 0.75rem;
+  }
+  .kpi-card,
+  .insight-box,
+  .simple-summary,
+  .alert-item {
+    background: #f8fafc;
+    color: #0f172a;
+  }
+}

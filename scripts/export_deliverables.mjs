@@ -1,0 +1,196 @@
+/**
+ * Browser-safe & Node-safe deliverable exporters for business-validator-skill.
+ * Generates:
+ *   1. 60-Month Financial Model CSV (Excel / Google Sheets ready)
+ *   2. 10-Slide Investor & Bank-Loan Pitch Outline (Markdown)
+ *   3. Single-file HTML Smoke-Test Landing Page (7-day demand validation)
+ */
+import { evaluateViability } from "./viability_math.mjs";
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function csvCell(val) {
+  const s = val === null || val === undefined ? "" : String(val);
+  if (/[",\n\r]/.test(s)) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
+export function generate60MonthCsv(input) {
+  const res = evaluateViability({ ...input, include60MonthSeries: true });
+  const rows = res.sustainability5Years?.baseCase?.monthly;
+  if (!rows || rows.length === 0) {
+    throw new Error("Target Monthly Units must be > 0 to export the 60-month financial CSV.");
+  }
+
+  const header = [
+    "Month",
+    "Year",
+    "Units",
+    "New Customers",
+    "Collected Revenue",
+    "Direct Costs",
+    "Inventory Stock Cost",
+    "Ad Spend",
+    "Fixed Costs",
+    "Profit Tax",
+    "Loan EMI",
+    "Net Cashflow",
+    "Ending Cash",
+  ];
+
+  const lines = [header.join(",")];
+  for (const r of rows) {
+    lines.push(
+      [
+        r.month,
+        r.year,
+        r.units,
+        r.newCustomers,
+        r.collectedRevenue,
+        r.directCosts,
+        r.extraStockCost,
+        r.adSpend,
+        r.fixedCosts,
+        r.profitTax,
+        r.loanEmi,
+        r.netCashflow,
+        r.endingCash,
+      ]
+        .map(csvCell)
+        .join(",")
+    );
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+export function generatePitchOutlineMarkdown(meta, res, stratOut, regionalData) {
+  const m = res.metrics;
+  const s = res.scenarios.stressCase;
+  const s5 = res.sustainability5Years;
+  const alloc = res.capitalAllocation;
+  const ad = stratOut?.advertisingPlan;
+  const best = stratOut?.bestStrategy;
+  const permits = regionalData?.mandatoryDay1Permits ?? [
+    "Business entity & tax registration",
+    "Sector & local municipal licensing",
+  ];
+
+  return `# 10-Slide Investor & Bank-Loan Memo: ${meta.idea || "Venture Proposal"}
+
+## Slide 1: Executive Summary & Verdict
+- **Location / Market:** ${meta.location || "Target Market"} (${meta.region || "general"})
+- **Archetype:** ${res.inputs.archetype}
+- **Directive Guardrail:** \`${res.guardrails.recommendedDirectiveCap}\`
+- **Core Value Proposition:** ${meta.idea || "Solving an urgent, budgeted customer pain point."}
+
+## Slide 2: Target Buyer & Urgency
+- **Primary Buyer Wedge:** ${meta.buyer || "High-urgency repeat buyer segment"}
+- **Evidence Proof Level:** ${res.evidence?.confidenceNote ?? res.inputs.proofLevel}
+
+## Slide 3: Unit Economics (Per Order / Customer)
+- **Selling Price:** ${res.inputs.price} | **Realized Revenue:** ${m.realizedRevenuePerUnit}
+- **Direct Cost:** ${res.inputs.directCost} | **Contribution Margin:** ${m.contributionMargin} (${m.contributionMarginPct}%)
+- **Blended CAC:** ${m.blendedCac} | **LTV:** ${m.ltv} | **LTV:CAC:** ${m.ltvToCac ?? "N/A"}x (Payback: ${m.cacPaybackPeriods ?? "N/A"} periods)
+
+## Slide 4: Downside Stress-Test & Survival Odds
+- **Stress Case (CAC +50%, Cost +15%, Retention -25%):** Margin ${s.contributionMargin} | LTV:CAC ${s.ltvToCac ?? "N/A"}x
+- **Modeled Horizon:** Base ${s5?.baseCase.yearsSurvived ?? "N/A"} yrs | Stress ${s5?.stressCase.yearsSurvived ?? "N/A"} yrs
+- **300-Run Survival Probability:** ${res.survivalProbability ? `${res.survivalProbability.survive2YearsPct}% (2-yr) / ${res.survivalProbability.survive5YearsPct}% (5-yr)` : "N/A"}
+- **Top Risk Driver:** ${res.survivalProbability?.biggestRiskDriver ?? "Demand & CAC sensitivity"}
+
+## Slide 5: Go-To-Market & Advertising Strategy
+- **Best Backtested Strategy:** ${best ? `${best.leader} — ${best.name} (${best.directiveCap})` : "Unit-Economics-Tuned Growth"}
+- **Recommended CAC Tier:** ${ad?.cacTier ?? "Matched to LTV:CAC"} | **Safe Monthly Ad Cap:** ${alloc.recommendedMonthlyAdBudgetCap}
+- **Primary Channels:** ${(ad?.primaryAdTactics ?? []).join(" | ") || "Organic + targeted search/outbound"}
+- **Stop-Loss Discipline:** ${ad?.stopLossRule ?? "Pause campaigns exceeding 1.5x max allowable CAC"}
+
+## Slide 6: 5-Year Financial Trajectory
+${s5 ? s5.baseCase.yearSnapshots.map((y) => `- **Year ${y.year}:** Ending Cash **${y.endingCash}** (Cumulative Net: ${y.cumulativeNetProfit})`).join("\n") : "- Provide target monthly volume to model 5-year cash snapshots."}
+
+## Slide 7: Capital Allocation & Minimum Ask
+- **Total Starting Funds:** ${alloc.totalStartingFunds} (Own Cash: ${res.inputs.capital} + Loan: ${res.inputs.loanAmount})
+- **Recommended Minimum Capital:** ${alloc.recommendedMinimumCapital} (Gap: ${alloc.capitalGap})
+${Object.entries(alloc.buckets).map(([k, v]) => `- **${k}:** ${v.pct}% (${v.amount})`).join("\n")}
+
+## Slide 8: Debt Service & Loan Safety (For Lenders)
+- **Loan Principal / APR / Term:** ${res.inputs.loanAmount} / ${res.inputs.loanApr}% / ${res.inputs.loanTermMonths ?? "N/A"} mo
+- **Monthly EMI:** ${m.monthlyLoanEmi} (${m.emiToRevenuePctAtTarget ?? 0}% of target revenue)
+- **DSCR:** Base ${m.dscrAtTarget ?? "N/A"}x | Stress ${s.dscrAtTarget ?? "N/A"}x (Target >= 1.25x)
+
+## Slide 9: Regulatory Compliance & Risk Safeguards
+${permits.map((p) => `- **Mandatory Permit:** ${p}`).join("\n")}
+
+## Slide 10: Next 14-Day Validation Milestones
+${(res.recommendations?.fixMyBusiness?.actions ?? []).map((a) => `- ${a}`).join("\n")}
+`;
+}
+
+export function generateSmokeTestLandingHtml({
+  title,
+  subtitle,
+  priceLabel,
+  ctaText = "Reserve Early Access",
+  offerBullets = [],
+}) {
+  const safeTitle = escapeHtml(title || "Early-Access Offer");
+  const safeSub = escapeHtml(
+    subtitle || "Validate real demand in 7 days before committing major capital."
+  );
+  const safePrice = escapeHtml(priceLabel || "$49");
+  const safeCta = escapeHtml(ctaText);
+  const bullets =
+    offerBullets.length > 0
+      ? offerBullets
+      : [
+          "Solve the #1 urgent pain point without messy workarounds",
+          "Founding-member pricing locked in before public launch",
+          "100% refundable if pilot batch does not ship on schedule",
+        ];
+
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${safeTitle}</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; line-height: 1.5; }
+      .wrap { max-width: 680px; margin: 4rem auto; padding: 2rem; background: #1e293b; border: 1px solid #334155; border-radius: 12px; }
+      .price { display: inline-block; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid #38bdf8; padding: 0.25rem 0.7rem; border-radius: 999px; font-weight: 700; font-size: 0.9rem; }
+      h1 { margin: 0.75rem 0 0.5rem; font-size: 1.9rem; }
+      p { color: #cbd5e1; }
+      ul { margin: 1.25rem 0; padding-left: 1.25rem; }
+      li { margin-bottom: 0.45rem; }
+      form { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 1.5rem; }
+      input { flex: 1; min-width: 220px; padding: 0.7rem 0.85rem; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; }
+      button { padding: 0.7rem 1.2rem; border-radius: 8px; border: none; background: #0284c7; color: #fff; font-weight: 700; cursor: pointer; }
+      .note { margin-top: 0.85rem; font-size: 0.85rem; color: #94a3b8; }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <span class="price">Pilot Offer: ${safePrice}</span>
+      <h1>${safeTitle}</h1>
+      <p>${safeSub}</p>
+      <ul>
+        ${bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("\n        ")}
+      </ul>
+      <form onsubmit="event.preventDefault(); document.getElementById('status').textContent = 'Recorded intent! Connect Formspree/Stripe/WhatsApp link before running ads.';">
+        <input type="email" required placeholder="Enter your email or WhatsApp number" />
+        <button type="submit">${safeCta}</button>
+      </form>
+      <p id="status" class="note">Smoke-test template generated by business-validator-skill. Wire your checkout/deposit link before driving traffic.</p>
+    </main>
+  </body>
+</html>
+`;
+}

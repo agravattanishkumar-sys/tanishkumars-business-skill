@@ -34,6 +34,14 @@ const VALID_FLAGS = new Set([
   "receivable-days",
   "seasonality",
   "annual-fixed-inflation",
+  "prelaunch-months",
+  "tax-rate",
+  "max-monthly-capacity",
+  "staff-step-units",
+  "staff-step-cost",
+  "gateway-fee",
+  "bad-debt-rate",
+  "founder-hours-per-week",
   "tiers",
   "self-test",
   "help",
@@ -176,6 +184,8 @@ function computeCase({
   takeRate,
   platformFee,
   refundRate,
+  gatewayFee = 0,
+  badDebtRate = 0,
   directCost,
   fixedMonthly,
   monthlyEmi,
@@ -185,13 +195,18 @@ function computeCase({
   repeatPurchases,
   workingCapital,
   targetMonthlyUnits,
+  maxMonthlyCapacity = 0,
+  staffStepUnits = 0,
+  staffStepCost = 0,
 }) {
   const realizedRevenue =
     price *
     (1 - discountRate) *
     takeRate *
     (1 - platformFee) *
-    (1 - refundRate);
+    (1 - refundRate) *
+    (1 - gatewayFee) *
+    (1 - badDebtRate);
   const contributionMargin = realizedRevenue - directCost;
   const contributionMarginPct =
     realizedRevenue > 0 ? (contributionMargin / realizedRevenue) * 100 : 0;
@@ -223,18 +238,27 @@ function computeCase({
   const zeroRevenueRunwayMonths =
     totalFixedWithDebt > 0 ? workingCapital / totalFixedWithDebt : null;
 
+  const effectiveTargetUnits =
+    targetMonthlyUnits > 0 && maxMonthlyCapacity > 0
+      ? Math.min(targetMonthlyUnits, maxMonthlyCapacity)
+      : targetMonthlyUnits;
+
   let operatingMonthlyNetAtTarget = null;
   let monthlyNetAtTarget = null;
   let runwayMonthsAtTarget = null;
   let dscrAtTarget = null;
   let emiToRevenuePctAtTarget = null;
 
-  if (targetMonthlyUnits > 0) {
-    const newCustomersPerMonth = targetMonthlyUnits / expectedPeriods;
+  if (effectiveTargetUnits > 0) {
+    const newCustomersPerMonth = effectiveTargetUnits / expectedPeriods;
+    const stepStaffExtra =
+      staffStepUnits > 0 && staffStepCost > 0 && effectiveTargetUnits > staffStepUnits
+        ? staffStepCost
+        : 0;
     operatingMonthlyNetAtTarget =
-      targetMonthlyUnits * contributionMargin -
+      effectiveTargetUnits * contributionMargin -
       newCustomersPerMonth * blendedCac -
-      fixedMonthly;
+      (fixedMonthly + stepStaffExtra);
     monthlyNetAtTarget = operatingMonthlyNetAtTarget - monthlyEmi;
 
     if (monthlyNetAtTarget < 0) {
@@ -244,7 +268,7 @@ function computeCase({
 
     if (monthlyEmi > 0) {
       dscrAtTarget = operatingMonthlyNetAtTarget / monthlyEmi;
-      const monthlyRevenue = targetMonthlyUnits * realizedRevenue;
+      const monthlyRevenue = effectiveTargetUnits * realizedRevenue;
       emiToRevenuePctAtTarget =
         monthlyRevenue > 0 ? (monthlyEmi / monthlyRevenue) * 100 : null;
     }
@@ -328,6 +352,8 @@ function buildFixMyBusinessRecommendations({
   takeRate,
   platformFee,
   refundRate,
+  gatewayFee = 0,
+  badDebtRate = 0,
   directCost,
   fixedMonthly,
   monthlyEmi,
@@ -342,7 +368,12 @@ function buildFixMyBusinessRecommendations({
   recommendedDirectiveCap,
 }) {
   const netFactor =
-    (1 - discountRate) * takeRate * (1 - platformFee) * (1 - refundRate);
+    (1 - discountRate) *
+    takeRate *
+    (1 - platformFee) *
+    (1 - refundRate) *
+    (1 - gatewayFee) *
+    (1 - badDebtRate);
   const requiredMarginTargets = [];
 
   if (blendedCac > 0) {
@@ -440,6 +471,11 @@ function simulateCashflow({
   workingCapital,
   receivableDays = 0,
   inventoryMonths = 0,
+  prelaunchMonths = 0,
+  taxRate = 0,
+  maxMonthlyCapacity = 0,
+  staffStepUnits = 0,
+  staffStepCost = 0,
   seasonality = "flat",
   annualFixedInflation = 0,
   includeMonthlySeries = true,
@@ -466,13 +502,25 @@ function simulateCashflow({
   const yearSnapshots = [];
 
   for (let month = 1; month <= months; month += 1) {
-    const ramp = rampWeights[month - 1] ?? 1;
-    const seasonFactor = seasonalCurve[(month - 1) % 12];
-    const units = targetMonthlyUnits * ramp * seasonFactor;
+    const activeMonth = month - prelaunchMonths;
+    const yearIdx = Math.floor((month - 1) / 12);
+    const inflationMult = (1 + annualFixedInflation) ** yearIdx;
+
+    let units = 0;
+    if (activeMonth >= 1) {
+      const ramp = rampWeights[activeMonth - 1] ?? 1;
+      const seasonFactor = seasonalCurve[(month - 1) % 12];
+      const rawUnits = targetMonthlyUnits * ramp * seasonFactor;
+      units = maxMonthlyCapacity > 0 ? Math.min(maxMonthlyCapacity, rawUnits) : rawUnits;
+    }
+
     const retainedUnits = prevUnits * retentionRate;
     const newCustomers = Math.max(0, units - retainedUnits);
-    const yearIdx = Math.floor((month - 1) / 12);
-    const fixedThisMonth = fixedMonthly * (1 + annualFixedInflation) ** yearIdx;
+    const stepExtra =
+      staffStepUnits > 0 && staffStepCost > 0 && units > staffStepUnits
+        ? staffStepCost * inflationMult
+        : 0;
+    const fixedThisMonth = fixedMonthly * inflationMult + stepExtra;
     const emiThisMonth = month <= loanTermMonths ? monthlyEmi : 0;
 
     const neededStockUnits = units * inventoryMonths;
@@ -488,13 +536,14 @@ function simulateCashflow({
     }
     const collectedRevenue = arQueue[month];
 
-    const netCashflow =
+    const operatingBeforeTax =
       collectedRevenue -
       units * directCost -
       extraStockCost -
       newCustomers * blendedCac -
-      fixedThisMonth -
-      emiThisMonth;
+      fixedThisMonth;
+    const profitTax = taxRate > 0 && operatingBeforeTax > 0 ? operatingBeforeTax * taxRate : 0;
+    const netCashflow = operatingBeforeTax - profitTax - emiThisMonth;
     cash += netCashflow;
 
     if (netCashflow > 0 && firstPositiveNetMonth === null) {
@@ -511,8 +560,16 @@ function simulateCashflow({
     if (includeMonthlySeries) {
       monthly.push({
         month,
+        year: yearIdx + 1,
         units: round(units, 1),
         newCustomers: round(newCustomers, 1),
+        collectedRevenue: round(collectedRevenue, 2),
+        directCosts: round(units * directCost, 2),
+        extraStockCost: round(extraStockCost, 2),
+        adSpend: round(newCustomers * blendedCac, 2),
+        fixedCosts: round(fixedThisMonth, 2),
+        profitTax: round(profitTax, 2),
+        loanEmi: round(emiThisMonth, 2),
         netCashflow: round(netCashflow, 2),
         endingCash: round(cash, 2),
       });
@@ -614,6 +671,11 @@ function computeSurvivalProbability({
   workingCapital,
   receivableDays,
   inventoryMonths,
+  prelaunchMonths,
+  taxRate,
+  maxMonthlyCapacity,
+  staffStepUnits,
+  staffStepCost,
   seasonality,
   annualFixedInflation,
 }) {
@@ -644,6 +706,11 @@ function computeSurvivalProbability({
       workingCapital,
       receivableDays,
       inventoryMonths,
+      prelaunchMonths,
+      taxRate,
+      maxMonthlyCapacity,
+      staffStepUnits,
+      staffStepCost,
       seasonality,
       annualFixedInflation,
       includeMonthlySeries: false,
@@ -712,6 +779,33 @@ export function evaluateViability(input) {
   const receivableDays = toNum(input.receivableDays, 0);
   const seasonality = String(input.seasonality ?? "flat").toLowerCase();
   const annualFixedInflation = toNum(input.annualFixedInflation, 0);
+  const prelaunchMonths = toNum(input.prelaunchMonths, 0);
+  const taxRate = toNum(input.taxRate, 0);
+  const maxMonthlyCapacity = toNum(input.maxMonthlyCapacity, 0);
+  const staffStepUnits = toNum(input.staffStepUnits, 0);
+  const staffStepCost = toNum(input.staffStepCost, 0);
+  const gatewayFee = toNum(input.gatewayFee, 0);
+  const badDebtRate = toNum(input.badDebtRate, 0);
+  const founderHoursPerWeek = toNum(input.founderHoursPerWeek, 0);
+
+  if (prelaunchMonths < 0 || prelaunchMonths > 12) {
+    throw new Error("--prelaunch-months must be between 0 and 12");
+  }
+  if (taxRate < 0 || taxRate > 0.6) {
+    throw new Error("--tax-rate must be between 0 and 0.6");
+  }
+  if (maxMonthlyCapacity < 0 || staffStepUnits < 0 || staffStepCost < 0) {
+    throw new Error("Capacity and staff step values cannot be negative");
+  }
+  if (gatewayFee < 0 || gatewayFee > 0.2) {
+    throw new Error("--gateway-fee must be between 0 and 0.2");
+  }
+  if (badDebtRate < 0 || badDebtRate > 0.5) {
+    throw new Error("--bad-debt-rate must be between 0 and 0.5");
+  }
+  if (founderHoursPerWeek < 0 || founderHoursPerWeek > 168) {
+    throw new Error("--founder-hours-per-week must be between 0 and 168");
+  }
 
   if (!Object.prototype.hasOwnProperty.call(PROOF_LEVELS, proofLevel)) {
     throw new Error(`--proof-level must be one of: ${Object.keys(PROOF_LEVELS).join(", ")}`);
@@ -795,6 +889,8 @@ export function evaluateViability(input) {
     takeRate,
     platformFee,
     refundRate,
+    gatewayFee,
+    badDebtRate,
     directCost,
     fixedMonthly: effectiveFixedMonthly,
     monthlyEmi,
@@ -804,6 +900,9 @@ export function evaluateViability(input) {
     repeatPurchases,
     workingCapital,
     targetMonthlyUnits,
+    maxMonthlyCapacity,
+    staffStepUnits,
+    staffStepCost,
   });
 
   const stressChurn =
@@ -817,6 +916,8 @@ export function evaluateViability(input) {
     takeRate,
     platformFee,
     refundRate,
+    gatewayFee,
+    badDebtRate,
     directCost: directCost * 1.15,
     fixedMonthly: effectiveFixedMonthly,
     monthlyEmi,
@@ -826,6 +927,9 @@ export function evaluateViability(input) {
     repeatPurchases: stressRepeat,
     workingCapital,
     targetMonthlyUnits,
+    maxMonthlyCapacity,
+    staffStepUnits,
+    staffStepCost,
   });
 
   const severeChurn =
@@ -839,6 +943,8 @@ export function evaluateViability(input) {
     takeRate,
     platformFee,
     refundRate,
+    gatewayFee,
+    badDebtRate,
     directCost: directCost * 1.2,
     fixedMonthly: effectiveFixedMonthly,
     monthlyEmi,
@@ -848,6 +954,9 @@ export function evaluateViability(input) {
     repeatPurchases: severeRepeat,
     workingCapital,
     targetMonthlyUnits,
+    maxMonthlyCapacity,
+    staffStepUnits,
+    staffStepCost,
   });
 
   const pricePlus20Pct = computeCase({
@@ -856,6 +965,8 @@ export function evaluateViability(input) {
     takeRate,
     platformFee,
     refundRate,
+    gatewayFee,
+    badDebtRate,
     directCost,
     fixedMonthly: effectiveFixedMonthly,
     monthlyEmi,
@@ -865,6 +976,9 @@ export function evaluateViability(input) {
     repeatPurchases,
     workingCapital,
     targetMonthlyUnits,
+    maxMonthlyCapacity,
+    staffStepUnits,
+    staffStepCost,
   });
 
   const priceMinus15Pct = computeCase({
@@ -873,6 +987,8 @@ export function evaluateViability(input) {
     takeRate,
     platformFee,
     refundRate,
+    gatewayFee,
+    badDebtRate,
     directCost,
     fixedMonthly: effectiveFixedMonthly,
     monthlyEmi,
@@ -882,6 +998,9 @@ export function evaluateViability(input) {
     repeatPurchases,
     workingCapital,
     targetMonthlyUnits,
+    maxMonthlyCapacity,
+    staffStepUnits,
+    staffStepCost,
   });
 
   const cacMinus30Pct = computeCase({
@@ -890,6 +1009,8 @@ export function evaluateViability(input) {
     takeRate,
     platformFee,
     refundRate,
+    gatewayFee,
+    badDebtRate,
     directCost,
     fixedMonthly: effectiveFixedMonthly,
     monthlyEmi,
@@ -899,6 +1020,9 @@ export function evaluateViability(input) {
     repeatPurchases,
     workingCapital,
     targetMonthlyUnits,
+    maxMonthlyCapacity,
+    staffStepUnits,
+    staffStepCost,
   });
 
   const sim12 = simulateCashflow({
@@ -914,6 +1038,11 @@ export function evaluateViability(input) {
     workingCapital,
     receivableDays,
     inventoryMonths,
+    prelaunchMonths,
+    taxRate,
+    maxMonthlyCapacity,
+    staffStepUnits,
+    staffStepCost,
     seasonality,
     annualFixedInflation,
     includeMonthlySeries: true,
@@ -945,9 +1074,14 @@ export function evaluateViability(input) {
     workingCapital,
     receivableDays,
     inventoryMonths,
+    prelaunchMonths,
+    taxRate,
+    maxMonthlyCapacity,
+    staffStepUnits,
+    staffStepCost,
     seasonality,
     annualFixedInflation,
-    includeMonthlySeries: false,
+    includeMonthlySeries: Boolean(input.include60MonthSeries),
   });
 
   const stress60 = simulateCashflow({
@@ -963,9 +1097,14 @@ export function evaluateViability(input) {
     workingCapital,
     receivableDays,
     inventoryMonths,
+    prelaunchMonths,
+    taxRate,
+    maxMonthlyCapacity,
+    staffStepUnits,
+    staffStepCost,
     seasonality,
     annualFixedInflation,
-    includeMonthlySeries: false,
+    includeMonthlySeries: Boolean(input.include60MonthSeries),
   });
 
   const survivalProbability = computeSurvivalProbability({
@@ -980,6 +1119,11 @@ export function evaluateViability(input) {
     workingCapital,
     receivableDays,
     inventoryMonths,
+    prelaunchMonths,
+    taxRate,
+    maxMonthlyCapacity,
+    staffStepUnits,
+    staffStepCost,
     seasonality,
     annualFixedInflation,
   });
@@ -992,6 +1136,7 @@ export function evaluateViability(input) {
             survived5Years: base60.survivedFullHorizon,
             runsOutOfCashMonth: base60.runsOutOfCashMonth,
             yearSnapshots: base60.yearSnapshots,
+            ...(input.include60MonthSeries ? { monthly: base60.monthly } : {}),
           },
           stressCase: {
             yearsSurvived: stress60.yearsSurvived,
@@ -1062,6 +1207,16 @@ export function evaluateViability(input) {
   ) {
     fatalDealBreakers.push(
       "DEBT_DEFAULT_RISK_UNDER_STRESS: Stress Case operating cashflow cannot cover monthly loan EMI (DSCR < 1.0x)."
+    );
+  }
+
+  if (
+    maxMonthlyCapacity > 0 &&
+    metrics.breakEvenUnitsPerMonth !== null &&
+    metrics.breakEvenUnitsPerMonth > maxMonthlyCapacity
+  ) {
+    fatalDealBreakers.push(
+      `EXCEEDS_MAX_CAPACITY: Break-even requires ${metrics.breakEvenUnitsPerMonth} sales/mo, exceeding max capacity (${maxMonthlyCapacity}).`
     );
   }
 
@@ -1138,6 +1293,25 @@ export function evaluateViability(input) {
       "HIGH_EMI_TO_REVENUE: Monthly loan EMI exceeds 15% of target monthly realized revenue."
     );
   }
+  if (founderHoursPerWeek > 65) {
+    warnings.push(
+      `BURNOUT_RISK: ${founderHoursPerWeek} hrs/week solo workload is unsustainable without hiring help.`
+    );
+  }
+  if (
+    prelaunchMonths >= 2 &&
+    metrics.zeroRevenueRunwayMonths !== null &&
+    metrics.zeroRevenueRunwayMonths <= prelaunchMonths + 1
+  ) {
+    warnings.push(
+      `PERMIT_WAIT_CASH_DRAIN: ${prelaunchMonths} pre-launch wait months consume almost all working capital before Opening Day.`
+    );
+  }
+  if (maxMonthlyCapacity > 0 && targetMonthlyUnits > maxMonthlyCapacity) {
+    warnings.push(
+      `CAPACITY_CAPPED: Target sales (${targetMonthlyUnits}) exceed physical max capacity (${maxMonthlyCapacity}); math capped at ${maxMonthlyCapacity}.`
+    );
+  }
 
   const recommendedDirectiveCap =
     fatalDealBreakers.length > 0
@@ -1152,6 +1326,8 @@ export function evaluateViability(input) {
     takeRate,
     platformFee,
     refundRate,
+    gatewayFee,
+    badDebtRate,
     directCost,
     fixedMonthly: effectiveFixedMonthly,
     monthlyEmi,
@@ -1160,11 +1336,29 @@ export function evaluateViability(input) {
     blendedCac: metrics.blendedCac,
     expectedPeriods: metrics.expectedCustomerPeriods,
     stressPeriods: stressCase.expectedCustomerPeriods,
-    targetMonthlyUnits,
+    targetMonthlyUnits:
+      maxMonthlyCapacity > 0 ? Math.min(targetMonthlyUnits, maxMonthlyCapacity) : targetMonthlyUnits,
     loanAmount,
     capitalAllocation,
     recommendedDirectiveCap,
   });
+
+  const reviewByDays = (prelaunchMonths + 2) * 30;
+  const maxCashLossBeforeStop = round(workingCapital * 0.4, 2);
+  const cappedTarget =
+    maxMonthlyCapacity > 0 ? Math.min(targetMonthlyUnits, maxMonthlyCapacity) : targetMonthlyUnits;
+  const minMonthlyUnitsByReview =
+    metrics.breakEvenUnitsPerMonth !== null && metrics.breakEvenUnitsPerMonth > 0
+      ? Math.ceil(metrics.breakEvenUnitsPerMonth * 0.65)
+      : cappedTarget > 0
+        ? Math.ceil(cappedTarget * 0.5)
+        : null;
+  const stopLossRule = {
+    reviewByDays,
+    maxCashLossBeforeStop,
+    minMonthlyUnitsByReview,
+    summary: `If by Day ${reviewByDays} (or after losing ${maxCashLossBeforeStop} of your ${round(workingCapital, 2)} working capital) you have not reached ${minMonthlyUnitsByReview ?? "steady"} sales/month, pause and exit early to preserve ~60% of remaining cash.`,
+  };
 
   const proofInfo = PROOF_LEVELS[proofLevel];
 
@@ -1194,6 +1388,14 @@ export function evaluateViability(input) {
       archetype,
       receivableDays,
       inventoryMonths,
+      prelaunchMonths,
+      taxRate,
+      maxMonthlyCapacity: maxMonthlyCapacity || null,
+      staffStepUnits: staffStepUnits || null,
+      staffStepCost,
+      gatewayFee,
+      badDebtRate,
+      founderHoursPerWeek: founderHoursPerWeek || null,
       seasonality,
       annualFixedInflation,
       proofLevel,
@@ -1235,6 +1437,7 @@ export function evaluateViability(input) {
     capitalAllocation,
     recommendations: {
       fixMyBusiness,
+      stopLossRule,
     },
     guardrails: {
       recommendedDirectiveCap,
@@ -1300,6 +1503,14 @@ Options:
   --receivable-days <0..180>      Average invoice collection delay in days (e.g. 45 for Net-45)
   --seasonality <curve>           flat | q4-peak | monsoon-dip | summer-peak (default flat)
   --annual-fixed-inflation <0..1> Annual rent/wage inflation rate (e.g. 0.08 for 8%/yr)
+  --prelaunch-months <0..12>      Zero-sale wait months for permits/fit-out while paying bills (default 0)
+  --tax-rate <0..0.6>             Effective profit tax rate in profitable months (default 0)
+  --max-monthly-capacity <num>    Physical max sales/orders possible per month (0 = unlimited)
+  --staff-step-units <num>        Sales threshold where you must hire extra staff (default 0)
+  --staff-step-cost <num>         Extra monthly fixed cost added above staff-step-units (default 0)
+  --gateway-fee <0..0.2>          Payment gateway fee rate (e.g. 0.025 for 2.5%)
+  --bad-debt-rate <0..0.5>        Unpaid invoice / B2B bad-debt rate (default 0)
+  --founder-hours-per-week <num>  Expected founder weekly hours (flags burnout > 65 hrs/wk)
   --tiers <json>                  JSON array of {price, directCost, share} bundles summing to 1.0
   --self-test                     Run built-in verification test
   --help                        Show this help`);
@@ -1354,6 +1565,14 @@ if (isMain) {
       receivableDays: args["receivable-days"] ?? 0,
       seasonality: args.seasonality ?? "flat",
       annualFixedInflation: args["annual-fixed-inflation"] ?? 0,
+      prelaunchMonths: args["prelaunch-months"] ?? 0,
+      taxRate: args["tax-rate"] ?? 0,
+      maxMonthlyCapacity: args["max-monthly-capacity"] ?? 0,
+      staffStepUnits: args["staff-step-units"] ?? 0,
+      staffStepCost: args["staff-step-cost"] ?? 0,
+      gatewayFee: args["gateway-fee"] ?? 0,
+      badDebtRate: args["bad-debt-rate"] ?? 0,
+      founderHoursPerWeek: args["founder-hours-per-week"] ?? 0,
       tiers: args.tiers ?? null,
     });
     console.log(JSON.stringify(result, null, 2));

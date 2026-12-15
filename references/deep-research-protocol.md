@@ -63,11 +63,17 @@ After gathering the user's location and business details, do **not** take optimi
 - Search customer forums, Reddit, G2/Capterra/Trustpilot, and local review threads for complaints about existing providers in that area/category.
 - **Catch to look for:** Are buyers loudly complaining *and already paying* for imperfect solutions—or are they indifferent and unwilling to spend money even when annoyed?
 
+### Wave 8: Best Place to Maximize Profit & Supply/Price-War Resilience
+- **Where should the user actually run this business to make the most profit?**
+  - *For local/offline businesses:* Compare the user's chosen street/neighborhood against **2–3 alternative micro-markets in the same city** (e.g., side-street 100–300m off prime road with 40–60% lower rent, dense office/college/hospital clusters with Monday–Friday repeat traffic, or neighborhoods where top rivals average `<3.9` stars).
+  - *For online/D2C/SaaS/agency/content:* Identify **which target country, city tier, or buyer cluster** yields higher willingness-to-pay, lower paid ad CAC, and lowest COD/return loss (e.g., prepaid metro PIN codes first for D2C; US/UK/EU/UAE B2B buyers for remote SaaS/agency).
+- **Supplier & Price-War Shock Check:** Verify what happens if the #1 supplier raises prices 25%, ad rates spike during peak season, or an existing rival runs a 30% discount promo for 90 days.
+
 ---
 
 ## Output Requirement: Local Map & Assumptions vs. Market Reality
 
 When presenting findings in Phase 5, always surface:
-1. **Local Area Competitors & Saturation:** Named operators already doing this in the user's target location, their prices/positioning, and local saturation level.
+1. **Local Area Competitors, Saturation & Best Profitable Place:** Named operators already doing this in the user's target location, local saturation level, and **2–3 concrete places/zones/markets recommended to maximize profit**.
 2. **The Top Hidden Catches Found** (with sources/links or observed competitor examples when search tools are used).
 3. **Comparison Table** contrasting what the user assumed vs. what market research indicates—and how that changes the survival math and sustainability outlook.

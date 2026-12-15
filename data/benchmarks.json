@@ -446,5 +446,30 @@
       "High-intent niche practitioners willing to pay for templates, community, or job-outcome tools",
       "B2B sponsors seeking niche decision-maker reach over generic consumer eyeballs"
     ]
+  },
+  "bestLocationZones": {
+    "local": [
+      "Side streets 100-300m off high-rent main roads near dense apartments/offices (cuts rent 40%-60% while keeping delivery/walk-in access)",
+      "Tech-park / hospital / college clusters with steady Monday-Friday daytime traffic instead of weekend-only entertainment hubs",
+      "Areas where top local competitors have <3.9 star reviews or long wait complaints (underserved quality gap)"
+    ],
+    "d2c": [
+      "Sell nationwide/globally to Tier-1 & affluent metro PIN/ZIP codes first where prepaid orders and repeat rates are highest (cuts COD RTO 50%+)",
+      "Locate warehouse/fulfillment near major carrier hubs to lower shipping cost and speed up 1-2 day delivery"
+    ],
+    "saas": [
+      "Operate lean from a lower-cost city/country while pricing and selling online into high-WTP markets (US, UK, EU, UAE, Australia, Singapore)",
+      "Focus initial outreach on regulated B2B clusters (healthcare, logistics, real estate, accounting) that already pay monthly for compliance tools"
+    ],
+    "agency": [
+      "Serve high-margin metro/international B2B hubs (US/UK/EU/UAE or Tier-1 cities) remotely while keeping delivery staff in lower-overhead cities",
+      "Target dense business corridors where 500+ target firms operate in the same industry for faster referrals"
+    ],
+    "marketplace": [
+      "Start in ONE dense neighborhood or single metro zone (e.g., 5 km radius) until supply and demand match reliably—never launch city-wide on Day 1"
+    ],
+    "content": [
+      "Target English-speaking or high-CPM global B2B audiences (highest ad RPM and sponsor budgets) while producing from anywhere low-cost"
+    ]
   }
 }

@@ -60,6 +60,14 @@ const TOOLS = [
           enum: ["guessed", "interviewed", "preorders", "paying"],
         },
         receivableDays: { type: "number" },
+        prelaunchMonths: { type: "number" },
+        taxRate: { type: "number" },
+        maxMonthlyCapacity: { type: "number" },
+        staffStepUnits: { type: "number" },
+        staffStepCost: { type: "number" },
+        gatewayFee: { type: "number" },
+        badDebtRate: { type: "number" },
+        founderHoursPerWeek: { type: "number" },
         seasonality: {
           type: "string",
           enum: ["flat", "q4-peak", "monsoon-dip", "summer-peak"],
@@ -161,6 +169,7 @@ function handleToolCall(name, args = {}) {
       archetype: archKey,
       benchmarks: archetypeData ?? regionData,
       recommendedBuyerWedges: archKey ? db.buyerWedgePlaybook[archKey] ?? null : db.buyerWedgePlaybook,
+      bestLocationZones: archKey ? db.bestLocationZones?.[archKey] ?? null : db.bestLocationZones ?? null,
     };
   }
   throw new Error(`Unknown tool: ${name}`);

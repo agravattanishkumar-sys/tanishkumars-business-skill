@@ -39,10 +39,11 @@ Present your findings concisely using these exact sections:
 | Competitive Position & Moat | /15 | ... |
 | Execution, Supply & Regulatory Feasibility | /20 | ... |
 
-## 3. The Hidden Catches & Local Area Competitors (Deep Research Findings)
+## 3. The Hidden Catches, Local Competitors & Best Place to Maximize Profit
 - **Websites & sources inspected:** Exact URLs/sites checked during live research (or explicit note if offline).
 - **Existing operators in target location:** Named local/regional businesses already running this or adjacent models in the user's area, their pricing, review complaints, and local saturation (`Underserved` / `Balanced` / `Saturated`).
-- **What else research uncovered:** Broader competitors, free substitutes, regulatory/platform hurdles, and industry failure post-mortems.
+- **Best Place to Do This Business (Maximize Profit):** Compare the user's chosen area vs. **2–3 higher-profit locations/neighborhoods or target markets** (lower rent-to-sales, denser repeat buyers, weaker rivals, or lower COD/RTO).
+- **What else research uncovered:** Broader competitors, free substitutes, regulatory/platform hurdles, supplier/price-war risks, and failure post-mortems.
 - **User Assumptions vs. Market Reality:**
   - *Assumption -> Market Reality -> The Catch*
 
@@ -82,5 +83,5 @@ Present your findings concisely using these exact sections:
 ## 10. Loans, Government Permissions & Founder Precautions
 - **Loan / Financing Advice:** Should the founder borrow now or wait? Safe max debt share (≤ 50%), target interest APR, max monthly EMI (≤ 10–15% of revenue), and Stress Case DSCR ≥ 1.25x.
 - **Government Permissions (Target Jurisdiction):** Day-1 mandatory permits/licenses (before sale #1) vs. revenue-threshold registrations, plus estimated permit fees & 30–90 day approval lead time.
-- **Essential Precautions:** Financial/lease lock-in safeguards, co-founder/IP/insurance checks, and backup supplier + owned customer-list protections.
+- **Essential Precautions & Stop-Loss Quit-Early Rule:** Exact `stopLossRule.summary` (day + cash-loss threshold to exit early and save ~60% of capital), financial/lease lock-in safeguards, backup supplier & price-war defense, and owned customer-list protections.
 ```

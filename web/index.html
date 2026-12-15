@@ -24,6 +24,9 @@
         <button id="copyLinkBtn" class="btn" type="button">
           Copy Shareable Link
         </button>
+        <button id="printBtn" class="btn" type="button">
+          Print / Save PDF
+        </button>
         <button id="exportBtn" class="btn btn-primary" type="button">
           Download Markdown Report
         </button>
@@ -195,6 +198,57 @@
           </label>
         </div>
 
+        <h3>Real-World Details (Limits, Taxes &amp; Cash Leaks)</h3>
+        <div class="grid-2">
+          <label>
+            Pre-Launch Wait (Months)
+            <input id="prelaunchMonths" type="number" step="1" min="0" max="12" value="0" />
+          </label>
+          <label>
+            Profit Tax Rate (0–0.6)
+            <input id="taxRate" type="number" step="0.01" min="0" max="0.6" value="0" />
+          </label>
+          <label>
+            Max Monthly Capacity (0 = no cap)
+            <input id="maxMonthlyCapacity" type="number" step="10" min="0" value="0" />
+          </label>
+          <label>
+            Founder Hours / Week
+            <input id="founderHoursPerWeek" type="number" step="5" min="0" max="168" value="45" />
+          </label>
+          <label>
+            Gateway Fee Rate (0–0.2)
+            <input id="gatewayFee" type="number" step="0.005" min="0" max="0.2" value="0" />
+          </label>
+          <label>
+            Unpaid Bills / Bad Debt (0–0.5)
+            <input id="badDebtRate" type="number" step="0.01" min="0" max="0.5" value="0" />
+          </label>
+          <label>
+            Hire Extra Staff Above (Units)
+            <input id="staffStepUnits" type="number" step="10" min="0" value="0" />
+          </label>
+          <label>
+            Extra Staff Cost / Month
+            <input id="staffStepCost" type="number" step="100" min="0" value="0" />
+          </label>
+        </div>
+
+        <h3>Weekday vs. Weekend Estimator (Local)</h3>
+        <div class="grid-2">
+          <label>
+            Sales / Weekday (22 days)
+            <input id="weekdayUnits" type="number" step="1" min="0" value="0" />
+          </label>
+          <label>
+            Sales / Weekend Day (8 days)
+            <input id="weekendUnits" type="number" step="1" min="0" value="0" />
+          </label>
+        </div>
+        <button id="applyWeekMixBtn" class="btn" type="button" style="margin-top: 0.5rem; width: 100%;">
+          Set Target Units from Weekday/Weekend Mix
+        </button>
+
         <p id="errorBanner" class="error-banner" hidden></p>
       </section>
 
@@ -286,7 +340,7 @@
         </div>
 
         <div class="panel">
-          <h2>Buyer Wedges, Mandatory Permits &amp; Silent Catches</h2>
+          <h2>Best Places to Run This Business, Buyer Wedges, Permits &amp; Catches</h2>
           <div id="regionalInsights" class="insights-grid"></div>
         </div>
       </section>

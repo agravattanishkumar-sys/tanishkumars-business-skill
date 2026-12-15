@@ -727,4 +727,67 @@ test("Owner draw, inventory months, proof level & survival probability work", ()
   assert.ok(webJs.includes("buildSimpleSummary") && webJs.includes("survivalProbability"));
 });
 
+// 11. Minute details: prelaunch wait, tax, capacity cap, staff step, gateway/bad-debt, burnout, stop-loss & bestLocationZones
+test("Pre-launch wait, tax, capacity cap, staff step, gateway/bad debt, burnout, stop-loss & locations work", () => {
+  const clean = evaluateViability({
+    price: 100,
+    directCost: 30,
+    fixedMonthly: 2000,
+    cac: 20,
+    repeat: 4,
+    capital: 20000,
+    targetMonthlyUnits: 100,
+  });
+  const realistic = evaluateViability({
+    price: 100,
+    directCost: 30,
+    fixedMonthly: 2000,
+    cac: 20,
+    repeat: 4,
+    capital: 20000,
+    targetMonthlyUnits: 100,
+    prelaunchMonths: 2,
+    taxRate: 0.25,
+    maxMonthlyCapacity: 80,
+    staffStepUnits: 70,
+    staffStepCost: 1500,
+    gatewayFee: 0.025,
+    badDebtRate: 0.05,
+    founderHoursPerWeek: 75,
+  });
+
+  assert.ok(realistic.metrics.realizedRevenuePerUnit < clean.metrics.realizedRevenuePerUnit);
+  assert.ok(realistic.cashflow12Months.monthly[0].units === 0 && realistic.cashflow12Months.monthly[1].units === 0);
+  assert.ok(realistic.sustainability5Years.baseCase.yearSnapshots[4].endingCash < clean.sustainability5Years.baseCase.yearSnapshots[4].endingCash);
+  assert.ok(realistic.warnings.some((w) => w.startsWith("BURNOUT_RISK")));
+  assert.ok(realistic.warnings.some((w) => w.startsWith("CAPACITY_CAPPED")));
+  assert.equal(realistic.recommendations.stopLossRule.reviewByDays, 120);
+  assert.equal(realistic.recommendations.stopLossRule.maxCashLossBeforeStop, 8000);
+
+  const impossible = evaluateViability({
+    price: 50,
+    directCost: 20,
+    fixedMonthly: 3000,
+    maxMonthlyCapacity: 80,
+    targetMonthlyUnits: 80,
+    capital: 5000,
+  });
+  assert.equal(impossible.guardrails.recommendedDirectiveCap, "KILL");
+  assert.ok(impossible.guardrails.fatalDealBreakers.some((d) => d.startsWith("EXCEEDS_MAX_CAPACITY")));
+
+  const locResp = handleJsonRpc({
+    jsonrpc: "2.0",
+    id: 105,
+    method: "tools/call",
+    params: { name: "get_industry_benchmarks", arguments: { region: "india", archetype: "local" } },
+  });
+  const locPayload = JSON.parse(locResp.result.content[0].text);
+  assert.ok(Array.isArray(locPayload.bestLocationZones) && locPayload.bestLocationZones.length >= 2);
+
+  const webHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
+  const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
+  assert.ok(webHtml.includes('id="prelaunchMonths"') && webHtml.includes('id="printBtn"') && webHtml.includes('id="applyWeekMixBtn"'));
+  assert.ok(webJs.includes("fmtMoney") && webJs.includes("bestLocationZones"));
+});
+
 console.log(`\nAll ${passed} test suites passed!`);
