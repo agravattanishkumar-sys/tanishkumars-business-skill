@@ -1052,4 +1052,54 @@ test("Personal loss-survival, credit band & collateral guardrails pass", () => {
   assert.ok(webJs.includes("personalSurvival"));
 });
 
+// 18. Simple Numbers (LER / Core Capital) & Growth Levers verification
+test("Simple Numbers health metrics & Growth Levers pass", () => {
+  const highLabor = evaluateViability({
+    archetype: "agency",
+    price: 1000,
+    directCost: 200,
+    fixedMonthly: 18000,
+    monthlyLabor: 15000,
+    ownerDraw: 5000,
+    capital: 60000,
+    targetMonthlyUnits: 35, // Real revenue = 28000, total labor = 20000 -> LER = 1.4 (< 2.0)
+  });
+  assert.equal(highLabor.inputs.monthlyLabor, 15000);
+  assert.equal(highLabor.simpleNumbers.totalLaborMonthly, 20000);
+  assert.equal(highLabor.simpleNumbers.laborEfficiencyRatio, 1.4);
+  assert.match(highLabor.simpleNumbers.lerStatus, /^LABOR_CREEP_RISK/);
+  assert.ok(highLabor.warnings.some((w) => w.startsWith("LOW_LABOR_EFFICIENCY")));
+  assert.equal(highLabor.simpleNumbers.coreCapitalTarget, (18000 + 5000) * 2);
+  assert.equal(highLabor.simpleNumbers.coreCapitalReady, true);
+  assert.ok(highLabor.recommendations.growthLevers);
+  assert.equal(highLabor.recommendations.growthLevers.levers.length, 4);
+  assert.ok(
+    highLabor.recommendations.growthLevers.levers[0].monthlyProfitGain >=
+      highLabor.recommendations.growthLevers.levers[1].monthlyProfitGain
+  );
+
+  // CLI flag --monthly-labor and validation
+  const cliLer = JSON.parse(
+    execFileSync(
+      process.execPath,
+      [
+        path.join(REPO_ROOT, "scripts", "viability_math.mjs"),
+        "--price", "100",
+        "--direct-cost", "20",
+        "--fixed-monthly", "4000",
+        "--monthly-labor", "2000",
+        "--capital", "15000",
+        "--target-monthly-units", "100",
+      ],
+      { encoding: "utf8" }
+    )
+  );
+  assert.equal(cliLer.simpleNumbers.laborEfficiencyRatio, 4);
+  assert.match(cliLer.simpleNumbers.lerStatus, /^STRONG/);
+  assert.throws(
+    () => evaluateViability({ price: 100, directCost: 20, fixedMonthly: 1000, capital: 5000, monthlyLabor: -100 }),
+    /Monthly labor cost cannot be negative/
+  );
+});
+
 console.log(`\nAll ${passed} test suites passed!`);

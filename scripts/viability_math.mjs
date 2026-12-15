@@ -42,6 +42,7 @@ const VALID_FLAGS = new Set([
   "gateway-fee",
   "bad-debt-rate",
   "founder-hours-per-week",
+  "monthly-labor",
   "region",
   "household-expenses",
   "other-monthly-income",
@@ -1044,6 +1045,135 @@ function buildProfitFirstPlan({
   };
 }
 
+function buildSimpleNumbersHealth({
+  targetMonthlyUnits,
+  realizedRevenuePerUnit,
+  contributionMargin,
+  blendedCac,
+  expectedPeriods,
+  fixedMonthly,
+  ownerDraw,
+  monthlyLabor,
+  monthlyEmi,
+  loanAmount,
+  workingCapital,
+  staffStepUnits,
+  staffStepCost,
+}) {
+  const stepStaffExtra =
+    staffStepUnits > 0 && staffStepCost > 0 && targetMonthlyUnits > staffStepUnits
+      ? staffStepCost
+      : 0;
+  const totalLaborMonthly = monthlyLabor + ownerDraw + stepStaffExtra;
+  const coreCapitalTarget = round((fixedMonthly + ownerDraw + monthlyEmi) * 2, 2);
+  const coreCapitalReady = workingCapital >= coreCapitalTarget && loanAmount === 0;
+
+  if (targetMonthlyUnits <= 0) {
+    return {
+      totalLaborMonthly: round(totalLaborMonthly, 2),
+      laborEfficiencyRatio: null,
+      lerStatus: "Set target units to compute LER",
+      preTaxProfitPct: null,
+      crabtreeProfitTier: "Set target units",
+      coreCapitalTarget,
+      coreCapitalReady,
+      coreCapitalNote: "Greg Crabtree rule: keep 2 months of full operating bills saved in cash with zero credit-line debt before taking extra profit dividends.",
+    };
+  }
+
+  const monthlyTopLineRevenue = targetMonthlyUnits * realizedRevenuePerUnit;
+  const monthlyRealRevenue = Math.max(0, targetMonthlyUnits * contributionMargin);
+  const monthlyCacSpend = (targetMonthlyUnits / expectedPeriods) * blendedCac;
+  const preTaxProfit =
+    monthlyRealRevenue - (fixedMonthly + ownerDraw + stepStaffExtra + monthlyCacSpend + monthlyEmi);
+  const preTaxProfitPct =
+    monthlyTopLineRevenue > 0 ? round((preTaxProfit / monthlyTopLineRevenue) * 100, 1) : null;
+
+  const laborEfficiencyRatio =
+    totalLaborMonthly > 0 ? round(monthlyRealRevenue / totalLaborMonthly, 2) : null;
+  const lerStatus =
+    laborEfficiencyRatio === null
+      ? "No labor entered"
+      : laborEfficiencyRatio >= 2.5
+        ? "STRONG (2.5x+ Real Revenue per $1 Labor)"
+        : laborEfficiencyRatio >= 2.0
+          ? "HEALTHY (2.0x-2.49x baseline)"
+          : "LABOR_CREEP_RISK (<2.0x — team costs eat too much margin)";
+
+  const crabtreeProfitTier =
+    preTaxProfitPct === null
+      ? "N/A"
+      : preTaxProfitPct >= 15
+        ? "GREAT (15%+ — Safe to hire next person)"
+        : preTaxProfitPct >= 10
+          ? "GOOD (10%-14.9% — Healthy baseline)"
+          : preTaxProfitPct >= 5
+            ? "TIGHT (5%-9.9% — Thin buffer)"
+            : "LIFE_SUPPORT (<5% — One bad month risks collapse)";
+
+  return {
+    totalLaborMonthly: round(totalLaborMonthly, 2),
+    laborEfficiencyRatio,
+    lerStatus,
+    preTaxProfitPct,
+    crabtreeProfitTier,
+    coreCapitalTarget,
+    coreCapitalReady,
+    coreCapitalNote: "Greg Crabtree rule: keep 2 months of full operating bills saved in cash with zero credit-line debt before taking extra profit dividends.",
+  };
+}
+
+function buildGrowthLevers({
+  targetMonthlyUnits,
+  realizedRevenuePerUnit,
+  directCost,
+  contributionMargin,
+  blendedCac,
+  expectedPeriods,
+}) {
+  if (targetMonthlyUnits <= 0) return null;
+
+  const baseGrossProfit = targetMonthlyUnits * contributionMargin;
+  const baseCacSpend = (targetMonthlyUnits / expectedPeriods) * blendedCac;
+  const baseOperatingContribution = baseGrossProfit - baseCacSpend;
+
+  // 1. +15% Price (Hormozi Value Stacking / Grand Slam Offer)
+  const priceUp15Net =
+    targetMonthlyUnits * (realizedRevenuePerUnit * 1.15 - directCost) - baseCacSpend;
+  // 2. +20% Order Size / Upsell (same CAC, +20% revenue & direct cost)
+  const upsell20Net = targetMonthlyUnits * 1.2 * contributionMargin - baseCacSpend;
+  // 3. +20% Repeat Frequency (20% longer retention reduces replacement CAC)
+  const repeatUp20Net =
+    baseGrossProfit - (targetMonthlyUnits / (expectedPeriods * 1.2)) * blendedCac;
+  // 4. +20% More Customers (pays 20% more CAC too)
+  const moreCustomers20Net =
+    targetMonthlyUnits * 1.2 * contributionMargin - baseCacSpend * 1.2;
+
+  const levers = [
+    {
+      lever: "Raise Price +15% (Stack Bonuses + Smart Guarantee instead of discounting)",
+      monthlyProfitGain: round(priceUp15Net - baseOperatingContribution, 2),
+    },
+    {
+      lever: "Add +20% Upsell / Bigger Order Bundle",
+      monthlyProfitGain: round(upsell20Net - baseOperatingContribution, 2),
+    },
+    {
+      lever: "Increase Repeat Frequency +20% (Retention / Follow-on Offer)",
+      monthlyProfitGain: round(repeatUp20Net - baseOperatingContribution, 2),
+    },
+    {
+      lever: "Get +20% More Customers (at current paid CAC)",
+      monthlyProfitGain: round(moreCustomers20Net - baseOperatingContribution, 2),
+    },
+  ].sort((a, b) => b.monthlyProfitGain - a.monthlyProfitGain);
+
+  return {
+    bestGrowthLever: levers[0].lever,
+    levers,
+  };
+}
+
 export function evaluateViability(input) {
   const tierResolved = resolveTiers(
     input.tiers,
@@ -1082,6 +1212,7 @@ export function evaluateViability(input) {
   const gatewayFee = toNum(input.gatewayFee, 0);
   const badDebtRate = toNum(input.badDebtRate, 0);
   const founderHoursPerWeek = toNum(input.founderHoursPerWeek, 0);
+  const monthlyLabor = toNum(input.monthlyLabor, 0);
   const region = String(input.region ?? "us_canada").toLowerCase();
   const householdExpenses = toNum(input.householdExpenses, 0);
   const otherMonthlyIncome = toNum(input.otherMonthlyIncome, 0);
@@ -1126,6 +1257,9 @@ export function evaluateViability(input) {
   }
   if (founderHoursPerWeek < 0 || founderHoursPerWeek > 168) {
     throw new Error("--founder-hours-per-week must be between 0 and 168");
+  }
+  if (monthlyLabor < 0) {
+    throw new Error("Monthly labor cost cannot be negative");
   }
 
   if (!Object.prototype.hasOwnProperty.call(PROOF_LEVELS, proofLevel)) {
@@ -1667,6 +1801,35 @@ export function evaluateViability(input) {
     );
   }
 
+  const cappedTarget =
+    maxMonthlyCapacity > 0 ? Math.min(targetMonthlyUnits, maxMonthlyCapacity) : targetMonthlyUnits;
+
+  const simpleNumbers = buildSimpleNumbersHealth({
+    targetMonthlyUnits: cappedTarget,
+    realizedRevenuePerUnit: metrics.realizedRevenuePerUnit,
+    contributionMargin: metrics.contributionMargin,
+    blendedCac: metrics.blendedCac,
+    expectedPeriods: metrics.expectedCustomerPeriods,
+    fixedMonthly,
+    ownerDraw,
+    monthlyLabor,
+    monthlyEmi,
+    loanAmount,
+    workingCapital,
+    staffStepUnits,
+    staffStepCost,
+  });
+
+  if (
+    monthlyLabor > 0 &&
+    simpleNumbers.laborEfficiencyRatio !== null &&
+    simpleNumbers.laborEfficiencyRatio < 2.0
+  ) {
+    warnings.push(
+      `LOW_LABOR_EFFICIENCY: LER is ${simpleNumbers.laborEfficiencyRatio}x (<2.0x)—staff payroll is too high for current Real Revenue.`
+    );
+  }
+
   const recommendedDirectiveCap =
     fatalDealBreakers.length > 0
       ? "KILL"
@@ -1690,8 +1853,7 @@ export function evaluateViability(input) {
     blendedCac: metrics.blendedCac,
     expectedPeriods: metrics.expectedCustomerPeriods,
     stressPeriods: stressCase.expectedCustomerPeriods,
-    targetMonthlyUnits:
-      maxMonthlyCapacity > 0 ? Math.min(targetMonthlyUnits, maxMonthlyCapacity) : targetMonthlyUnits,
+    targetMonthlyUnits: cappedTarget,
     loanAmount,
     capitalAllocation,
     recommendedDirectiveCap,
@@ -1699,8 +1861,6 @@ export function evaluateViability(input) {
 
   const reviewByDays = (prelaunchMonths + 2) * 30;
   const maxCashLossBeforeStop = round(workingCapital * 0.4, 2);
-  const cappedTarget =
-    maxMonthlyCapacity > 0 ? Math.min(targetMonthlyUnits, maxMonthlyCapacity) : targetMonthlyUnits;
   const minMonthlyUnitsByReview =
     metrics.breakEvenUnitsPerMonth !== null && metrics.breakEvenUnitsPerMonth > 0
       ? Math.ceil(metrics.breakEvenUnitsPerMonth * 0.65)
@@ -1729,6 +1889,15 @@ export function evaluateViability(input) {
     staffStepCost,
     region,
     archetype,
+  });
+
+  const growthLevers = buildGrowthLevers({
+    targetMonthlyUnits: cappedTarget,
+    realizedRevenuePerUnit: metrics.realizedRevenuePerUnit,
+    directCost,
+    contributionMargin: metrics.contributionMargin,
+    blendedCac: metrics.blendedCac,
+    expectedPeriods: metrics.expectedCustomerPeriods,
   });
 
   return {
@@ -1765,6 +1934,7 @@ export function evaluateViability(input) {
       gatewayFee,
       badDebtRate,
       founderHoursPerWeek: founderHoursPerWeek || null,
+      monthlyLabor,
       region,
       seasonality,
       annualFixedInflation,
@@ -1806,10 +1976,12 @@ export function evaluateViability(input) {
     survivalProbability,
     capitalAllocation,
     profitFirst,
+    simpleNumbers,
     personalSurvival,
     recommendations: {
       fixMyBusiness,
       stopLossRule,
+      growthLevers,
     },
     guardrails: {
       recommendedDirectiveCap,
@@ -1883,6 +2055,7 @@ Options:
   --gateway-fee <0..0.2>          Payment gateway fee rate (e.g. 0.025 for 2.5%)
   --bad-debt-rate <0..0.5>        Unpaid invoice / B2B bad-debt rate (default 0)
   --founder-hours-per-week <num>  Expected founder weekly hours (flags burnout > 65 hrs/wk)
+  --monthly-labor <num>           Monthly staff/team payroll included in fixed costs (for LER check)
   --region <code>                 us_canada | india | uk_eu | sea | latam | mena (for Profit First tiers)
   --household-expenses <num>      Monthly family living bills outside business (non-PII)
   --other-monthly-income <num>    Spouse/job/rental monthly income supporting family (default 0)
@@ -1952,6 +2125,7 @@ if (isMain) {
       gatewayFee: args["gateway-fee"] ?? 0,
       badDebtRate: args["bad-debt-rate"] ?? 0,
       founderHoursPerWeek: args["founder-hours-per-week"] ?? 0,
+      monthlyLabor: args["monthly-labor"] ?? 0,
       region: args.region ?? "us_canada",
       householdExpenses: args["household-expenses"] ?? 0,
       otherMonthlyIncome: args["other-monthly-income"] ?? 0,
