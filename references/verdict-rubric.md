@@ -58,12 +58,14 @@ Present your findings concisely using these exact sections:
 - **Bottom-Up Market / Capacity Ceiling:** Year 1 reachable volume or physical capacity ceiling vs. break-even.
 *(Clearly mark user-provided numbers vs. research benchmarks.)*
 
-## 5. Strategy Stress-Test, Grand Slam Offer, Tycoon Backtest & 4 Revenue Levers
-- **What the user's strategy assumes & 5-Part Business Chain Check:** Does it cover Value Creation, Marketing, Sales, Delivery & Finance, plus Speed to Market, Upsell & Evergreen potential?
-- **Does it work in this business?** ...
-- **Grand Slam Offer Upgrade ($100M Offers):** How to increase price via Value Equation (Outcome, Trust, Fast Win, Low Effort), 2–3 named Bonus Stacks (instead of discounting), and the safest Risk-Reversal Guarantee.
-- **4 Revenue Growth Levers (`growthLevers`):** Ranked monthly profit gain from +15% Price vs. +20% Upsell vs. +20% Repeat vs. +20% More Customers.
-- **Iconic Leader Playbook Backtest & Frugal Arbitrage:** Which famous strategies (plus Tier-2/3 low-cost ops -> metro/global sales arbitrage and customer-funded vs. VC-burn check) survive vs. fail on these exact numbers.
+## 5. Strategy Stress-Test, Strategy Architecture (4 Books) & 2029+ Readiness
+- **Bad Strategy Check & Rumelt Kernel (*Good Strategy/Bad Strategy*):** Flag any fluff/goals-as-strategy, and state: **Diagnosis** (hardest obstacle) -> **Guiding Policy** -> **Coherent Actions**.
+- **Playing to Win 5-Choice Cascade:** Winning Aspiration | Where to Play (narrow slice) | How to Win (Cost Leadership vs. Differentiation — not Stuck in Middle) | Capabilities | Management Systems.
+- **7 Powers Moat Audit (*7 Powers*):** Which of the 7 Powers protect margins (Scale, Network, Counter-Positioning, Switching Costs, Branding, Cornered Resource, Process Power) + `copycatRisk`.
+- **Blue Ocean ERRC Grid (*Blue Ocean Strategy*):** **Eliminate** | **Reduce** | **Raise** | **Create** to escape local Red Ocean price wars.
+- **5-Part Business Chain & 2029+ Future-Proofing:** Value Creation/Marketing/Sales/Delivery/Finance check + AI commoditization risk & Answer Engine Optimization (AEO) readiness.
+- **Grand Slam Offer Upgrade (*$100M Offers*) & 4 Revenue Growth Levers (`growthLevers`):** Bonus Stacks, Safe Guarantee, and ranked monthly profit gain from +15% Price vs. +20% Upsell vs. +20% Repeat vs. +20% More Customers.
+- **Iconic Leader Playbook Backtest & Frugal Arbitrage:** Which famous strategies (including Blue Ocean ERRC, Counter-Positioning & Tier-2/3 hub arbitrage) survive vs. fail on these exact numbers.
 - **Custom Profitable Strategy (if needed):** Exact pricing, fee-shift, organic-mix, and capex adjustments to make the business profitable and sustainable.
 - **Advertising Strategy & Tactics:** CAC tier, safe monthly ad budget cap, top 2–3 channel tactics, channels to avoid, stop-loss rule, and ranked profit-improvement levers.
 

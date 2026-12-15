@@ -150,6 +150,22 @@ const TOOLS = [
         loanApr: { type: "number" },
         upfrontCapex: { type: "number" },
         targetMonthlyUnits: { type: "number" },
+        strategyPitch: { type: "string" },
+        moats: {
+          type: "array",
+          items: {
+            type: "string",
+            enum: [
+              "scale",
+              "network",
+              "counter_positioning",
+              "switching_costs",
+              "branding",
+              "cornered_resource",
+              "process_power",
+            ],
+          },
+        },
       },
     },
   },

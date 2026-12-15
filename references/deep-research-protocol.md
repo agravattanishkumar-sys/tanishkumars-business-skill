@@ -69,11 +69,15 @@ After gathering the user's location and business details, do **not** take optimi
   - *For online/D2C/SaaS/agency/content:* Identify **which target country, city tier, or buyer cluster** yields higher willingness-to-pay, lower paid ad CAC, and lowest COD/return loss (e.g., prepaid metro PIN codes first for D2C; US/UK/EU/UAE B2B buyers for remote SaaS/agency).
 - **Supplier & Price-War Shock Check:** Verify what happens if the #1 supplier raises prices 25%, ad rates spike during peak season, or an existing rival runs a 30% discount promo for 90 days.
 
+### Wave 9: Current-Year Calibration & 2029+ Tech/Distribution Shifts
+- **Override static baselines with current-year facts:** Check the **current year's** live ad CPMs, platform commissions, tax thresholds, interest rates, and AI/API costs—never rely blindly on historical numbers if the user is running this in 2027, 2029, or later.
+- **AI & Zero-Click Shift Check:** Verify whether AI tools/agents have commoditized the core offer or changed how buyers discover providers (Answer Engine Optimization / AI agents vs. traditional search), and identify where AI automation can raise the user's Labor Efficiency Ratio (`LER`).
+
 ---
 
 ## Output Requirement: Local Map & Assumptions vs. Market Reality
 
 When presenting findings in Phase 5, always surface:
 1. **Local Area Competitors, Saturation & Best Profitable Place:** Named operators already doing this in the user's target location, local saturation level, and **2–3 concrete places/zones/markets recommended to maximize profit**.
-2. **The Top Hidden Catches Found** (with sources/links or observed competitor examples when search tools are used).
+2. **Current-Year Calibrated Catches Found** (with sources/links or observed competitor examples when search tools are used—always overriding older static presets with live current-year rates).
 3. **Comparison Table** contrasting what the user assumed vs. what market research indicates—and how that changes the survival math and sustainability outlook.

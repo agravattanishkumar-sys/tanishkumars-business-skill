@@ -1,5 +1,7 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
+  "baselineYear": 2026,
+  "calibrationNote": "Baseline calibration anchors as of 2026. Agents running in 2027, 2029, or beyond MUST verify current-year ad CPMs, tax/GST/VAT thresholds, platform fees, and permit rules via live web search (Phase 3 Wave 9).",
   "description": "Source-guided industry benchmarks, platform fees, tax/permit triggers, and top silent failure catches across 6 regions and all 6 business archetypes.",
   "regions": {
     "india": {
