@@ -716,6 +716,32 @@ test("MCP JSON-RPC server, benchmarks dataset, CLI & eval harness work", () => {
     { encoding: "utf8" }
   );
   assert.equal(JSON.parse(stratCliOut).rankedStrategies.length, 9);
+
+  // Regression check: passing --price without --loan-amount must NOT inherit DEFAULT_DEMO's loan
+  const noLoanStratOut = JSON.parse(
+    execFileSync(
+      process.execPath,
+      [
+        path.join(REPO_ROOT, "scripts", "strategy_backtest.mjs"),
+        "--archetype", "local",
+        "--price", "850",
+        "--direct-cost", "240",
+        "--fixed-monthly", "55000",
+        "--owner-draw", "35000",
+        "--cac", "180",
+        "--organic-share", "0.45",
+        "--repeat", "3.5",
+        "--capital", "500000",
+        "--upfront-capex", "220000",
+        "--target-monthly-units", "210",
+        "--json",
+      ],
+      { encoding: "utf8" }
+    )
+  );
+  const baselineRow = noLoanStratOut.rankedStrategies.find((r) => r.id === "baseline");
+  assert.equal(baselineRow.dscrBase, null);
+  assert.equal(baselineRow.directiveCap, "PIVOT");
   const evalHarnessPath = path.join(REPO_ROOT, "scripts", "eval_harness.mjs");
   const evalOut = execFileSync(process.execPath, [evalHarnessPath], { encoding: "utf8" });
   assert.match(evalOut, /All \d+ benchmark eval checks passed!/);

@@ -305,7 +305,36 @@ const isMain =
 
 if (isMain) {
   const args = process.argv.slice(2);
-  const input = { ...DEFAULT_DEMO };
+  const hasBusinessFlags = args.some((a) => a.startsWith("--") && a !== "--json");
+  const input = hasBusinessFlags ? { archetype: "general" } : { ...DEFAULT_DEMO };
+
+  const map = {
+    "--archetype": "archetype",
+    "--price": "price",
+    "--direct-cost": "directCost",
+    "--fixed-monthly": "fixedMonthly",
+    "--owner-draw": "ownerDraw",
+    "--cac": "cac",
+    "--organic-share": "organicShare",
+    "--repeat": "repeat",
+    "--monthly-churn": "monthlyChurn",
+    "--capital": "capital",
+    "--loan-amount": "loanAmount",
+    "--loan-apr": "loanApr",
+    "--loan-term-months": "loanTermMonths",
+    "--upfront-capex": "upfrontCapex",
+    "--target-monthly-units": "targetMonthlyUnits",
+    "--platform-fee": "platformFee",
+    "--refund-rate": "refundRate",
+    "--gateway-fee": "gatewayFee",
+    "--tax-rate": "taxRate",
+    "--prelaunch-months": "prelaunchMonths",
+    "--max-monthly-capacity": "maxMonthlyCapacity",
+    "--inventory-months": "inventoryMonths",
+    "--receivable-days": "receivableDays",
+    "--proof-level": "proofLevel",
+  };
+
   for (let i = 0; i < args.length; i += 2) {
     const flag = args[i];
     if (flag === "--json") {
@@ -314,25 +343,9 @@ if (isMain) {
     }
     const val = args[i + 1];
     if (!val) continue;
-    const map = {
-      "--archetype": "archetype",
-      "--price": "price",
-      "--direct-cost": "directCost",
-      "--fixed-monthly": "fixedMonthly",
-      "--cac": "cac",
-      "--organic-share": "organicShare",
-      "--repeat": "repeat",
-      "--monthly-churn": "monthlyChurn",
-      "--capital": "capital",
-      "--loan-amount": "loanAmount",
-      "--loan-apr": "loanApr",
-      "--upfront-capex": "upfrontCapex",
-      "--target-monthly-units": "targetMonthlyUnits",
-      "--platform-fee": "platformFee",
-    };
     const key = map[flag];
     if (key) {
-      input[key] = key === "archetype" ? val : Number(val);
+      input[key] = key === "archetype" || key === "proofLevel" ? val : Number(val);
     }
   }
 
