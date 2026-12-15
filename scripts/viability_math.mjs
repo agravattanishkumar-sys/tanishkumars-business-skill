@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * Zero-dependency unit economics & survival math helper for business-validator.
+ * Security: Pure computation only (no fs, network, child_process, or external deps).
  *
  * Usage:
  *   node scripts/viability_math.mjs --price 49 --direct-cost 15 --fixed-monthly 2000 --cac 30 --repeat 3 --capital 10000
@@ -8,19 +9,42 @@
  *   node scripts/viability_math.mjs --self-test
  */
 
-function parseArgs(argv) {
-  const args = {};
+const VALUE_FLAGS = new Set([
+  "price",
+  "direct-cost",
+  "fixed-monthly",
+  "cac",
+  "repeat",
+  "monthly-churn",
+  "capital",
+]);
+
+const BOOLEAN_FLAGS = new Set(["help", "self-test"]);
+
+export function parseArgs(argv) {
+  if (!Array.isArray(argv) || argv.length > 32) {
+    throw new Error("Invalid or excessive CLI arguments");
+  }
+  const args = Object.create(null);
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
-    if (!token.startsWith("--")) continue;
-    const key = token.slice(2);
-    const next = argv[i + 1];
-    if (!next || next.startsWith("--")) {
-      args[key] = true;
-    } else {
-      args[key] = next;
-      i += 1;
+    if (typeof token !== "string" || !token.startsWith("--")) {
+      throw new Error(`Unexpected positional argument: ${token}`);
     }
+    const key = token.slice(2);
+    if (BOOLEAN_FLAGS.has(key)) {
+      args[key] = true;
+      continue;
+    }
+    if (!VALUE_FLAGS.has(key)) {
+      throw new Error(`Unknown flag: --${key}`);
+    }
+    const next = argv[i + 1];
+    if (next === undefined || next.startsWith("--")) {
+      throw new Error(`Missing value for --${key}`);
+    }
+    args[key] = next;
+    i += 1;
   }
   return args;
 }
@@ -34,10 +58,16 @@ function toNum(val, fallback = 0) {
   if (Number.isNaN(n) || !Number.isFinite(n)) {
     throw new Error(`Invalid numeric value: ${val}`);
   }
+  if (Math.abs(n) > 1e12) {
+    throw new Error(`Numeric value out of supported bounds: ${val}`);
+  }
   return n;
 }
 
 export function evaluateViability(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new Error("Input must be an object");
+  }
   const price = toNum(input.price);
   const directCost = toNum(input.directCost);
   const fixedMonthly = toNum(input.fixedMonthly, 0);
@@ -127,6 +157,18 @@ export function evaluateViability(input) {
   };
 }
 
+function assertThrows(fn, label) {
+  let threw = false;
+  try {
+    fn();
+  } catch {
+    threw = true;
+  }
+  if (!threw) {
+    throw new Error(`Expected failure for: ${label}`);
+  }
+}
+
 function runSelfTest() {
   const res = evaluateViability({
     price: 50,
@@ -141,13 +183,11 @@ function runSelfTest() {
   if (res.metrics.ltv !== 120) throw new Error("Expected LTV 120");
   if (res.metrics.zeroRevenueRunwayMonths !== 4) throw new Error("Expected 4 months runway");
 
-  let threwOnBoolean = false;
-  try {
-    evaluateViability({ price: true });
-  } catch {
-    threwOnBoolean = true;
-  }
-  if (!threwOnBoolean) throw new Error("Expected boolean price to throw");
+  assertThrows(() => evaluateViability({ price: true }), "boolean price");
+  assertThrows(() => evaluateViability({ price: 1e15 }), "oversized price");
+  assertThrows(() => parseArgs(["--__proto__", "polluted"]), "prototype key");
+  assertThrows(() => parseArgs(["--unknown", "123"]), "unknown flag");
+  assertThrows(() => parseArgs(["positional"]), "positional argument");
 
   console.log("Self-test passed:", JSON.stringify(res.metrics));
 }
@@ -174,16 +214,16 @@ const isMain =
     entryPath.endsWith("viability_math.mjs"));
 
 if (isMain) {
-  const args = parseArgs(process.argv.slice(2));
-  if (args.help) {
-    printHelp();
-    process.exit(0);
-  }
-  if (args["self-test"]) {
-    runSelfTest();
-    process.exit(0);
-  }
   try {
+    const args = parseArgs(process.argv.slice(2));
+    if (args.help) {
+      printHelp();
+      process.exit(0);
+    }
+    if (args["self-test"]) {
+      runSelfTest();
+      process.exit(0);
+    }
     const result = evaluateViability({
       price: args.price,
       directCost: args["direct-cost"] ?? 0,

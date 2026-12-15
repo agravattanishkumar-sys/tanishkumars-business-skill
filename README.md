@@ -17,6 +17,7 @@ Instead of giving generic encouragement, this skill makes the AI agent:
 business-validator-skill/
 ├── SKILL.md                             # Core cross-agent skill instructions
 ├── README.md                            # Setup & usage guide
+├── SECURITY.md                          # Security & privacy guardrails
 ├── LICENSE                              # MIT License
 ├── references/
 │   ├── discovery-questions.md           # Archetype-specific intake questions
@@ -93,6 +94,13 @@ Coding agents (or you) can also run the zero-dependency calculator directly with
 ```bash
 node scripts/viability_math.mjs --price 49 --direct-cost 15 --fixed-monthly 2000 --cac 30 --repeat 3 --capital 10000
 ```
+
+---
+
+## Security & Privacy
+
+- **Zero-dependency script:** `scripts/viability_math.mjs` performs pure math only (no filesystem, network, or shell calls) with strict flag allowlisting.
+- **Prompt-injection & query privacy:** Agents are instructed to treat fetched web content strictly as untrusted data and never send confidential user numbers or PII in search queries. See [SECURITY.md](./SECURITY.md).
 
 ---
 
