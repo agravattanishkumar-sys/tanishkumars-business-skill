@@ -14,6 +14,7 @@ import {
 } from "../scripts/export_deliverables.mjs";
 import { handleJsonRpc } from "../scripts/mcp_server.mjs";
 import { createWebServer } from "../bin/business-validator.mjs";
+import { runBookDemoShowcase } from "../scripts/demo_showcase.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -558,7 +559,9 @@ test("MCP JSON-RPC server, benchmarks dataset, CLI & eval harness work", () => {
   });
   assert.equal(stratToolResp.result.isError, false);
   const stratPayload = JSON.parse(stratToolResp.result.content[0].text);
-  assert.equal(stratPayload.rankedStrategies.length, 9);
+  assert.equal(stratPayload.rankedStrategies.length, 11);
+  assert.ok(stratPayload.strategyArchitecture?.sevenPowers);
+  assert.ok(stratPayload.strategyArchitecture?.blueOceanErrc);
   assert.ok(stratPayload.advertisingPlan.primaryAdTactics.length >= 2);
 
   const evalToolResp = handleJsonRpc({
@@ -664,7 +667,7 @@ test("MCP JSON-RPC server, benchmarks dataset, CLI & eval harness work", () => {
     targetMonthlyUnits: 150,
   });
   assert.equal(directStrat.baselineDirective, "KILL");
-  assert.equal(directStrat.rankedStrategies.length, 9);
+  assert.equal(directStrat.rankedStrategies.length, 11);
   const microAd = matchAdvertisingTactics(
     evaluateViability({ price: 18, directCost: 13.5, cac: 22.5, repeat: 3.5, capital: 4000 })
   );
@@ -719,7 +722,7 @@ test("MCP JSON-RPC server, benchmarks dataset, CLI & eval harness work", () => {
     [path.join(REPO_ROOT, "scripts", "strategy_backtest.mjs"), "--json"],
     { encoding: "utf8" }
   );
-  assert.equal(JSON.parse(stratCliOut).rankedStrategies.length, 9);
+  assert.equal(JSON.parse(stratCliOut).rankedStrategies.length, 11);
 
   // Regression check: passing --price without --loan-amount must NOT inherit DEFAULT_DEMO's loan
   const noLoanStratOut = JSON.parse(
@@ -1100,6 +1103,45 @@ test("Simple Numbers health metrics & Growth Levers pass", () => {
     () => evaluateViability({ price: 100, directCost: 20, fixedMonthly: 1000, capital: 5000, monthlyLabor: -100 }),
     /Monthly labor cost cannot be negative/
   );
+});
+
+// 19. Pre-existing 5-book real case studies, CLI showcase & interactive Video Demo
+test("5-book real case studies, CLI demo showcase & interactive video demo pass", () => {
+  const results = runBookDemoShowcase();
+  assert.equal(results.length, 4);
+  assert.equal(results[1].afterSummary.directive, "GO_ELIGIBLE");
+  assert.equal(results[2].beforeSummary.directive, "KILL");
+  assert.equal(results[3].beforeSummary.directive, "KILL");
+  assert.equal(results[3].afterSummary.directive, "GO_ELIGIBLE");
+  for (const r of results) {
+    assert.equal(r.afterSummary.yearsSurvivedBase, 5);
+  }
+
+  const cliDemo = execFileSync(
+    process.execPath,
+    [path.join(REPO_ROOT, "scripts", "demo_showcase.mjs")],
+    { encoding: "utf8" }
+  );
+  assert.match(cliDemo, /5-Book Case Study Demo Showcase/);
+  assert.match(cliDemo, /COLLATERAL_HOME_RISK/);
+
+  const demoHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "demo.html"), "utf8");
+  assert.ok(demoHtml.includes("evaluateViability") && demoHtml.includes("playPauseBtn"));
+  const caseStudiesMd = fs.readFileSync(path.join(REPO_ROOT, "examples", "case-studies.md"), "utf8");
+  for (const book of [
+    "The Mom Test",
+    "Profit First",
+    "$100M Offers",
+    "Simple Numbers",
+    "The Personal MBA",
+    "Good Strategy Bad Strategy",
+    "Playing to Win",
+    "7 Powers",
+    "Blue Ocean Strategy",
+  ]) {
+    assert.ok(caseStudiesMd.includes(book), `case-studies.md missing book: ${book}`);
+  }
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "examples", "video-demo-walkthrough.md")));
 });
 
 console.log(`\nAll ${passed} test suites passed!`);

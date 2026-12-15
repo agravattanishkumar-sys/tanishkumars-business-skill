@@ -12,6 +12,7 @@
     "backtest": "node scripts/backtest_archetypes.mjs",
     "strategies": "node scripts/strategy_backtest.mjs",
     "eval": "node scripts/eval_harness.mjs",
+    "demo": "node scripts/demo_showcase.mjs",
     "mcp": "node scripts/mcp_server.mjs",
     "web": "node bin/business-validator.mjs --web"
   },

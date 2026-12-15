@@ -101,7 +101,217 @@ export const TYCOON_PLAYBOOKS = [
       targetMonthlyUnits: Math.max(5, Math.round((inp.targetMonthlyUnits ?? 100) * 0.85)),
     }),
   },
+  {
+    id: "blue-ocean-errc",
+    leader: "Blue Ocean (ERRC Value Innovation)",
+    name: "Eliminate App/Middleman Bloat & Raise Unique Offer Value",
+    transform: (inp) => ({
+      ...inp,
+      price: (inp.price ?? 50) * 1.18,
+      directCost: (inp.directCost ?? 0) * 0.88,
+      platformFee: (inp.platformFee ?? 0) * 0.4,
+      discountRate: 0,
+      organicShare: Math.min(0.7, (inp.organicShare ?? 0) + 0.25),
+      repeat: inp.monthlyChurn > 0 ? inp.repeat : Math.max(1, (inp.repeat ?? 1) * 1.35),
+      monthlyChurn: inp.monthlyChurn > 0 ? clamp01(inp.monthlyChurn * 0.78) : 0,
+    }),
+  },
+  {
+    id: "counter-positioning-moat",
+    leader: "7 Powers (Counter-Positioning)",
+    name: "Asset-Light Direct Model Big Rivals Won't Copy",
+    transform: (inp) => ({
+      ...inp,
+      loanAmount: 0,
+      fixedMonthly: (inp.fixedMonthly ?? 0) * 0.65,
+      upfrontCapex: (inp.upfrontCapex ?? 0) * 0.5,
+      platformFee: (inp.platformFee ?? 0) * 0.5,
+      organicShare: Math.min(0.75, (inp.organicShare ?? 0) + 0.2),
+      repeat: inp.monthlyChurn > 0 ? inp.repeat : Math.max(1, (inp.repeat ?? 1) * 1.25),
+      monthlyChurn: inp.monthlyChurn > 0 ? clamp01(inp.monthlyChurn * 0.82) : 0,
+    }),
+  },
 ];
+
+const BAD_STRATEGY_FLUFF = [
+  "synergy",
+  "world-class",
+  "best quality",
+  "best service",
+  "best customer service",
+  "disrupt",
+  "revolutionize",
+  "10x",
+  "market leader",
+  "be #1",
+  "go viral",
+  "everyone will buy",
+];
+
+const ERRC_BY_ARCHETYPE = {
+  local: {
+    eliminate: ["High-rent main-road showrooms", "Dependency on 25-30% commission delivery apps for repeat buyers"],
+    reduce: ["Bloated 40-item menus / idle slow-hour staffing", "Upfront interior decor over-spending"],
+    raise: ["Hygiene/quality photo proof & fast <15-min turnaround", "B2B office/apartment recurring bulk orders"],
+    create: ["Weekly/monthly direct WhatsApp VIP subscription or neighborhood combo pass"],
+  },
+  d2c: {
+    eliminate: ["Discount-hunting single-unit promo ads", "Unverified Cash-on-Delivery orders in high-RTO corridors"],
+    reduce: ["Heavy parcel shipping weight (use concentrates/bundles)", "Fragile SKU sprawl"],
+    raise: ["Bundle AOV ($40+ / ₹1,500+ equivalent) & unboxing/before-after proof", "Prepaid order perks"],
+    create: ["Consumable auto-replenishment club + bonus starter ritual guide (Grand Slam Offer)"],
+  },
+  saas: {
+    eliminate: ["Unbounded free AI token tiers", "Manual enterprise sales reps for low-ticket <$49/mo plans"],
+    reduce: ["Time-to-first-value (deliver Day-1 win in <10 minutes)", "Complex setup friction"],
+    raise: ["Compliance/ROI proof & workflow lock-in integrations", "Annual/quarterly upfront billing"],
+    create: ["AI-automated done-for-you agentic workflow + audit trail rivals lack"],
+  },
+  agency: {
+    eliminate: ["One-off custom projects with unpaid revisions", "30-60 day post-delivery invoicing"],
+    reduce: ["Founder manual delivery hours via SOPs & AI automation", "Unfocused broad client targeting"],
+    raise: ["Upfront 50-100% retainer billing & measurable ROI reporting", "Conditional outcome guarantee"],
+    create: ["Productized monthly compliance/growth AMC retainer with proprietary templates"],
+  },
+  marketplace: {
+    eliminate: ["Multi-city Day-1 blitzscaling & paid subsidies before liquidity", "Manual off-platform phone leaks"],
+    reduce: ["Onboarding friction for the supply side", "Dispute/payout lag"],
+    raise: ["Escrow trust, verified provider ratings & scheduling convenience", "Repeat buyer lock-in"],
+    create: ["Bundled insurance/guarantee + SaaS workflow tools so suppliers stay on-platform"],
+  },
+  content: {
+    eliminate: ["Chasing low-CPM vanity views without a buyer funnel", "Single-platform algorithm reliance"],
+    reduce: ["Production cost per episode via repeatable formats"],
+    raise: ["Owned email/WhatsApp subscriber capture & B2B sponsor ROI proof", "High-ticket cohort/template offers"],
+    create: ["Paid practitioner community + AI/template toolkit solving an urgent career/business pain"],
+  },
+  general: {
+    eliminate: ["Competing purely on lowest price without a structural cost edge"],
+    reduce: ["Fixed rent/overhead commitments before validating 15+ paying buyers"],
+    raise: ["Guarantee confidence, speed to first result & repeat purchase frequency"],
+    create: ["Bundled value stack + direct customer list so no middleman owns your buyers"],
+  },
+};
+
+export function evaluateStrategyArchitecture(input, baselineRes) {
+  const archetype = String(input.archetype ?? "general").toLowerCase();
+  const pitch = String(input.strategyPitch ?? "").trim();
+  const m = baselineRes.metrics;
+  const s = baselineRes.scenarios.stressCase;
+
+  // 1. Rumelt: Good Strategy / Bad Strategy (Fluff Detector + 3-Part Kernel)
+  const lowerPitch = pitch.toLowerCase();
+  const fluffHits = BAD_STRATEGY_FLUFF.filter((kw) => lowerPitch.includes(kw));
+  const badStrategyFlags = [];
+  if (fluffHits.length > 0) {
+    badStrategyFlags.push(`FLUFF_OR_GOAL_AS_STRATEGY: Contains vague phrases (${fluffHits.join(", ")}) instead of concrete how-to mechanics.`);
+  }
+  if (m.contributionMargin <= 0) {
+    badStrategyFlags.push("IGNORES_ECONOMIC_OBSTACLE: Strategy ignores negative unit contribution margin.");
+  }
+  if (m.ltvToCac !== null && m.ltvToCac < 2 && (input.cac ?? 0) > 0) {
+    badStrategyFlags.push("INCOHERENT_CHANNEL_ECONOMICS: Paid acquisition cost breaks unit LTV:CAC (<2.0x).");
+  }
+
+  let primaryObstacle = "Proving consistent repeat demand under real-world cost & rival pressure";
+  if (m.contributionMargin <= 0) primaryObstacle = "Negative profit per sale (price too low or direct cost/fees too high)";
+  else if (m.ltvToCac !== null && m.ltvToCac < 3) primaryObstacle = `Paid CAC (${m.blendedCac}) is too expensive relative to lifetime profit (${m.ltv})`;
+  else if ((input.loanAmount ?? 0) > 0 && s.dscrAtTarget !== null && s.dscrAtTarget < 1.25) primaryObstacle = "Debt EMI burden breaks safety under stress";
+  else if (baselineRes.guardrails.fatalDealBreakers.length > 0) primaryObstacle = baselineRes.guardrails.fatalDealBreakers[0];
+
+  const rumeltKernel = {
+    badStrategyFlags,
+    passesKernel: badStrategyFlags.length === 0,
+    diagnosis: primaryObstacle,
+    guidingPolicy:
+      m.contributionMarginPct >= 60
+        ? "Protect high gross margin via narrow high-urgency buyer focus + organic/low-CAC trust loops."
+        : "Escape commodity price wars by bundling/raising AOV, cutting middleman fees, and keeping fixed overhead lean.",
+    coherentActions: [
+      baselineRes.recommendations.fixMyBusiness.actions[0],
+      baselineRes.recommendations.stopLossRule.summary,
+    ],
+  };
+
+  // 2. Playing to Win (Lafley & Martin 5-Question Cascade)
+  const stuckInMiddle =
+    m.contributionMarginPct < 35 &&
+    (input.organicShare ?? 0) < 0.3 &&
+    (m.ltvToCac === null || m.ltvToCac < 3);
+  const playingToWin = {
+    winningAspiration: "Achieve >=15% pre-tax profit (Crabtree Great tier) and 5-year cash survival under stress.",
+    whereToPlay: `${archetype.toUpperCase()} micro-niche in one dense city/segment first—avoid serving 'everyone everywhere'.`,
+    howToWin:
+      m.contributionMarginPct >= 50
+        ? "Differentiation / High-Value Offer (strong margin + trust/speed/guarantee)"
+        : (input.organicShare ?? 0) >= 0.45 && (input.fixedMonthly ?? 0) > 0
+          ? "Structural Low-Cost Advantage (lean overhead + high organic share)"
+          : "STUCK_IN_THE_MIDDLE (neither true low-cost leader nor high-margin differentiated offer)",
+    stuckInMiddle,
+    requiredCapabilities:
+      archetype === "saas"
+        ? "Fast onboarding, low-churn workflow retention, and SEO/AEO + direct distribution"
+        : archetype === "local"
+          ? "Tight neighborhood route/footfall density, consistent daily ops, and Day-1 permit compliance"
+          : "Bundle offer engineering, repeatable low-CAC acquisition, and strict cash/working-capital discipline",
+    managementSystems: "Profit First 10th/25th 5-account split + weekly LER & LTV:CAC tracking.",
+  };
+
+  // 3. Hamilton Helmer: 7 Powers (Moat & Copycat Resistance)
+  const explicitMoats = new Set(Array.isArray(input.moats) ? input.moats.map((x) => String(x).toLowerCase()) : []);
+  const powers = {
+    scaleEconomies: explicitMoats.has("scale") || ((input.targetMonthlyUnits ?? 0) >= 1000 && m.contributionMarginPct >= 55),
+    networkEconomies: explicitMoats.has("network") || (archetype === "marketplace" && (input.repeat ?? 1) >= 4),
+    counterPositioning: explicitMoats.has("counter_positioning") || (archetype !== "local" && (input.fixedMonthly ?? 0) <= (input.capital ?? 0) * 0.15 && m.contributionMarginPct >= 60),
+    switchingCosts: explicitMoats.has("switching_costs") || (input.monthlyChurn > 0 && input.monthlyChurn <= 0.06),
+    branding: explicitMoats.has("branding") || ((input.organicShare ?? 0) >= 0.45 && (input.discountRate ?? 0) === 0),
+    corneredResource: explicitMoats.has("cornered_resource"),
+    processPower: explicitMoats.has("process_power") || ((baselineRes.simpleNumbers?.laborEfficiencyRatio ?? 0) >= 3.0),
+  };
+  const activePowers = Object.entries(powers).filter(([, v]) => v).map(([k]) => k);
+  const missingPowers = Object.entries(powers).filter(([, v]) => !v).map(([k]) => k);
+  const sevenPowers = {
+    powersCount: activePowers.length,
+    activePowers,
+    missingPowers,
+    copycatRisk:
+      activePowers.length >= 2
+        ? "DEFENSIBLE (2+ Powers protect margins over 3-5 years)"
+        : activePowers.length === 1
+          ? "MODERATE (1 Power — build a 2nd power like Switching Costs or Branding)"
+          : "HIGH_COPYCAT_RISK (0 of 7 Powers — neighbors/rivals can copy and squeeze profits by Year 2)",
+  };
+
+  // 4. Blue Ocean Strategy (Kim & Mauborgne ERRC Grid)
+  const errc = ERRC_BY_ARCHETYPE[archetype] ?? ERRC_BY_ARCHETYPE.general;
+  const blueOceanErrc = {
+    oceanState:
+      activePowers.length === 0 || (input.discountRate ?? 0) > 0.1 || stuckInMiddle
+        ? "RED_OCEAN_RISK (Competing head-on on price/same features — apply ERRC pivot below)"
+        : "BLUE_OCEAN_ALIGNED (Differentiated value + margin headroom)",
+    ...errc,
+  };
+
+  // 5. Future-Proof 2029+ Readiness (AI Commoditization, AEO Discovery & Automation LER)
+  const futureProof2029 = {
+    aiCommoditizationRisk:
+      archetype === "saas" || archetype === "content"
+        ? "HIGH if thin wrapper/generic info — must own proprietary workflow data, compliance integrations, or real-world community."
+        : "LOW-TO-MEDIUM — physical delivery, local trust, and regulated execution stay defensible if paired with AI automation.",
+    discoveryShift2029:
+      "Optimize for BOTH AI Answer Engines (AEO: structured pricing, verified local reviews, schema/comparisons) AND owned lists (WhatsApp/email) so zero-click AI search never cuts you off.",
+    aiAutomationLeverage:
+      "Use AI agents/automation for support, bookkeeping, content, and SOP QA to keep Labor Efficiency Ratio (LER) >= 2.5x without bloated payroll.",
+  };
+
+  return {
+    rumeltKernel,
+    playingToWin,
+    sevenPowers,
+    blueOceanErrc,
+    futureProof2029,
+  };
+}
 
 export function matchAdvertisingTactics(res) {
   const maxCac = res.metrics.maxAllowableCacFor3xLtv ?? 0;
@@ -269,10 +479,13 @@ export function backtestStrategies(baseInput) {
     return (b.year5EndingCash ?? -Infinity) - (a.year5EndingCash ?? -Infinity);
   });
 
+  const strategyArchitecture = evaluateStrategyArchitecture(baseInput, baseline);
+
   return {
     baselineDirective: baseline.guardrails.recommendedDirectiveCap,
     bestStrategy: ranked[0],
     rankedStrategies: ranked,
+    strategyArchitecture,
     advertisingPlan: matchAdvertisingTactics(
       customRes.guardrails.recommendedDirectiveCap === "GO_ELIGIBLE" ? customRes : baseline
     ),
@@ -333,6 +546,7 @@ if (isMain) {
     "--inventory-months": "inventoryMonths",
     "--receivable-days": "receivableDays",
     "--proof-level": "proofLevel",
+    "--strategy-pitch": "strategyPitch",
   };
 
   for (let i = 0; i < args.length; i += 2) {
@@ -345,7 +559,10 @@ if (isMain) {
     if (!val) continue;
     const key = map[flag];
     if (key) {
-      input[key] = key === "archetype" || key === "proofLevel" ? val : Number(val);
+      input[key] =
+        key === "archetype" || key === "proofLevel" || key === "strategyPitch"
+          ? val
+          : Number(val);
     }
   }
 

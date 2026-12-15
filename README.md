@@ -64,6 +64,7 @@ business-validator-skill/
 │   └── business-validator.mjs                   # Interactive CLI wizard, --web, --backtest, --mcp
 ├── web/
 │   ├── index.html                               # Interactive browser simulator (GitHub Pages ready)
+│   ├── demo.html                                # Interactive 5-book video-style demo player
 │   ├── styles.css
 │   └── app.js                                   # Live 5-year SVG cash chart & Markdown export
 ├── data/
@@ -78,6 +79,7 @@ business-validator-skill/
 │   ├── government-permits-and-precautions.md    # Loan rules (EMI/DSCR), Day-1 vs. threshold permits & precautions
 │   ├── strategy-stress-tests.md                 # Failure-mode tests for common strategies
 │   ├── tycoon-and-ad-playbooks.md               # Tata/Ambani/Adani/Zoho/Costco/Bezos/Spanx playbooks & CAC ad tactics
+│   ├── offer-and-efficiency-playbook.md         # $100M Offers, Simple Numbers (LER), Zoho Arbitrage & Personal MBA
 │   ├── mcp-workflows.md                         # Multi-MCP handoff safety gates for ad/storefront MCPs
 │   ├── smoke-test-templates.md                  # Ready-to-run ad hooks, outreach scripts & deposit checklist
 │   ├── adversarial-and-scoring.md               # 3-persona panel, assumptions matrix, 100-pt scorecard, Mom Test
@@ -88,12 +90,14 @@ business-validator-skill/
 │   ├── strategy_backtest.mjs                    # Tycoon strategy backtester, custom turnaround & ad tactic matcher
 │   ├── export_deliverables.mjs                  # 60-month Excel CSV, 10-slide pitch memo & HTML smoke-test generator
 │   ├── mcp_server.mjs                           # Zero-dependency stdio MCP JSON-RPC 2.0 server
+│   ├── demo_showcase.mjs                        # Live 5-book turnaround CLI walkthrough
 │   └── eval_harness.mjs                         # Automated benchmark evaluation harness
 ├── examples/
 │   ├── sample-evaluation.md                     # KILL example (D2C cold brew)
 │   ├── saas-go-evaluation.md                    # GO example (B2B niche SaaS)
 │   ├── cloud-kitchen-pivot-evaluation.md        # PIVOT example (Austin delivery cloud kitchen)
-│   └── case-studies.md                          # Real-world post-mortem & turnaround case studies
+│   ├── case-studies.md                          # Real-world post-mortem & 5-book turnaround case studies
+│   └── video-demo-walkthrough.md                # 90-second video demo script & screen-recording guide
 └── tests/
     ├── run_tests.mjs                            # Automated unit, MCP, CLI, link & frontmatter suite
     └── eval_prompts.md                          # 8 cross-agent benchmark prompts
@@ -165,6 +169,7 @@ node tests/run_tests.mjs              # Full unit, MCP, CLI, link & frontmatter 
 node scripts/viability_math.mjs --self-test
 node scripts/backtest_archetypes.mjs  # 5-year sustainability table across all 6 archetypes
 node scripts/strategy_backtest.mjs     # Backtest Tata/Ambani/Adani/Zoho/Costco/Bezos/Spanx + ad tactics
+node scripts/demo_showcase.mjs         # Live CLI walkthrough across all 5 books & 4 real case studies
 node scripts/eval_harness.mjs          # Automated benchmark verification
 ```
 
