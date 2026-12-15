@@ -226,6 +226,10 @@
             <input id="founderHoursPerWeek" type="number" step="5" min="0" max="168" value="45" />
           </label>
           <label>
+            Monthly Staff Payroll (for LER)
+            <input id="monthlyLabor" type="number" step="100" min="0" value="0" />
+          </label>
+          <label>
             Gateway Fee Rate (0–0.2)
             <input id="gatewayFee" type="number" step="0.005" min="0" max="0.2" value="0" />
           </label>
@@ -376,6 +380,12 @@
             <tbody id="profitFirstBody"></tbody>
           </table>
           <div id="profitFirstExtras" class="insights-grid" style="margin-top: 0.85rem;"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Simple Numbers Health (LER, 5/10/15% Tier &amp; 4 Growth Levers)</h2>
+          <div id="simpleNumbersSummary" class="alloc-summary"></div>
+          <div id="growthLeversGrid" class="kpi-grid"></div>
         </div>
 
         <div class="panel">

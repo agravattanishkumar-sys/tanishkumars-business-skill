@@ -35,6 +35,7 @@ const FIELDS = [
   "taxRate",
   "maxMonthlyCapacity",
   "founderHoursPerWeek",
+  "monthlyLabor",
   "gatewayFee",
   "badDebtRate",
   "staffStepUnits",
@@ -113,6 +114,7 @@ function applyPreset(input) {
     directCost: 0,
     fixedMonthly: 0,
     ownerDraw: 0,
+    monthlyLabor: 0,
     annualFixedInflation: 0,
     cac: 0,
     organicShare: 0,
@@ -204,6 +206,7 @@ function readInput() {
     taxRate: Number(el("taxRate").value),
     maxMonthlyCapacity: Number(el("maxMonthlyCapacity").value),
     founderHoursPerWeek: Number(el("founderHoursPerWeek").value),
+    monthlyLabor: Number(el("monthlyLabor").value),
     gatewayFee: Number(el("gatewayFee").value),
     badDebtRate: Number(el("badDebtRate").value),
     staffStepUnits: Number(el("staffStepUnits").value),
@@ -509,6 +512,31 @@ function renderProfitFirst(res) {
   `;
 }
 
+function renderSimpleNumbersAndLevers(res) {
+  const sn = res.simpleNumbers;
+  const gl = res.recommendations.growthLevers;
+  el("simpleNumbersSummary").innerHTML = `
+    <span><strong>Total Monthly Labor:</strong> ${fmtMoney(sn.totalLaborMonthly)}</span>
+    <span><strong>Labor Efficiency (LER):</strong> ${sn.laborEfficiencyRatio ?? "N/A"}x (${sn.lerStatus})</span>
+    <span><strong>Pre-Tax Profit Tier:</strong> ${sn.preTaxProfitPct ?? "N/A"}% — ${sn.crabtreeProfitTier}</span>
+    <span><strong>2-Mo Core Capital Target:</strong> ${fmtMoney(sn.coreCapitalTarget)} (${sn.coreCapitalReady ? "Ready" : "Not Yet"})</span>
+  `;
+  if (!gl) {
+    el("growthLeversGrid").innerHTML =
+      '<p class="subtitle">Set Target Monthly Units &gt; 0 to rank the 4 revenue levers.</p>';
+    return;
+  }
+  el("growthLeversGrid").innerHTML = gl.levers
+    .map(
+      (item, idx) =>
+        `<div class="kpi-card">
+          <div class="k">${idx === 0 ? "★ BEST LEVER: " : ""}${item.lever}</div>
+          <div class="v">${item.monthlyProfitGain >= 0 ? "+" : ""}${fmtMoney(item.monthlyProfitGain)} / mo</div>
+        </div>`
+    )
+    .join("");
+}
+
 function recalculate() {
   const errBanner = el("errorBanner");
   try {
@@ -573,6 +601,7 @@ function recalculate() {
       .join("");
 
     renderComparison(res);
+    renderSimpleNumbersAndLevers(res);
     renderCashChart(res);
 
     const alloc = res.capitalAllocation;

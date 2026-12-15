@@ -68,6 +68,7 @@ const TOOLS = [
         gatewayFee: { type: "number" },
         badDebtRate: { type: "number" },
         founderHoursPerWeek: { type: "number" },
+        monthlyLabor: { type: "number" },
         householdExpenses: { type: "number" },
         otherMonthlyIncome: { type: "number" },
         personalEmi: { type: "number" },

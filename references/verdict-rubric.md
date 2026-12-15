@@ -53,14 +53,17 @@ Present your findings concisely using these exact sections:
   `| Metric | Your Plan (Base) | Tough Month (Stress) | Safe Target Needed |`
   - Include realized revenue, direct cost, profit kept per sale, monthly break-even sales, blended CAC, payback, working capital, loan EMI & DSCR (if borrowing), 12-month & 5-year survival (`sustainability5Years`), and `guardrails.recommendedDirectiveCap`.
 - **Recommended Capital Allocation & Minimum Investment:** Exact recommended budget split (setup/capex, advertising/monthly ad cap, operating runway reserve, permits/legal, emergency buffer) to keep cash flow positive and maximize ROI.
+- **Simple Numbers Health (`simpleNumbers`):** Labor Efficiency Ratio (`LER` = Real Revenue ÷ Total Labor, target `≥ 2.0x`), Pre-Tax Profit Tier (`5% Life Support / 10% Good / 15%+ Ready to Hire`), and 2-Month Zero-Debt `coreCapitalTarget`.
 - **Profit First 5-Account Split (`profitFirst`, 10th & 25th Rhythm):** Monthly **Real Revenue** (sales minus direct costs/materials), Target Allocation % vs. Current % across **Profit, Owner's Pay, Tax & OpEx**, exact 10th & 25th transfer amounts, **Max Healthy Monthly OpEx**, and whether current expenses exceed the Profit First cap.
 - **Bottom-Up Market / Capacity Ceiling:** Year 1 reachable volume or physical capacity ceiling vs. break-even.
 *(Clearly mark user-provided numbers vs. research benchmarks.)*
 
-## 5. Strategy Stress-Test, Tycoon Backtest & Advertising Tactics
-- **What the user's strategy assumes:** ...
+## 5. Strategy Stress-Test, Grand Slam Offer, Tycoon Backtest & 4 Revenue Levers
+- **What the user's strategy assumes & 5-Part Business Chain Check:** Does it cover Value Creation, Marketing, Sales, Delivery & Finance, plus Speed to Market, Upsell & Evergreen potential?
 - **Does it work in this business?** ...
-- **Iconic Leader Playbook Backtest:** Which famous strategies (e.g., Ambani discount blitz, Adani debt scale, Tata trust ecosystem, Zoho lean bootstrap, Costco membership, Spanx guerilla PR) survive vs. fail on these exact numbers.
+- **Grand Slam Offer Upgrade ($100M Offers):** How to increase price via Value Equation (Outcome, Trust, Fast Win, Low Effort), 2–3 named Bonus Stacks (instead of discounting), and the safest Risk-Reversal Guarantee.
+- **4 Revenue Growth Levers (`growthLevers`):** Ranked monthly profit gain from +15% Price vs. +20% Upsell vs. +20% Repeat vs. +20% More Customers.
+- **Iconic Leader Playbook Backtest & Frugal Arbitrage:** Which famous strategies (plus Tier-2/3 low-cost ops -> metro/global sales arbitrage and customer-funded vs. VC-burn check) survive vs. fail on these exact numbers.
 - **Custom Profitable Strategy (if needed):** Exact pricing, fee-shift, organic-mix, and capex adjustments to make the business profitable and sustainable.
 - **Advertising Strategy & Tactics:** CAC tier, safe monthly ad budget cap, top 2–3 channel tactics, channels to avoid, stop-loss rule, and ranked profit-improvement levers.
 
