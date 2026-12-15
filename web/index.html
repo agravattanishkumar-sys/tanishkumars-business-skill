@@ -15,6 +15,12 @@
         </p>
       </div>
       <div class="header-actions">
+        <button id="pinPlanABtn" class="btn" type="button">
+          Pin as Plan A (Compare)
+        </button>
+        <button id="clearPlanABtn" class="btn" type="button" hidden>
+          Clear Plan A
+        </button>
         <button id="exportBtn" class="btn btn-primary" type="button">
           Download Markdown Report
         </button>
@@ -49,6 +55,9 @@
               <option value="us_canada">US &amp; Canada</option>
               <option value="india">India</option>
               <option value="uk_eu">UK &amp; EU</option>
+              <option value="sea">Southeast Asia</option>
+              <option value="latam">Latin America</option>
+              <option value="mena">Middle East &amp; North Africa</option>
             </select>
           </label>
         </div>
@@ -155,7 +164,22 @@
               <div id="year1Roi" class="kpi-big">—</div>
             </div>
           </div>
+          <div id="simpleSummary" class="simple-summary"></div>
           <div id="alertsList" class="alerts-list"></div>
+        </div>
+
+        <div id="comparePanel" class="panel" hidden>
+          <h2>Side-by-Side Comparison: Plan A (Pinned) vs. Current Plan B</h2>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>Plan A (Pinned)</th>
+                <th>Plan B (Current)</th>
+              </tr>
+            </thead>
+            <tbody id="compareBody"></tbody>
+          </table>
         </div>
 
         <div class="panel">

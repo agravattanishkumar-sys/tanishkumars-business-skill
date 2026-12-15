@@ -26,8 +26,9 @@ Present your findings concisely using these exact sections:
 ## 1. Verdict Summary
 - **Directive & Survival Verdict:** GO (SURVIVE) | PIVOT (CONDITIONAL) | KILL (HIGH RISK OF FAILURE) — **Score: XX/100** (Confidence: High / Medium / Low)
 - **Strategy Fit Verdict:** WORKS | NEEDS ADJUSTMENT | MISALIGNED
+- **In Simple Words (No Jargon):** 3–4 everyday sentences explaining: how much money you keep per sale, how many sales/month pay the bills, whether any loan is safe, and whether the idea survives or needs fixing.
 - **Hypothesis Statement:** "[Segment] experiences [problem] at [frequency], currently uses [alternative], and will pay [price] for [offer] via [strategy] because [edge]."
-- **Bottom Line (2–3 sentences):** Plain-English conclusion on whether this survives and whether the strategy works.
+- **Bottom Line (2–3 sentences):** Concise conclusion on whether this survives and whether the strategy works.
 
 ## 2. Scorecard Breakdown (100 Points)
 | Pillar | Score | Key Reason |

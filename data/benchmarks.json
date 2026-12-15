@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0",
-  "description": "Source-guided industry benchmarks, platform fees, tax/permit triggers, and top silent failure catches by region and archetype.",
+  "version": "1.1.0",
+  "description": "Source-guided industry benchmarks, platform fees, tax/permit triggers, and top silent failure catches across 6 regions and all 6 business archetypes.",
   "regions": {
     "india": {
       "currency": "INR",
@@ -64,6 +64,34 @@
             "30-60 day client invoice delays starve cash while contractor salaries are due monthly",
             "Founder delivery bottleneck caps capacity unless SOPs exist"
           ]
+        },
+        "marketplace": {
+          "typicalGrossMarginPct": [68, 88],
+          "typicalTakeRatePct": [10, 22],
+          "mandatoryDay1Permits": [
+            "Entity + PAN/TAN",
+            "GST Registration & TCS compliance (e-commerce operator rules)",
+            "Escrow / Nodal Payment Aggregator integration (no unregulated fund holding)"
+          ],
+          "thresholdPermits": ["RBI Payment Aggregator review if holding merchant settlements"],
+          "silentCatches": [
+            "Buyers and local vendors exchange phone/WhatsApp numbers after booking #1 to skip commission",
+            "High customer-support and dispute cost on small-ticket bookings eats take-rate"
+          ]
+        },
+        "content": {
+          "typicalGrossMarginPct": [70, 92],
+          "monthlyChurnPct": [7, 16],
+          "mandatoryDay1Permits": [
+            "Entity/Sole Prop + PAN",
+            "ASCI paid-partnership / sponsorship disclosure compliance",
+            "UPI / Payment gateway checkout compliance"
+          ],
+          "thresholdPermits": ["GST Registration (₹20L threshold / ₹10L special states)"],
+          "silentCatches": [
+            "Low RPM on Indian consumer ad views requires paid cohorts, B2B sponsors, or templates to survive",
+            "Algorithm shifts can cut organic reach 50%+ overnight"
+          ]
         }
       }
     },
@@ -117,6 +145,19 @@
             "AI API token costs per free/heavy user erode margins if uncapped"
           ]
         },
+        "agency": {
+          "typicalGrossMarginPct": [50, 72],
+          "monthlyChurnPct": [5, 14],
+          "mandatoryDay1Permits": [
+            "LLC/Corp + EIN",
+            "Master Services Agreement (MSA) & General/E&O Liability Insurance"
+          ],
+          "thresholdPermits": ["1099-NEC filings for US contractors ($600+) & state payroll nexus"],
+          "silentCatches": [
+            "Project-only retainers suffer feast-or-famine revenue swings every quarter",
+            "Under-scoped retainers turn hourly margins negative when revisions pile up"
+          ]
+        },
         "marketplace": {
           "typicalGrossMarginPct": [70, 90],
           "typicalTakeRatePct": [10, 20],
@@ -130,6 +171,19 @@
             "Disintermediation: buyers and providers move future bookings off-platform",
             "Launching across multiple cities before locking micro-niche liquidity burns cash"
           ]
+        },
+        "content": {
+          "typicalGrossMarginPct": [75, 94],
+          "monthlyChurnPct": [5, 12],
+          "mandatoryDay1Permits": [
+            "LLC/Sole Prop + EIN",
+            "FTC sponsorship & affiliate disclosure compliance"
+          ],
+          "thresholdPermits": ["Multi-state digital product sales tax where applicable"],
+          "silentCatches": [
+            "Relying on ad-network payouts alone needs huge traffic; owned email list + paid niche product is safer",
+            "Paid community churn spikes after month 2 unless peer habits or fresh outcomes keep members"
+          ]
         }
       }
     },
@@ -137,6 +191,21 @@
       "currency": "EUR",
       "paymentFeeNote": "Cards ~1.5%-2.9% + €0.25/£0.20; VAT 19%-27% (20% UK) included in retail price",
       "archetypes": {
+        "local": {
+          "typicalGrossMarginPct": [58, 68],
+          "vatRatePct": [19, 25],
+          "aggregatorCommissionPct": [20, 32],
+          "mandatoryDay1Permits": [
+            "Company Registration + Local Council Food/Business Hygiene Registration",
+            "Allergen Labeling & Health/Safety Risk Assessment",
+            "Employers' & Public Liability Insurance"
+          ],
+          "thresholdPermits": ["VAT Registration (e.g. £90k UK threshold; varies by EU state)"],
+          "silentCatches": [
+            "VAT (20% UK / 19-27% EU) comes out of menu sticker price, squeezing net margin",
+            "High employer social contributions and energy/rent costs punish slow weekday hours"
+          ]
+        },
         "d2c": {
           "typicalGrossMarginPct": [52, 68],
           "vatRatePct": [19, 27],
@@ -163,6 +232,191 @@
           "silentCatches": [
             "Missing GDPR compliance blocks B2B enterprise procurement immediately"
           ]
+        },
+        "agency": {
+          "typicalGrossMarginPct": [48, 68],
+          "monthlyChurnPct": [5, 12],
+          "mandatoryDay1Permits": [
+            "Company Registration + GDPR Contractor DPA",
+            "Professional Indemnity Insurance & IR35/worker classification check (UK)"
+          ],
+          "thresholdPermits": ["VAT Registration & reverse-charge EU B2B invoicing"],
+          "silentCatches": [
+            "60-day corporate payment terms and August/December slowdowns create cash gaps",
+            "Worker-classification rules (IR35/EU) increase cost if contractors act like full-time staff"
+          ]
+        },
+        "marketplace": {
+          "typicalGrossMarginPct": [70, 88],
+          "typicalTakeRatePct": [10, 20],
+          "mandatoryDay1Permits": [
+            "PSD2 / FCA payment-partner payout compliance (Stripe Connect / Adyen)",
+            "EU Digital Services Act (DSA) & DAC7 seller tax reporting"
+          ],
+          "thresholdPermits": ["Cross-border VAT marketplace deemed-supplier rules"],
+          "silentCatches": [
+            "Holding buyer funds without a licensed payment partner triggers financial-regulator blocks",
+            "Mandatory 14-day consumer cooling-off disputes complicate service marketplaces"
+          ]
+        },
+        "content": {
+          "typicalGrossMarginPct": [75, 92],
+          "monthlyChurnPct": [5, 13],
+          "mandatoryDay1Permits": [
+            "GDPR email-list consent & privacy notice",
+            "ASA / EU Consumer Law ad & sponsorship labeling"
+          ],
+          "thresholdPermits": ["EU VAT OSS on paid digital downloads/courses from €0 cross-border"],
+          "silentCatches": [
+            "Cross-border EU B2C digital products owe destination-country VAT, cutting net price 19%-27%",
+            "Strict cookie rules reduce paid-retargeting pixel accuracy"
+          ]
+        }
+      }
+    },
+    "sea": {
+      "currency": "USD",
+      "paymentFeeNote": "Cards/e-wallets ~2.5%-3.5%; Shopee/Lazada/TikTok Shop fees + campaign vouchers 12%-25%+",
+      "archetypes": {
+        "local": {
+          "typicalGrossMarginPct": [55, 68],
+          "aggregatorCommissionPct": [22, 32],
+          "mandatoryDay1Permits": ["Local Business Registration & Food/Municipal Hygiene Permit", "Fire & Zoning Clearance"],
+          "thresholdPermits": ["GST/VAT Registration (country thresholds apply)"],
+          "silentCatches": ["Grab/Foodpanda commissions + promo co-funding squeeze single-item orders", "High prime mall/shophouse rents demand strong weekday lunch traffic"]
+        },
+        "d2c": {
+          "typicalGrossMarginPct": [48, 68],
+          "codRtoReturnPct": [10, 28],
+          "marketplaceCommissionPct": [12, 25],
+          "mandatoryDay1Permits": ["Business Registration + Product/FDA/BPOM/HSA notification where applicable"],
+          "thresholdPermits": ["Import Customs & Cross-Border GST/VAT"],
+          "silentCatches": ["COD & chat-commerce orders outside Singapore need manual verification to stop fake returns", "Marketplace voucher wars eat margins if you lack repeat consumables"]
+        },
+        "saas": {
+          "typicalGrossMarginPct": [75, 90],
+          "monthlyChurnPct": [4, 9],
+          "mandatoryDay1Permits": ["Entity Registration & PDPA Privacy Compliance"],
+          "thresholdPermits": ["Cross-border digital service tax (Singapore/Malaysia/Indonesia)"],
+          "silentCatches": ["Fragmented languages, currencies, and local payment rails slow regional expansion", "SME buyers resist high USD SaaS pricing outside Singapore"]
+        },
+        "agency": {
+          "typicalGrossMarginPct": [48, 68],
+          "monthlyChurnPct": [6, 14],
+          "mandatoryDay1Permits": ["Business Registration & Written Contract/Milestone Terms"],
+          "thresholdPermits": ["GST/SST Registration & Withholding Tax on cross-border retainers"],
+          "silentCatches": ["Cross-border withholding taxes (10%-15%) can eat net retainer margin if unpriced", "Heavy WhatsApp/LINE high-touch support expectations raise delivery hours"]
+        },
+        "marketplace": {
+          "typicalGrossMarginPct": [68, 88],
+          "typicalTakeRatePct": [8, 18],
+          "mandatoryDay1Permits": ["Entity Registration & Licensed E-Wallet/Escrow Payout Partner"],
+          "thresholdPermits": ["Regional Payment Services licensing if holding funds"],
+          "silentCatches": ["Users move recurring trades to WhatsApp/Telegram immediately after first match", "Supporting multiple e-wallets + COD raises engineering and fraud overhead"]
+        },
+        "content": {
+          "typicalGrossMarginPct": [72, 92],
+          "monthlyChurnPct": [6, 14],
+          "mandatoryDay1Permits": ["Business Registration & Paid-Endorsement Disclosure"],
+          "thresholdPermits": ["Local Income/Service Tax filings"],
+          "silentCatches": ["TikTok Shop/affiliate dependence ties revenue to platform commission cuts", "Lower consumer ticket prices require high volume or B2B sponsorship deals"]
+        }
+      }
+    },
+    "latam": {
+      "currency": "USD",
+      "paymentFeeNote": "Local rails (Pix/SPEI) ~0.5%-1.5%; Cards/Installments ~3%-6% + installment financing cost",
+      "archetypes": {
+        "local": {
+          "typicalGrossMarginPct": [55, 66],
+          "aggregatorCommissionPct": [20, 30],
+          "mandatoryDay1Permits": ["Municipal Operating License & Sanitary/Health Permit", "Tax ID (CNPJ/RFC) & Electronic Invoicing"],
+          "thresholdPermits": ["Payroll Social Charges & State/Municipal Service Taxes"],
+          "silentCatches": ["High payroll taxes and labor compliance add 40%-70% above base staff wages", "Rappi/iFood commissions + promo expectations crush low-ticket items"]
+        },
+        "d2c": {
+          "typicalGrossMarginPct": [48, 65],
+          "marketplaceCommissionPct": [15, 28],
+          "returnRatePct": [8, 18],
+          "mandatoryDay1Permits": ["Tax Registration + Electronic Fiscal Receipts", "Product Labeling/Import Customs Clearance"],
+          "thresholdPermits": ["State/Interstate VAT/ICMS Rules"],
+          "silentCatches": ["Interest-free card installments (3-12x) pass heavy merchant financing fees onto your margin", "Last-mile shipping across wide regions adds cost and delivery delays"]
+        },
+        "saas": {
+          "typicalGrossMarginPct": [74, 90],
+          "monthlyChurnPct": [4, 10],
+          "mandatoryDay1Permits": ["Entity + Tax ID & Local Data Protection (LGPD in Brazil)"],
+          "thresholdPermits": ["Cross-border FX & Withholding Taxes if billing USD to local entities"],
+          "silentCatches": ["Local SMBs struggle with USD-denominated pricing during FX swings", "High failed-card / Pix renewal friction raises involuntary monthly churn"]
+        },
+        "agency": {
+          "typicalGrossMarginPct": [45, 68],
+          "monthlyChurnPct": [6, 15],
+          "mandatoryDay1Permits": ["Registered Entity, Fiscal Invoicing & Clear Currency Clauses"],
+          "thresholdPermits": ["Service Tax & Cross-Border FX/Export Tax Rules"],
+          "silentCatches": ["Inflation and local currency swings erode fixed-fee multi-month contracts", "Slow corporate procurement and 45-60 day payouts strain cash"]
+        },
+        "marketplace": {
+          "typicalGrossMarginPct": [66, 86],
+          "typicalTakeRatePct": [10, 20],
+          "mandatoryDay1Permits": ["Entity + Licensed Split-Payment PSP & Seller KYC"],
+          "thresholdPermits": ["Marketplace Tax Withholding Obligations"],
+          "silentCatches": ["High chargeback fraud without Pix/instant-rail verification", "Logistics reliability outside major metro areas breaks buyer trust"]
+        },
+        "content": {
+          "typicalGrossMarginPct": [72, 90],
+          "monthlyChurnPct": [7, 15],
+          "mandatoryDay1Permits": ["Tax Registration & Ad Disclosure Compliance"],
+          "thresholdPermits": ["Cross-Border Platform Payout Tax Reporting"],
+          "silentCatches": ["Installment-based course refunds and local purchasing-power limits cap ticket sizes", "Platform dependency without WhatsApp/email ownership stalls renewals"]
+        }
+      }
+    },
+    "mena": {
+      "currency": "USD",
+      "paymentFeeNote": "Cards/Apple Pay ~2.5%-3.0% + VAT (5%-15%); COD still common in select consumer categories",
+      "archetypes": {
+        "local": {
+          "typicalGrossMarginPct": [58, 70],
+          "aggregatorCommissionPct": [20, 30],
+          "mandatoryDay1Permits": ["Commercial Trade License (Mainland/Municipality)", "Food Safety / Municipality Inspection & Civil Defense Approval"],
+          "thresholdPermits": ["VAT Registration (e.g., AED 375k UAE / SAR 375k KSA)"],
+          "silentCatches": ["Annual upfront rent cheques and high trade-license setup costs require far more Day-1 cash", "Summer heat seasonality shifts foot traffic heavily toward delivery apps"]
+        },
+        "d2c": {
+          "typicalGrossMarginPct": [52, 70],
+          "codRtoReturnPct": [12, 28],
+          "mandatoryDay1Permits": ["E-Commerce Trade License + Customs/Product Registration (SFDA/ESMA)"],
+          "thresholdPermits": ["VAT Registration & Corporate Tax Filings"],
+          "silentCatches": ["COD refusal rates spike without WhatsApp/OTP order confirmation", "Bilingual (Arabic + English) storefront & ad creatives are often needed to scale"]
+        },
+        "saas": {
+          "typicalGrossMarginPct": [76, 92],
+          "monthlyChurnPct": [3, 8],
+          "mandatoryDay1Permits": ["Trade License (Free Zone/Mainland) & Local Data Residency/Privacy Check"],
+          "thresholdPermits": ["VAT & Enterprise Security Procurement Requirements"],
+          "silentCatches": ["Enterprise/government sales cycles commonly take 4-9 months", "Expectations for in-person relationship building raise early CAC"]
+        },
+        "agency": {
+          "typicalGrossMarginPct": [48, 70],
+          "monthlyChurnPct": [5, 13],
+          "mandatoryDay1Permits": ["Commercial Consulting/Media License & Signed Payment Milestones"],
+          "thresholdPermits": ["VAT Invoicing & Visa/Office Quota Costs as Team Grows"],
+          "silentCatches": ["Upfront annual license + visa fees inflate fixed overhead for small teams", "60-90 day enterprise invoice cycles create working-capital gaps"]
+        },
+        "marketplace": {
+          "typicalGrossMarginPct": [68, 88],
+          "typicalTakeRatePct": [10, 20],
+          "mandatoryDay1Permits": ["Marketplace Trade License + Regulated Local Payment Gateway"],
+          "thresholdPermits": ["Central Bank Escrow/PSP Rules if Holding Funds"],
+          "silentCatches": ["High license/compliance overhead before validating liquidity in one city", "Cross-GCC customs and VAT rules complicate regional shipping"]
+        },
+        "content": {
+          "typicalGrossMarginPct": [74, 92],
+          "monthlyChurnPct": [5, 13],
+          "mandatoryDay1Permits": ["Creator/Media Permit (e.g., NMC/Mawthooq where required) & Trade License for Monetization"],
+          "thresholdPermits": ["VAT Registration on Brand Sponsorships"],
+          "silentCatches": ["Monetizing brand sponsorships without required local influencer/media permits risks fines", "Small local niche audiences require high-ticket B2B or regional reach"]
         }
       }
     }

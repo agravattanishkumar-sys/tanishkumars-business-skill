@@ -71,7 +71,7 @@ const TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        region: { type: "string", enum: ["india", "us_canada", "uk_eu"] },
+        region: { type: "string", enum: ["india", "us_canada", "uk_eu", "sea", "latam", "mena"] },
         archetype: {
           type: "string",
           enum: ["local", "d2c", "saas", "agency", "marketplace", "content"],

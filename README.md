@@ -6,6 +6,23 @@
 
 A cross-agent business validation suite built on the open [Agent Skills (`SKILL.md`)](https://agentskills.io) standard—plus a **zero-dependency Interactive Web Simulator**, **CLI Interview Wizard**, **MCP Server**, **Regional Benchmark Dataset**, and **5-Year Multi-Archetype Backtester** that work across **OpenAI Codex**, **Claude Code**, **Cursor**, and **Google Antigravity**.
 
+## Quick Start (3 Easy Ways to Use)
+
+1. **Use with any AI (Codex, Claude, Antigravity):**
+   ```bash
+   npx skills add <your-github-username>/business-validator-skill
+   ```
+   Then ask: *"Test my business idea in [City]: I want to sell X for ₹/$Y using [this strategy]."*
+2. **Open the Browser Calculator (Pin Plan A vs. Plan B):**
+   ```bash
+   npm run web
+   ```
+3. **Run the 5-Year Business Backtest or Terminal Wizard:**
+   ```bash
+   npm run backtest
+   node bin/business-validator.mjs
+   ```
+
 ```mermaid
 flowchart LR
   A["Phase 0: Model & Tool Gate"] --> B["Phase 1: Hypothesis & Location Lock"]
@@ -38,6 +55,7 @@ business-validator-skill/
 ├── package.json                                 # Zero-dependency npm/CLI/MCP manifest
 ├── README.md                                    # Setup, CLI, Web UI, MCP & publish guide
 ├── CONTRIBUTING.md                              # Contribution & validation guidelines
+├── SECURITY.md                                  # Security & privacy guardrails
 ├── LICENSE                                      # MIT License
 ├── .github/workflows/
 │   ├── test.yml                                 # Automated tests, backtest & eval CI
@@ -49,11 +67,11 @@ business-validator-skill/
 │   ├── styles.css
 │   └── app.js                                   # Live 5-year SVG cash chart & Markdown export
 ├── data/
-│   └── benchmarks.json                          # Regional margins, fees, permits, catches & buyer wedges
+│   └── benchmarks.json                          # 6-region margins, fees, permits, catches & buyer wedges
 ├── references/
 │   ├── discovery-questions.md                   # Location-first & unknown-buyer intake playbook
 │   ├── deep-research-protocol.md                # Multi-wave catch, local operators & source transparency
-│   ├── regional-presets.md                      # India, US/Canada, UK/EU fee, tax & COD/RTO baselines
+│   ├── regional-presets.md                      # India, US/Canada, UK/EU, SEA, LATAM & MENA baselines
 │   ├── capital-allocation-and-backtest.md       # Capital allocation profiles & 5-year horizon guide
 │   ├── government-permits-and-precautions.md    # Loan rules (EMI/DSCR), Day-1 vs. threshold permits & precautions
 │   ├── strategy-stress-tests.md                 # Failure-mode tests for common strategies

@@ -383,9 +383,13 @@ test("SKILL.md frontmatter, relative links, and reference consistency pass", () 
     );
   }
 
-  // Ensure Phase 0 capability gate and mandatory location/sustainability exist in SKILL.md
+  // Ensure Phase 0 capability gate, plain-language rule, and sustainability exist in SKILL.md
   assert.ok(skillContent.includes("## Phase 0: Model & Tool Capability Gate"), "SKILL.md missing Phase 0 capability gate");
+  assert.ok(skillContent.includes("In Simple Words"), "SKILL.md missing plain-language rule");
   assert.ok(skillContent.includes("Sustainability"), "SKILL.md missing sustainability prediction");
+
+  const rubricContent = fs.readFileSync(path.join(REPO_ROOT, "references", "verdict-rubric.md"), "utf8");
+  assert.ok(rubricContent.includes("In Simple Words"), "verdict-rubric.md missing In Simple Words summary");
 
   // Ensure all examples exist, are linked in SKILL.md, and include all 9 required sections
   const exampleDir = path.join(REPO_ROOT, "examples");
@@ -449,6 +453,26 @@ test("MCP JSON-RPC server, benchmarks dataset, CLI & eval harness work", () => {
   const benchPayload = JSON.parse(benchToolResp.result.content[0].text);
   assert.ok(benchPayload.benchmarks.mandatoryDay1Permits.some((p) => p.includes("FSSAI")));
   assert.ok(benchPayload.recommendedBuyerWedges.length >= 2);
+
+  // Verify every region x every archetype exists in data/benchmarks.json and MCP tool
+  for (const reg of ["india", "us_canada", "uk_eu", "sea", "latam", "mena"]) {
+    for (const arch of ["local", "d2c", "saas", "agency", "marketplace", "content"]) {
+      const r = handleJsonRpc({
+        jsonrpc: "2.0",
+        id: 99,
+        method: "tools/call",
+        params: { name: "get_industry_benchmarks", arguments: { region: reg, archetype: arch } },
+      });
+      const payload = JSON.parse(r.result.content[0].text);
+      assert.ok(payload.benchmarks?.mandatoryDay1Permits?.length >= 1, `Missing benchmarks for ${reg}.${arch}`);
+    }
+  }
+
+  // Verify Web UI Simple Summary and Plan A vs Plan B comparison controls exist
+  const webHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
+  const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
+  assert.ok(webHtml.includes('id="simpleSummary"') && webHtml.includes('id="comparePanel"'));
+  assert.ok(webJs.includes("buildSimpleSummary") && webJs.includes("renderComparison"));
 
   // Live stdio MCP subprocess test
   const mcpPath = path.join(REPO_ROOT, "scripts", "mcp_server.mjs");
