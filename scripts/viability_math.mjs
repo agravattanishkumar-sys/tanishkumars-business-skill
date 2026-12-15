@@ -27,6 +27,9 @@ function parseArgs(argv) {
 
 function toNum(val, fallback = 0) {
   if (val === undefined || val === null) return fallback;
+  if (typeof val === "boolean" || (typeof val === "string" && val.trim() === "")) {
+    throw new Error(`Missing or invalid numeric value: ${val}`);
+  }
   const n = Number(val);
   if (Number.isNaN(n) || !Number.isFinite(n)) {
     throw new Error(`Invalid numeric value: ${val}`);
@@ -137,6 +140,15 @@ function runSelfTest() {
   if (res.metrics.breakEvenUnitsPerMonth !== 100) throw new Error("Expected 100 break-even units");
   if (res.metrics.ltv !== 120) throw new Error("Expected LTV 120");
   if (res.metrics.zeroRevenueRunwayMonths !== 4) throw new Error("Expected 4 months runway");
+
+  let threwOnBoolean = false;
+  try {
+    evaluateViability({ price: true });
+  } catch {
+    threwOnBoolean = true;
+  }
+  if (!threwOnBoolean) throw new Error("Expected boolean price to throw");
+
   console.log("Self-test passed:", JSON.stringify(res.metrics));
 }
 
@@ -155,7 +167,13 @@ Options:
   --help                 Show this help`);
 }
 
-if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, "/")}` || process.argv[1]?.endsWith("viability_math.mjs")) {
+const entryPath = process.argv[1];
+const isMain =
+  Boolean(entryPath) &&
+  (import.meta.url === `file:///${entryPath.replace(/\\/g, "/")}` ||
+    entryPath.endsWith("viability_math.mjs"));
+
+if (isMain) {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
     printHelp();
@@ -165,14 +183,20 @@ if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, "/")}` || proc
     runSelfTest();
     process.exit(0);
   }
-  const result = evaluateViability({
-    price: args.price,
-    directCost: args["direct-cost"] ?? 0,
-    fixedMonthly: args["fixed-monthly"] ?? 0,
-    cac: args.cac ?? 0,
-    monthlyChurn: args["monthly-churn"] ?? 0,
-    repeat: args.repeat ?? 1,
-    capital: args.capital ?? 0,
-  });
-  console.log(JSON.stringify(result, null, 2));
+  try {
+    const result = evaluateViability({
+      price: args.price,
+      directCost: args["direct-cost"] ?? 0,
+      fixedMonthly: args["fixed-monthly"] ?? 0,
+      cac: args.cac ?? 0,
+      monthlyChurn: args["monthly-churn"] ?? 0,
+      repeat: args.repeat ?? 1,
+      capital: args.capital ?? 0,
+    });
+    console.log(JSON.stringify(result, null, 2));
+  } catch (err) {
+    console.error(`Error: ${err.message}\n`);
+    printHelp();
+    process.exit(1);
+  }
 }
