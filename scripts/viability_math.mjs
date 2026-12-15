@@ -29,10 +29,13 @@ const VALID_FLAGS = new Set([
 ]);
 
 function parseArgs(argv) {
-  const args = {};
+  if (!Array.isArray(argv) || argv.length > 40) {
+    throw new Error("Invalid or excessive CLI arguments");
+  }
+  const args = Object.create(null);
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
-    if (!token.startsWith("--")) {
+    if (typeof token !== "string" || !token.startsWith("--")) {
       throw new Error(`Unexpected positional argument: ${token}`);
     }
     const eqIndex = token.indexOf("=");
@@ -67,6 +70,9 @@ function toNum(val, fallback = 0) {
   const n = Number(val);
   if (Number.isNaN(n) || !Number.isFinite(n)) {
     throw new Error(`Invalid numeric value: ${val}`);
+  }
+  if (Math.abs(n) > 1e12) {
+    throw new Error(`Numeric value out of supported bounds: ${val}`);
   }
   return n;
 }
@@ -158,6 +164,69 @@ function computeCase({
     zeroRevenueRunwayMonths: round(zeroRevenueRunwayMonths, 1),
     monthlyNetAtTarget: round(monthlyNetAtTarget, 2),
     runwayMonthsAtTarget: round(runwayMonthsAtTarget, 1),
+  };
+}
+
+function simulateCashflow12Months({
+  targetMonthlyUnits,
+  contributionMargin,
+  blendedCac,
+  expectedPeriods,
+  fixedMonthly,
+  workingCapital,
+}) {
+  if (targetMonthlyUnits <= 0) return null;
+
+  const rampWeights = [0.4, 0.7];
+  const retentionRate = Math.max(0, 1 - 1 / expectedPeriods);
+
+  let cash = workingCapital;
+  let prevUnits = 0;
+  let lowestCashBalance = workingCapital;
+  let lowestCashMonth = 0;
+  let firstPositiveNetMonth = null;
+  let runsOutOfCashMonth = cash < 0 ? 0 : null;
+  const monthly = [];
+
+  for (let month = 1; month <= 12; month += 1) {
+    const ramp = rampWeights[month - 1] ?? 1;
+    const units = targetMonthlyUnits * ramp;
+    const retainedUnits = prevUnits * retentionRate;
+    const newCustomers = Math.max(0, units - retainedUnits);
+    const netCashflow =
+      units * contributionMargin - newCustomers * blendedCac - fixedMonthly;
+    cash += netCashflow;
+
+    if (netCashflow > 0 && firstPositiveNetMonth === null) {
+      firstPositiveNetMonth = month;
+    }
+    if (cash < lowestCashBalance) {
+      lowestCashBalance = cash;
+      lowestCashMonth = month;
+    }
+    if (cash < 0 && runsOutOfCashMonth === null) {
+      runsOutOfCashMonth = month;
+    }
+
+    monthly.push({
+      month,
+      units: round(units, 1),
+      newCustomers: round(newCustomers, 1),
+      netCashflow: round(netCashflow, 2),
+      endingCash: round(cash, 2),
+    });
+    prevUnits = units;
+  }
+
+  return {
+    assumptions: "3-month launch ramp (40% -> 70% -> 100% of targetMonthlyUnits)",
+    startingWorkingCapital: round(workingCapital, 2),
+    lowestCashBalance: round(lowestCashBalance, 2),
+    lowestCashMonth,
+    endingCashMonth12: round(cash, 2),
+    firstPositiveNetMonth,
+    runsOutOfCashMonth,
+    monthly,
   };
 }
 
@@ -272,6 +341,63 @@ export function evaluateViability(input) {
     targetMonthlyUnits,
   });
 
+  const pricePlus20Pct = computeCase({
+    price: price * 1.2,
+    discountRate,
+    takeRate,
+    platformFee,
+    refundRate,
+    directCost,
+    fixedMonthly,
+    cac,
+    organicShare,
+    monthlyChurn,
+    repeatPurchases,
+    workingCapital,
+    targetMonthlyUnits,
+  });
+
+  const priceMinus15Pct = computeCase({
+    price: price * 0.85,
+    discountRate,
+    takeRate,
+    platformFee,
+    refundRate,
+    directCost,
+    fixedMonthly,
+    cac,
+    organicShare,
+    monthlyChurn,
+    repeatPurchases,
+    workingCapital,
+    targetMonthlyUnits,
+  });
+
+  const cacMinus30Pct = computeCase({
+    price,
+    discountRate,
+    takeRate,
+    platformFee,
+    refundRate,
+    directCost,
+    fixedMonthly,
+    cac: cac * 0.7,
+    organicShare,
+    monthlyChurn,
+    repeatPurchases,
+    workingCapital,
+    targetMonthlyUnits,
+  });
+
+  const cashflow12Months = simulateCashflow12Months({
+    targetMonthlyUnits,
+    contributionMargin: metrics.contributionMargin,
+    blendedCac: metrics.blendedCac,
+    expectedPeriods: metrics.expectedCustomerPeriods,
+    fixedMonthly,
+    workingCapital,
+  });
+
   const warnings = [];
   const fatalDealBreakers = [];
 
@@ -379,6 +505,21 @@ export function evaluateViability(input) {
         ...severeCase,
       },
     },
+    sensitivity: {
+      pricePlus20Pct: {
+        assumptions: "Price +20%, all else equal",
+        ...pricePlus20Pct,
+      },
+      priceMinus15Pct: {
+        assumptions: "Price -15%, all else equal",
+        ...priceMinus15Pct,
+      },
+      cacMinus30Pct: {
+        assumptions: "CAC -30% (higher organic/referral efficiency)",
+        ...cacMinus30Pct,
+      },
+    },
+    cashflow12Months,
     guardrails: {
       recommendedDirectiveCap,
       fatalDealBreakers,

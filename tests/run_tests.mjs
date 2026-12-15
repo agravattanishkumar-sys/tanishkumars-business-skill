@@ -148,6 +148,11 @@ test("Platform fee, discount rate, organic share, upfront capex & guardrails wor
   assert.equal(goCase.metrics.ltvToCac, 13.9);
   assert.equal(goCase.guardrails.recommendedDirectiveCap, "GO_ELIGIBLE");
   assert.equal(goCase.guardrails.fatalDealBreakers.length, 0);
+  assert.ok(goCase.cashflow12Months, "Expected 12-month cashflow simulation");
+  assert.equal(goCase.cashflow12Months.monthly.length, 12);
+  assert.ok(goCase.sensitivity.pricePlus20Pct.contributionMargin > goCase.metrics.contributionMargin);
+  assert.ok(goCase.sensitivity.priceMinus15Pct.contributionMargin < goCase.metrics.contributionMargin);
+  assert.ok(goCase.sensitivity.cacMinus30Pct.ltvToCac > goCase.metrics.ltvToCac);
 
   // Discount rate + insufficient capex -> KILL
   const discountKill = evaluateViability({
@@ -180,6 +185,7 @@ test("Invalid inputs throw clear errors", () => {
   assert.throws(() => evaluateViability({ price: 10, refundRate: 1 }), /--refund-rate/);
   assert.throws(() => evaluateViability({ price: 10, organicShare: 1.1 }), /--organic-share/);
   assert.throws(() => evaluateViability({ price: 10, upfrontCapex: -10 }), /negative/);
+  assert.throws(() => evaluateViability({ price: 1e13 }), /bounds/);
   assert.throws(() => evaluateViability({ price: 10, directCost: -1 }), /negative/);
   assert.throws(() => evaluateViability({ price: 10, monthlyChurn: 1.2 }), /--monthly-churn/);
   assert.throws(() => evaluateViability({ price: 10, repeat: 0 }), /--repeat/);
