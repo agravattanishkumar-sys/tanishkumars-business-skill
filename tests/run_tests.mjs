@@ -1148,4 +1148,54 @@ test("5-book real case studies, CLI demo showcase & interactive video demo pass"
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "examples", "video-demo-walkthrough.md")));
 });
 
+// 20. Strategy Architecture (Rumelt, Playing to Win, 7 Powers, Blue Ocean ERRC) & 2029+ Readiness
+test("Strategy Architecture (4 books) & 2029+ live calibration work accurately", () => {
+  const fluffy = backtestStrategies({
+    archetype: "d2c",
+    price: 18,
+    directCost: 13.5,
+    fixedMonthly: 600,
+    cac: 22.5,
+    repeat: 3.5,
+    capital: 4000,
+    targetMonthlyUnits: 150,
+    strategyPitch: "Go viral 10x with world-class synergy and best customer service",
+  });
+  const archBad = fluffy.strategyArchitecture;
+  assert.equal(archBad.rumeltKernel.passesKernel, false);
+  assert.ok(archBad.rumeltKernel.badStrategyFlags.some((f) => f.startsWith("FLUFF_OR_GOAL_AS_STRATEGY")));
+  assert.equal(archBad.sevenPowers.powersCount, 0);
+  assert.match(archBad.sevenPowers.copycatRisk, /^HIGH_COPYCAT_RISK/);
+  assert.match(archBad.blueOceanErrc.oceanState, /^RED_OCEAN_RISK/);
+  assert.ok(archBad.blueOceanErrc.eliminate.length >= 1 && archBad.blueOceanErrc.create.length >= 1);
+  assert.ok(archBad.futureProof2029.discoveryShift2029.includes("AEO"));
+
+  const strong = backtestStrategies({
+    archetype: "saas",
+    price: 99,
+    directCost: 8,
+    fixedMonthly: 2000,
+    cac: 120,
+    organicShare: 0.5,
+    monthlyChurn: 0.04,
+    capital: 20000,
+    targetMonthlyUnits: 80,
+    strategyPitch: "Target US property managers with automated compliance logs and annual prepay",
+    moats: ["switching_costs", "process_power"],
+  });
+  const archGood = strong.strategyArchitecture;
+  assert.equal(archGood.rumeltKernel.passesKernel, true);
+  assert.equal(archGood.playingToWin.stuckInMiddle, false);
+  assert.ok(archGood.sevenPowers.powersCount >= 2);
+  assert.match(archGood.sevenPowers.copycatRisk, /^DEFENSIBLE/);
+
+  const bench = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "data", "benchmarks.json"), "utf8"));
+  assert.ok(bench.baselineYear >= 2026 && typeof bench.calibrationNote === "string");
+
+  const webHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
+  const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
+  assert.ok(webHtml.includes('id="strategyArchBox"') && webHtml.includes('id="strategyPitch"'));
+  assert.ok(webJs.includes("strategyArchitecture") && webJs.includes("futureProof2029"));
+});
+
 console.log(`\nAll ${passed} test suites passed!`);
