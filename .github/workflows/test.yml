@@ -21,8 +21,12 @@ jobs:
 
       - name: Check JavaScript syntax
         run: |
+          node --check bin/business-validator.mjs
           node --check scripts/viability_math.mjs
           node --check scripts/backtest_archetypes.mjs
+          node --check scripts/mcp_server.mjs
+          node --check scripts/eval_harness.mjs
+          node --check web/app.js
           node --check tests/run_tests.mjs
 
       - name: Run unit-economics calculator self-test
@@ -33,3 +37,6 @@ jobs:
 
       - name: Run 5-year multi-archetype backtest
         run: node scripts/backtest_archetypes.mjs
+
+      - name: Run benchmark eval harness
+        run: node scripts/eval_harness.mjs

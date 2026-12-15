@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { evaluateViability } from "../scripts/viability_math.mjs";
 import { runBacktest } from "../scripts/backtest_archetypes.mjs";
+import { handleJsonRpc } from "../scripts/mcp_server.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -402,10 +403,71 @@ test("SKILL.md frontmatter, relative links, and reference consistency pass", () 
     }
   }
 
-  // Ensure CI workflow, CONTRIBUTING.md, and eval prompts exist
+  // Ensure CI workflows, CONTRIBUTING.md, Web Simulator, MCP, CLI & evals exist
   assert.ok(fs.existsSync(path.join(REPO_ROOT, ".github", "workflows", "test.yml")));
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, ".github", "workflows", "pages.yml")));
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "CONTRIBUTING.md")));
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "package.json")));
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "bin", "business-validator.mjs")));
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "web", "index.html")));
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "web", "app.js")));
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "web", "styles.css")));
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "data", "benchmarks.json")));
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "tests", "eval_prompts.md")));
+});
+
+// 8. MCP JSON-RPC server, benchmarks dataset, CLI & eval harness tests
+test("MCP JSON-RPC server, benchmarks dataset, CLI & eval harness work", () => {
+  const initResp = handleJsonRpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
+  assert.equal(initResp.result.serverInfo.name, "business-validator-mcp");
+
+  const listResp = handleJsonRpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+  assert.equal(listResp.result.tools.length, 3);
+
+  const evalToolResp = handleJsonRpc({
+    jsonrpc: "2.0",
+    id: 3,
+    method: "tools/call",
+    params: {
+      name: "evaluate_business_viability",
+      arguments: { archetype: "saas", price: 79, directCost: 6, fixedMonthly: 1800, cac: 150, monthlyChurn: 0.05, capital: 18000, targetMonthlyUnits: 60 },
+    },
+  });
+  assert.equal(evalToolResp.result.isError, false);
+  const evalPayload = JSON.parse(evalToolResp.result.content[0].text);
+  assert.equal(evalPayload.guardrails.recommendedDirectiveCap, "GO_ELIGIBLE");
+
+  const benchToolResp = handleJsonRpc({
+    jsonrpc: "2.0",
+    id: 4,
+    method: "tools/call",
+    params: {
+      name: "get_industry_benchmarks",
+      arguments: { region: "india", archetype: "local" },
+    },
+  });
+  const benchPayload = JSON.parse(benchToolResp.result.content[0].text);
+  assert.ok(benchPayload.benchmarks.mandatoryDay1Permits.some((p) => p.includes("FSSAI")));
+  assert.ok(benchPayload.recommendedBuyerWedges.length >= 2);
+
+  // Live stdio MCP subprocess test
+  const mcpPath = path.join(REPO_ROOT, "scripts", "mcp_server.mjs");
+  const mcpInput = [
+    JSON.stringify({ jsonrpc: "2.0", id: 10, method: "initialize", params: {} }),
+    JSON.stringify({ jsonrpc: "2.0", id: 11, method: "tools/call", params: { name: "backtest_business_archetypes", arguments: {} } }),
+  ].join("\n") + "\n";
+  const mcpOut = execFileSync(process.execPath, [mcpPath], { input: mcpInput, encoding: "utf8" });
+  const lines = mcpOut.trim().split(/\r?\n/).map((l) => JSON.parse(l));
+  assert.equal(lines.length, 2);
+  assert.equal(JSON.parse(lines[1].result.content[0].text).benchmarks.length, 9);
+
+  // CLI --help & --backtest & eval harness
+  const cliPath = path.join(REPO_ROOT, "bin", "business-validator.mjs");
+  const cliHelp = execFileSync(process.execPath, [cliPath, "--help"], { encoding: "utf8" });
+  assert.match(cliHelp, /--web/);
+  const evalHarnessPath = path.join(REPO_ROOT, "scripts", "eval_harness.mjs");
+  const evalOut = execFileSync(process.execPath, [evalHarnessPath], { encoding: "utf8" });
+  assert.match(evalOut, /All \d+ benchmark eval checks passed!/);
 });
 
 console.log(`\nAll ${passed} test suites passed!`);

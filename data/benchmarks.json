@@ -1,0 +1,196 @@
+{
+  "version": "1.0.0",
+  "description": "Source-guided industry benchmarks, platform fees, tax/permit triggers, and top silent failure catches by region and archetype.",
+  "regions": {
+    "india": {
+      "currency": "INR",
+      "paymentFeeNote": "UPI/RuPay ~0%-0.5%; Cards/Netbanking ~2.0% + 18% GST",
+      "archetypes": {
+        "local": {
+          "typicalGrossMarginPct": [55, 68],
+          "foodAndPackagingPct": [34, 42],
+          "aggregatorCommissionPct": [22, 32],
+          "typicalRentDepositMonths": [3, 6],
+          "mandatoryDay1Permits": [
+            "FSSAI Registration/License (FoSCoS)",
+            "Municipal Trade License (e.g., BBMP/BMC)",
+            "Shop & Establishment Registration",
+            "Fire Safety NOC (commercial gas/seating)",
+            "Commercial F&B & exhaust clause in lease"
+          ],
+          "thresholdPermits": ["GST Registration (turnover thresholds apply)"],
+          "silentCatches": [
+            "Aggregator commissions + sponsored ads often reach 30%-35% of order value",
+            "3-6 month rating ramp burns working capital if rent/EMI starts Day 1",
+            "30-60 day permit delays create dead rent before opening"
+          ]
+        },
+        "d2c": {
+          "typicalGrossMarginPct": [50, 70],
+          "codOrderSharePct": [50, 75],
+          "codRtoReturnPct": [15, 35],
+          "marketplaceCommissionPct": [15, 30],
+          "mandatoryDay1Permits": [
+            "Business Entity + PAN",
+            "GST Registration (mandatory for interstate/marketplace e-commerce)",
+            "FSSAI / Legal Metrology / BIS packaging compliance where applicable"
+          ],
+          "thresholdPermits": ["IEC (if importing/exporting)"],
+          "silentCatches": [
+            "COD Return-to-Origin (RTO) of 15%-35% charges double logistics for zero revenue",
+            "Low AOV (under ₹500) breaks on Meta paid ads after RTO + shipping"
+          ]
+        },
+        "saas": {
+          "typicalGrossMarginPct": [75, 92],
+          "monthlyChurnPct": [4, 10],
+          "mandatoryDay1Permits": [
+            "Entity + PAN/TAN",
+            "DPDP Act privacy & terms disclosures",
+            "Payment gateway compliance (RBI recurring e-mandate rules)"
+          ],
+          "thresholdPermits": ["GST Registration (mandatory for OIDAR/export LUT if applicable)"],
+          "silentCatches": [
+            "Domestic SMB SaaS has high price sensitivity and slow collection cycles",
+            "RBI e-mandate rules add friction to recurring INR card subscriptions"
+          ]
+        },
+        "agency": {
+          "typicalGrossMarginPct": [45, 70],
+          "monthlyChurnPct": [6, 15],
+          "mandatoryDay1Permits": ["Entity + PAN", "Written MSA/SOW payment terms"],
+          "thresholdPermits": ["GST Registration (₹20L service threshold)"],
+          "silentCatches": [
+            "30-60 day client invoice delays starve cash while contractor salaries are due monthly",
+            "Founder delivery bottleneck caps capacity unless SOPs exist"
+          ]
+        }
+      }
+    },
+    "us_canada": {
+      "currency": "USD",
+      "paymentFeeNote": "Stripe/Shopify Payments ~2.9% + $0.30",
+      "archetypes": {
+        "local": {
+          "typicalGrossMarginPct": [60, 70],
+          "aggregatorCommissionPct": [18, 30],
+          "refundAndSpoilagePct": [2, 5],
+          "mandatoryDay1Permits": [
+            "LLC/Corp + EIN + State Sales Tax Permit",
+            "City/County Health Department Food Permit",
+            "Certified Food Manager & Food Handler Permits",
+            "Fire Marshal / Hood Suppression & Zoning Clearance"
+          ],
+          "thresholdPermits": ["Workers' Compensation & Payroll Tax (when hiring)"],
+          "silentCatches": [
+            "Third-party delivery apps + in-app ads consume 25%-35% of order value",
+            "Commercial liability insurance and health inspection delays add upfront cash drag"
+          ]
+        },
+        "d2c": {
+          "typicalGrossMarginPct": [55, 72],
+          "paidSocialCacUsd": [30, 75],
+          "returnRatePct": [8, 20],
+          "mandatoryDay1Permits": [
+            "Business Entity + EIN",
+            "FDA / CPSC / FTC labeling compliance",
+            "Product Liability Insurance"
+          ],
+          "thresholdPermits": ["Multi-state Sales Tax Nexus"],
+          "silentCatches": [
+            "Sub-$30 AOV physical goods fail on paid Meta/TikTok ads",
+            "Heavy/cold-chain shipping destroys margin unless bundled ($40+ AOV)"
+          ]
+        },
+        "saas": {
+          "typicalGrossMarginPct": [78, 92],
+          "monthlyChurnPct": [3, 8],
+          "b2bPaidCacUsd": [120, 600],
+          "mandatoryDay1Permits": [
+            "Entity + EIN",
+            "Terms of Service, Privacy Policy (CCPA where applicable)",
+            "State SaaS Sales Tax evaluation (e.g., Texas partial SaaS tax)"
+          ],
+          "thresholdPermits": ["SOC 2 / HIPAA (enterprise or healthcare buyers)"],
+          "silentCatches": [
+            "Low-ticket B2B ($9-$29/mo) cannot afford cold outbound sales reps",
+            "AI API token costs per free/heavy user erode margins if uncapped"
+          ]
+        },
+        "marketplace": {
+          "typicalGrossMarginPct": [70, 90],
+          "typicalTakeRatePct": [10, 20],
+          "mandatoryDay1Permits": [
+            "Entity + EIN",
+            "Marketplace Facilitator Sales Tax rules",
+            "1099-K / Seller KYC via Stripe Connect"
+          ],
+          "thresholdPermits": ["Money-transmitter review if holding funds outside licensed PSP"],
+          "silentCatches": [
+            "Disintermediation: buyers and providers move future bookings off-platform",
+            "Launching across multiple cities before locking micro-niche liquidity burns cash"
+          ]
+        }
+      }
+    },
+    "uk_eu": {
+      "currency": "EUR",
+      "paymentFeeNote": "Cards ~1.5%-2.9% + €0.25/£0.20; VAT 19%-27% (20% UK) included in retail price",
+      "archetypes": {
+        "d2c": {
+          "typicalGrossMarginPct": [52, 68],
+          "vatRatePct": [19, 27],
+          "returnRatePct": [12, 25],
+          "mandatoryDay1Permits": [
+            "Company Registration + EORI (if importing)",
+            "UKCA / CE safety compliance",
+            "14-day distance-selling withdrawal & refund policy"
+          ],
+          "thresholdPermits": ["VAT Registration (country thresholds apply)"],
+          "silentCatches": [
+            "Forgetting to strip 20% VAT from sticker price before calculating margin",
+            "14-day mandatory right-of-withdrawal increases reverse shipping costs"
+          ]
+        },
+        "saas": {
+          "typicalGrossMarginPct": [78, 92],
+          "monthlyChurnPct": [3, 7],
+          "mandatoryDay1Permits": [
+            "GDPR Data Processing Agreement & Cookie Consent",
+            "EU AI Act risk-tier check (if AI-driven)"
+          ],
+          "thresholdPermits": ["VAT MOSS / OSS for cross-border B2C digital sales"],
+          "silentCatches": [
+            "Missing GDPR compliance blocks B2B enterprise procurement immediately"
+          ]
+        }
+      }
+    }
+  },
+  "buyerWedgePlaybook": {
+    "saas": [
+      "Mid-market B2B teams already spending 5+ hours/week in spreadsheets on compliance/ops",
+      "Regulated niche operators (property managers, clinics, logistics) where missed deadlines trigger fines"
+    ],
+    "d2c": [
+      "Subscription/consumable repeat buyers buying $40+ bundles (high LTV, lower freight %)",
+      "Gift or problem-specific buyers with acute daily pain rather than impulse bargain hunters"
+    ],
+    "local": [
+      "Nearby office teams / B2B catering accounts (predictable bulk repeat orders, 0% app fee)",
+      "Daily habit commuters within 1-2 km radius rather than one-off discount seekers"
+    ],
+    "agency": [
+      "Revenue-generating B2B niches ($1M-$10M ARR) where your service directly increases sales or cuts payroll",
+      "Retainer-friendly operators needing ongoing monthly execution instead of one-off projects"
+    ],
+    "marketplace": [
+      "One hyper-local city + single high-frequency category before expanding",
+      "Supply-constrained specialists who struggle to fill off-peak capacity"
+    ],
+    "content": [
+      "High-intent niche practitioners willing to pay for templates, community, or job-outcome tools",
+      "B2B sponsors seeking niche decision-maker reach over generic consumer eyeballs"
+    ]
+  }
+}

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Business Validator — Interactive Survival & 5-Year Simulator</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>Business Validator &amp; 5-Year Stress Simulator</h1>
+        <p class="subtitle">
+          Zero-backend simulator powered by <code>scripts/viability_math.mjs</code>
+        </p>
+      </div>
+      <div class="header-actions">
+        <button id="exportBtn" class="btn btn-primary" type="button">
+          Download Markdown Report
+        </button>
+      </div>
+    </header>
+
+    <section class="presets-bar">
+      <span class="presets-label">Load Archetype Preset:</span>
+      <div id="presetButtons" class="preset-buttons"></div>
+    </section>
+
+    <main class="layout">
+      <section class="panel controls-panel">
+        <h2>Business &amp; Financing Inputs</h2>
+
+        <div class="grid-2">
+          <label>
+            Archetype
+            <select id="archetype">
+              <option value="saas">SaaS / Software</option>
+              <option value="d2c">D2C / E-Commerce</option>
+              <option value="local">Local Café / Retail / Kitchen</option>
+              <option value="agency">B2B Agency / Service</option>
+              <option value="marketplace">Two-Sided Marketplace</option>
+              <option value="content">Content / Creator</option>
+              <option value="general">General</option>
+            </select>
+          </label>
+          <label>
+            Region (Permits &amp; Benchmarks)
+            <select id="region">
+              <option value="us_canada">US &amp; Canada</option>
+              <option value="india">India</option>
+              <option value="uk_eu">UK &amp; EU</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <label>
+            Selling Price / GMV
+            <input id="price" type="number" step="0.5" min="0.01" value="79" />
+          </label>
+          <label>
+            Direct Cost / Unit
+            <input id="directCost" type="number" step="0.5" min="0" value="6" />
+          </label>
+          <label>
+            Platform Fee (0–0.99)
+            <input id="platformFee" type="number" step="0.01" min="0" max="0.99" value="0" />
+          </label>
+          <label>
+            Take Rate (0.01–1)
+            <input id="takeRate" type="number" step="0.01" min="0.01" max="1" value="1" />
+          </label>
+          <label>
+            Discount Rate (0–0.99)
+            <input id="discountRate" type="number" step="0.01" min="0" max="0.99" value="0" />
+          </label>
+          <label>
+            Refund / RTO Rate (0–0.99)
+            <input id="refundRate" type="number" step="0.01" min="0" max="0.99" value="0" />
+          </label>
+        </div>
+
+        <h3>Acquisition &amp; Retention</h3>
+        <div class="grid-2">
+          <label>
+            Paid CAC
+            <input id="cac" type="number" step="1" min="0" value="150" />
+          </label>
+          <label>
+            Organic Share (0–1)
+            <input id="organicShare" type="number" step="0.05" min="0" max="1" value="0.3" />
+          </label>
+          <label>
+            Monthly Churn (0 = non-sub)
+            <input id="monthlyChurn" type="number" step="0.01" min="0" max="1" value="0.05" />
+          </label>
+          <label>
+            Repeat Orders (if churn = 0)
+            <input id="repeat" type="number" step="0.5" min="1" value="3" />
+          </label>
+        </div>
+
+        <h3>Fixed Costs, Capital &amp; Loan</h3>
+        <div class="grid-2">
+          <label>
+            Monthly Fixed Costs
+            <input id="fixedMonthly" type="number" step="50" min="0" value="1800" />
+          </label>
+          <label>
+            Target Monthly Units
+            <input id="targetMonthlyUnits" type="number" step="1" min="0" value="60" />
+          </label>
+          <label>
+            Own Cash (Equity)
+            <input id="capital" type="number" step="100" min="0" value="18000" />
+          </label>
+          <label>
+            Upfront Capex / Fit-Out / MOQ
+            <input id="upfrontCapex" type="number" step="100" min="0" value="1000" />
+          </label>
+          <label>
+            Loan Amount
+            <input id="loanAmount" type="number" step="100" min="0" value="0" />
+          </label>
+          <label>
+            Loan APR %
+            <input id="loanApr" type="number" step="0.5" min="0" max="200" value="12" />
+          </label>
+          <label>
+            Loan Term (Months)
+            <input id="loanTermMonths" type="number" step="1" min="1" value="36" />
+          </label>
+        </div>
+
+        <p id="errorBanner" class="error-banner" hidden></p>
+      </section>
+
+      <section class="results-column">
+        <div class="panel verdict-panel">
+          <div class="verdict-row">
+            <div>
+              <span class="label-sm">Directive Guardrail</span>
+              <div id="directiveBadge" class="badge">—</div>
+            </div>
+            <div>
+              <span class="label-sm">Base Survival</span>
+              <div id="baseYears" class="kpi-big">—</div>
+            </div>
+            <div>
+              <span class="label-sm">Stress Survival</span>
+              <div id="stressYears" class="kpi-big">—</div>
+            </div>
+            <div>
+              <span class="label-sm">Year-1 ROI</span>
+              <div id="year1Roi" class="kpi-big">—</div>
+            </div>
+          </div>
+          <div id="alertsList" class="alerts-list"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Key Unit Economics &amp; Debt Metrics</h2>
+          <div id="kpiGrid" class="kpi-grid"></div>
+        </div>
+
+        <div class="panel">
+          <h2>5-Year Cash Trajectory (Base vs. Stress Case)</h2>
+          <div id="chartContainer" class="chart-container"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Recommended Capital Allocation</h2>
+          <div id="allocationSummary" class="alloc-summary"></div>
+          <div id="allocationBar" class="alloc-bar"></div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Share</th>
+                <th>Recommended Amount</th>
+              </tr>
+            </thead>
+            <tbody id="allocationBody"></tbody>
+          </table>
+        </div>
+
+        <div class="panel">
+          <h2>Buyer Wedges, Mandatory Permits &amp; Silent Catches</h2>
+          <div id="regionalInsights" class="insights-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

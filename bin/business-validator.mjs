@@ -1,0 +1,284 @@
+#!/usr/bin/env node
+/**
+ * Interactive CLI wizard & multi-mode launcher for business-validator-skill.
+ *
+ * Usage:
+ *   node bin/business-validator.mjs                  # Interactive interview + report
+ *   node bin/business-validator.mjs --out report.md  # Save exported Markdown memo
+ *   node bin/business-validator.mjs --backtest       # Run 5-year multi-archetype backtest
+ *   node bin/business-validator.mjs --web            # Launch local Web Simulator UI
+ *   node bin/business-validator.mjs --mcp            # Start stdio MCP server
+ */
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import readline from "node:readline/promises";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { evaluateViability } from "../scripts/viability_math.mjs";
+import { runBacktest } from "../scripts/backtest_archetypes.mjs";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, "..");
+
+const MIME_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".mjs": "application/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
+};
+
+function loadBenchmarks() {
+  return JSON.parse(
+    fs.readFileSync(path.join(REPO_ROOT, "data", "benchmarks.json"), "utf8")
+  );
+}
+
+function printHelp() {
+  console.log(`business-validator CLI
+
+Usage:
+  business-validator [options]
+
+Options:
+  --out <file.md>   Save a Markdown validation report in interactive mode
+  --backtest        Run the 5-year sustainability backtest across all archetypes
+  --web             Launch the local interactive Web Simulator (default port 4173)
+  --port <num>      Port for --web (default 4173)
+  --mcp             Start the stdio MCP JSON-RPC server
+  --help            Show this help`);
+}
+
+function startWebServer(port = 4173) {
+  const allowedPrefixes = ["web/", "scripts/", "data/"];
+
+  const server = http.createServer((req, res) => {
+    const rawPath = (req.url || "/").split("?")[0];
+    let relPath = rawPath === "/" ? "web/index.html" : rawPath.replace(/^\/+/, "");
+    relPath = path.posix.normalize(relPath);
+
+    if (
+      relPath.includes("..") ||
+      !allowedPrefixes.some((prefix) => relPath.startsWith(prefix))
+    ) {
+      res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+      res.end("Forbidden");
+      return;
+    }
+
+    const fullPath = path.resolve(REPO_ROOT, relPath);
+    if (!fullPath.startsWith(REPO_ROOT) || !fs.existsSync(fullPath)) {
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+      res.end("Not Found");
+      return;
+    }
+
+    const ext = path.extname(fullPath);
+    res.writeHead(200, {
+      "Content-Type": MIME_TYPES[ext] ?? "application/octet-stream",
+    });
+    fs.createReadStream(fullPath).pipe(res);
+  });
+
+  server.listen(port, "127.0.0.1", () => {
+    console.log(`Business Validator Web Simulator running at http://127.0.0.1:${port}/`);
+    console.log("Press Ctrl+C to stop.");
+  });
+}
+
+function formatMarkdownReport(meta, res, regionalData, buyerWedges) {
+  const m = res.metrics;
+  const s = res.scenarios.stressCase;
+  const s5 = res.sustainability5Years;
+  const alloc = res.capitalAllocation;
+
+  const allocRows = Object.entries(alloc.buckets)
+    .map(([k, v]) => `| ${k} | ${v.pct}% | ${v.amount} |`)
+    .join("\n");
+
+  const permits = regionalData?.mandatoryDay1Permits?.length
+    ? regionalData.mandatoryDay1Permits.map((p) => `- ${p}`).join("\n")
+    : "- Verify entity registration, sales tax/GST/VAT, and local municipal/industry permits before launch.";
+
+  const catches = regionalData?.silentCatches?.length
+    ? regionalData.silentCatches.map((c) => `- ${c}`).join("\n")
+    : "- Check real competitor pricing, hidden platform fees, and 90-day incumbent responses.";
+
+  return `# Business Validation Report: ${meta.idea}
+
+- **Location / Region:** ${meta.location} (${meta.region})
+- **Archetype:** ${meta.archetype}
+- **Target Buyer:** ${meta.buyer}
+- **Directive Cap:** \`${res.guardrails.recommendedDirectiveCap}\`
+${res.guardrails.fatalDealBreakers.length ? `- **Fatal Deal-Breakers:**\n${res.guardrails.fatalDealBreakers.map((d) => `  - ${d}`).join("\n")}` : ""}
+${res.warnings.length ? `- **Warnings:**\n${res.warnings.map((w) => `  - ${w}`).join("\n")}` : "- **Warnings:** None"}
+
+## Recommended Buyer Wedges
+${(buyerWedges ?? []).map((w) => `- ${w}`).join("\n") || "- Focus on the narrowest high-urgency segment first."}
+
+## Unit Economics & 5-Year Horizon
+- **Realized Revenue / Unit:** ${m.realizedRevenuePerUnit}
+- **Contribution Margin:** ${m.contributionMargin} (${m.contributionMarginPct}%)
+- **Blended CAC:** ${m.blendedCac} | **LTV:** ${m.ltv} | **LTV:CAC:** ${m.ltvToCac ?? "N/A"}x
+- **Break-Even Units / Month:** ${m.breakEvenUnitsPerMonth ?? "Unreachable"}
+- **Monthly Loan EMI:** ${m.monthlyLoanEmi} | **Base DSCR:** ${m.dscrAtTarget ?? "N/A"}x | **Stress DSCR:** ${s.dscrAtTarget ?? "N/A"}x
+- **Base Case Survival:** ${s5 ? `${s5.baseCase.yearsSurvived} years (5-yr survived: ${s5.baseCase.survived5Years})` : "N/A (provide target monthly units)"}
+- **Stress Case Survival:** ${s5 ? `${s5.stressCase.yearsSurvived} years (5-yr survived: ${s5.stressCase.survived5Years})` : "N/A"}
+
+## Recommended Capital Allocation
+- **Total Starting Funds:** ${alloc.totalStartingFunds} | **Recommended Min Capital:** ${alloc.recommendedMinimumCapital} | **Capital Gap:** ${alloc.capitalGap}
+- **Safe Monthly Advertising Cap:** ${alloc.recommendedMonthlyAdBudgetCap}
+
+| Category | Share | Amount |
+| :--- | :---: | :---: |
+${allocRows}
+
+## Mandatory Day-1 Government Permissions (${meta.region})
+${permits}
+
+## Regional Silent Catches to Watch
+${catches}
+`;
+}
+
+async function runInteractiveWizard(outPath) {
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+
+  const ask = async (label, fallback = "") => {
+    const suffix = fallback !== "" ? ` [${fallback}]` : "";
+    const ans = (await rl.question(`${label}${suffix}: `)).trim();
+    return ans === "" ? String(fallback) : ans;
+  };
+
+  const askNum = async (label, fallback = 0) => {
+    while (true) {
+      const raw = await ask(label, fallback);
+      const n = Number(raw);
+      if (!Number.isNaN(n) && Number.isFinite(n)) return n;
+      console.log("Please enter a valid number.");
+    }
+  };
+
+  try {
+    const db = loadBenchmarks();
+    console.log("\n=== Business Validator Interactive Wizard ===\n");
+
+    const idea = await ask("1. What business or product do you want to test?", "Specialty Cafe");
+    const location = await ask("2. City & country?", "Bengaluru, India");
+    const region = await ask("3. Region key (india / us_canada / uk_eu / other)", "india");
+    const archetype = await ask(
+      "4. Archetype (saas / d2c / local / agency / marketplace / content / general)",
+      "local"
+    );
+
+    const buyerInput = await ask(
+      "5. Who is your target buyer? (type 'unknown' for suggestions)",
+      "unknown"
+    );
+
+    const buyerWedges = db.buyerWedgePlaybook[archetype] ?? [];
+    let buyer = buyerInput;
+    if (buyerInput.toLowerCase() === "unknown" || buyerInput.toLowerCase() === "dont know") {
+      console.log("\nRecommended high-WTP buyer segments for this archetype:");
+      buyerWedges.forEach((w, idx) => console.log(`  ${idx + 1}. ${w}`));
+      buyer = buyerWedges[0] ?? "High-urgency local/B2B repeat buyers";
+      console.log(`Selected starter wedge: ${buyer}\n`);
+    }
+
+    const price = await askNum("6. Selling price per unit/order/month", 200);
+    const platformFee = await askNum("7. Platform/aggregator commission (0..0.99, e.g. 0.25 for 25%)", 0.05);
+    const refundRate = await askNum("8. Expected refund/return/RTO rate (0..0.99)", 0.02);
+    const directCost = await askNum("9. Direct cost per unit (COGS, packaging, API, shipping)", 70);
+    const fixedMonthly = await askNum("10. Monthly fixed costs (rent, staff, tools)", 90000);
+    const cac = await askNum("11. Paid customer acquisition cost (CAC)", 70);
+    const organicShare = await askNum("12. Organic/direct customer share (0..1)", 0.4);
+    const isSub = (await ask("13. Subscription? (y/n)", "n")).toLowerCase() === "y";
+    const monthlyChurn = isSub ? await askNum("    Monthly churn rate (0..1, e.g. 0.05)", 0.05) : 0;
+    const repeat = isSub ? 1 : await askNum("    Average repeat orders per customer", 4);
+    const capital = await askNum("14. Your own starting cash (equity)", 800000);
+    const loanAmount = await askNum("15. Business loan amount (0 if none)", 0);
+    const loanApr = loanAmount > 0 ? await askNum("    Loan interest rate APR %", 12) : 0;
+    const loanTermMonths = loanAmount > 0 ? await askNum("    Loan term (months)", 36) : 36;
+    const upfrontCapex = await askNum("16. Upfront capex/fit-out/permits/MOQ", 300000);
+    const targetMonthlyUnits = await askNum("17. Target monthly sales volume", 1400);
+
+    const res = evaluateViability({
+      archetype,
+      price,
+      platformFee,
+      refundRate,
+      directCost,
+      fixedMonthly,
+      cac,
+      organicShare,
+      monthlyChurn,
+      repeat,
+      capital,
+      loanAmount,
+      loanApr,
+      loanTermMonths,
+      upfrontCapex,
+      targetMonthlyUnits,
+    });
+
+    const regionalData = db.regions[region]?.archetypes?.[archetype] ?? null;
+    const report = formatMarkdownReport(
+      { idea, location, region, archetype, buyer },
+      res,
+      regionalData,
+      buyerWedges
+    );
+
+    console.log(`\n${report}`);
+
+    const savePath = outPath || (await ask("Save report to file? (enter path or press Enter to skip)", ""));
+    if (savePath) {
+      fs.writeFileSync(path.resolve(process.cwd(), savePath), report, "utf8");
+      console.log(`Saved report to ${savePath}`);
+    }
+  } finally {
+    rl.close();
+  }
+}
+
+const entryPath = typeof process !== "undefined" ? process.argv?.[1] : undefined;
+const isMain =
+  Boolean(entryPath) &&
+  (import.meta.url === `file:///${entryPath.replace(/\\/g, "/")}` ||
+    entryPath.endsWith("business-validator.mjs"));
+
+if (isMain) {
+  const argv = process.argv.slice(2);
+  if (argv.includes("--help") || argv.includes("-h")) {
+    printHelp();
+    process.exit(0);
+  }
+  if (argv.includes("--backtest")) {
+    console.table(runBacktest());
+    process.exit(0);
+  }
+  if (argv.includes("--mcp")) {
+    const child = spawn(
+      process.execPath,
+      [path.join(REPO_ROOT, "scripts", "mcp_server.mjs")],
+      { stdio: "inherit" }
+    );
+    child.on("exit", (code) => process.exit(code ?? 0));
+  } else if (argv.includes("--web")) {
+    const portIdx = argv.indexOf("--port");
+    const port = portIdx !== -1 && argv[portIdx + 1] ? Number(argv[portIdx + 1]) : 4173;
+    startWebServer(Number.isFinite(port) && port > 0 ? port : 4173);
+  } else {
+    const outIdx = argv.indexOf("--out");
+    const outPath = outIdx !== -1 ? argv[outIdx + 1] : null;
+    runInteractiveWizard(outPath).catch((err) => {
+      console.error(`Error: ${err.message}`);
+      process.exit(1);
+    });
+  }
+}

@@ -177,7 +177,7 @@ export function runBacktest() {
   });
 }
 
-const entryPath = process.argv[1];
+const entryPath = typeof process !== "undefined" ? process.argv?.[1] : undefined;
 const isMain =
   Boolean(entryPath) &&
   (import.meta.url === `file:///${entryPath.replace(/\\/g, "/")}` ||

@@ -1,0 +1,33 @@
+{
+  "name": "business-validator-skill",
+  "version": "1.0.0",
+  "description": "Cross-agent business stress-tester, deep catch-finder, 5-year sustainability simulator, MCP server, and interactive web calculator.",
+  "type": "module",
+  "bin": {
+    "business-validator": "./bin/business-validator.mjs"
+  },
+  "scripts": {
+    "test": "node tests/run_tests.mjs",
+    "self-test": "node scripts/viability_math.mjs --self-test",
+    "backtest": "node scripts/backtest_archetypes.mjs",
+    "eval": "node scripts/eval_harness.mjs",
+    "mcp": "node scripts/mcp_server.mjs",
+    "web": "node bin/business-validator.mjs --web"
+  },
+  "keywords": [
+    "agent-skills",
+    "skill-md",
+    "claude-code",
+    "codex",
+    "antigravity",
+    "business-validator",
+    "startup-validation",
+    "unit-economics",
+    "mcp-server"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {}
+}
