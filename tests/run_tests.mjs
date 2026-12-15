@@ -717,6 +717,13 @@ test("MCP JSON-RPC server, benchmarks dataset, CLI & eval harness work", () => {
   );
   assert.match(standaloneHtml, /Skill Test/);
   assert.match(standaloneHtml, /\$29/);
+  const stratHelp = execFileSync(
+    process.execPath,
+    [path.join(REPO_ROOT, "scripts", "strategy_backtest.mjs"), "--help"],
+    { encoding: "utf8" }
+  );
+  assert.match(stratHelp, /--price/);
+  assert.match(stratHelp, /--strategy-pitch/);
   const stratCliOut = execFileSync(
     process.execPath,
     [path.join(REPO_ROOT, "scripts", "strategy_backtest.mjs"), "--json"],

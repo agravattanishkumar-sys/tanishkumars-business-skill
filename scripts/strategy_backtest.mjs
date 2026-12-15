@@ -518,9 +518,6 @@ const isMain =
 
 if (isMain) {
   const args = process.argv.slice(2);
-  const hasBusinessFlags = args.some((a) => a.startsWith("--") && a !== "--json");
-  const input = hasBusinessFlags ? { archetype: "general" } : { ...DEFAULT_DEMO };
-
   const map = {
     "--archetype": "archetype",
     "--price": "price",
@@ -548,6 +545,24 @@ if (isMain) {
     "--proof-level": "proofLevel",
     "--strategy-pitch": "strategyPitch",
   };
+
+  if (args.includes("--help") || args.includes("-h")) {
+    console.log(`strategy_backtest CLI — 5-year strategy & moat simulator
+
+Usage:
+  node scripts/strategy_backtest.mjs [options]
+  node scripts/strategy_backtest.mjs              # runs built-in sample scenario
+
+Options:
+  --help, -h                  Show this help message
+  --json                      Output full JSON report instead of summary table
+  ${Object.keys(map).join(", ")}
+`);
+    process.exit(0);
+  }
+
+  const hasBusinessFlags = args.some((a) => a.startsWith("--") && a !== "--json");
+  const input = hasBusinessFlags ? { archetype: "general" } : { ...DEFAULT_DEMO };
 
   for (let i = 0; i < args.length; i += 2) {
     const flag = args[i];
