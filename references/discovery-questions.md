@@ -1,0 +1,57 @@
+# Discovery Questions by Business Archetype
+
+Ask only what is missing from the user's description. Keep questions concrete and answerable in plain language (5–8 questions total per intake).
+
+## Universal Core Questions (Always Needed Unless Already Answered)
+
+1. **Target buyer & urgency**: Who specifically is paying (age/role/business size/location), and what happens if they *don't* buy anything like this?
+2. **Current alternative**: What are those customers doing or buying right now to solve this problem, and why would they switch to you?
+3. **Price & cost per sale**: Roughly what will you charge, and what does it cost you directly to deliver one unit/project/month (materials, shipping, payment fees, contractor hours, API/cloud costs)?
+4. **Customer acquisition & strategy**: How do you plan to get your first 20–100 customers? If you have a specific strategy (e.g., low price, TikTok/Reels, paid ads, cold outreach, referrals), explain how it works.
+5. **Fixed costs & runway**: What are your monthly fixed costs (rent, tools, salaries, marketing budget), how much cash can you afford to invest/lose before the business pays for itself, and how many months can you sustain that?
+6. **Edge / unfair advantage**: Why can you deliver this better, cheaper, or faster than someone else who copies the idea tomorrow?
+
+---
+
+## Archetype-Specific Follow-Ups (Pick 2–3 Relevant Ones)
+
+### 1. SaaS / Software / AI Tool
+- Is this B2B (selling to companies) or B2C (selling to individuals)?
+- Monthly/annual subscription or usage-based? What is your expected monthly churn or how long do customers stay?
+- What is the marginal compute/API/support cost per active user?
+- Do you already have distribution/audience, or are you acquiring from zero?
+
+### 2. Local Business / Food / Physical Retail / Offline Service
+- Exact city/neighborhood/foot-traffic context? Is location rent fixed or variable?
+- Peak capacity (e.g., seats, appointments per day, orders per hour) and realistic utilization on weekdays vs. weekends?
+- Are there licenses, health/safety permits, or supplier minimums?
+- How much inventory/spoilage or upfront fit-out cost is required before opening day?
+
+### 3. E-commerce / D2C / Physical Product
+- Average order value (AOV), landed product cost, packaging, shipping, and return/refund rate?
+- Are you selling a unique product/brand or reselling commodities available on Amazon/marketplaces?
+- Is this a one-time purchase or high-repeat consumable?
+- How much cash gets tied up in inventory and MOQ (minimum order quantity)?
+
+### 4. Two-Sided Marketplace / Platform
+- Who are the two sides (supply and demand), and **which side is harder to get first**?
+- How will you solve the cold-start (chicken-and-egg) problem in one narrow niche or geography before expanding?
+- What prevents buyers and sellers from taking future transactions off-platform to avoid your fee?
+
+### 5. B2B Agency / Consulting / Freelance-to-Agency
+- Who is the decision-maker, what is the average contract value, and how long does a deal take to close?
+- How many billable hours/week can the team deliver, and what happens to quality/margins when you hire?
+- Is revenue project-based (feast-or-famine) or recurring retainer?
+
+### 6. Content / Creator / Community / Media
+- What is the primary monetization (ads, sponsorships, digital products, paid community, affiliate)?
+- How large an audience or conversion rate do you need to cover your time/costs?
+- Are you dependent on one algorithm/platform (YouTube, Instagram, X, Google SEO)?
+
+---
+
+## Handling "I Don't Know" Answers
+
+If the user does not know a number (e.g., CAC, conversion rate, or churn):
+- Ask for a **realistic floor/ceiling** (e.g., *"Would you expect a customer to pay \$20, \$50, or \$100?"*).
+- Do **not** assume best-case numbers. Use conservative stress-test assumptions and explicitly flag them so the user sees which unknown number makes or breaks survival.
