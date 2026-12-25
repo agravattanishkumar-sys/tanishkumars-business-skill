@@ -1,0 +1,12 @@
+{
+  "name": "business-validator",
+  "version": "1.0.0",
+  "description": "9-book cross-agent business validator, Reddit complaint miner, Profit First & Simple Numbers CFO, 5-year Monte Carlo simulator, and MCP server.",
+  "contextFileName": "SKILL.md",
+  "mcpServers": {
+    "business-validator": {
+      "command": "node",
+      "args": ["${extensionPath}/scripts/mcp_server.mjs"]
+    }
+  }
+}

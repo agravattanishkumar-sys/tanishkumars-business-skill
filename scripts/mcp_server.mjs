@@ -78,6 +78,15 @@ const TOOLS = [
         cofounders: { type: "number" },
         cofounderEqualSplit: { type: "boolean" },
         cofounderVesting: { type: "boolean" },
+        raiseAmount: { type: "number" },
+        valuationCap: { type: "number" },
+        optionPoolPct: { type: "number" },
+        wacc: { type: "number" },
+        exitMultiple: { type: "number" },
+        weatherSensitivity: {
+          type: "string",
+          enum: ["none", "low", "moderate", "high"],
+        },
         region: {
           type: "string",
           enum: ["india", "us_canada", "uk_eu", "sea", "latam", "mena"],

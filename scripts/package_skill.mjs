@@ -32,6 +32,7 @@ const PLUGIN_ITEMS = [
   ...SKILL_ITEMS,
   ".claude-plugin",
   ".mcp.json",
+  "gemini-extension.json",
   "assets",
   "bin",
   "package.json",

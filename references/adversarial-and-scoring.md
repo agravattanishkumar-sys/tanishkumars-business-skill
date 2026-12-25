@@ -14,19 +14,24 @@ If any bracket cannot be filled concretely, that missing piece is a risk until t
 
 ---
 
-## 2. Three-Persona Adversarial Panel
+## 2. Five-Role Executive Adversarial Panel (Multi-Agent Review)
 
-Simulate three skeptical stakeholders attacking the business from opposite angles. Each persona must surface **one concrete catch** grounded in the user's numbers and Phase 3 research:
+Simulate five independent executive stakeholders attacking the business from opposite angles (inspired by C-suite pods & multi-agent verification). Each role must surface **one concrete catch** grounded in the user's numbers and Phase 3 research:
 
 1. **The Skeptical Target Customer**
    - *"Why would I switch from what I already do today (including doing nothing, spreadsheets, WhatsApp, or an existing provider)?"*
    - *"Is this pain urgent enough that I already have budget/time allocated for it, or is it a nice-to-have?"*
 2. **The Competitor CEO / Incumbent**
    - *"How could my existing team copy, bundle for free, or undercut this in 90 days?"*
-   - *"Where is your structural moat—not just temporary effort or lower pricing?"*
+   - *"Where is your structural moat (`7 Powers`)—not just temporary effort or lower pricing?"*
 3. **The Skeptical CFO / Investor**
-   - *"What happens to your cash when CAC comes in 50% higher and retention 25% lower?"*
-   - *"Where does working capital, inventory, or long payback drain your bank account before break-even?"*
+   - *"What happens to your cash when CAC jumps 50%, market demand falls 30%, or bad weather hits?"*
+   - *"Where do 13-week working capital dips, GST/VAT tax cliffs, or EMI payments drain your bank account?"*
+4. **The CMO / Growth Critic**
+   - *"If paid ads cost 2x expected CAC (`ifNoGoodMarketing`), what free SEO/AEO/WhatsApp/referral path keeps sales alive?"*
+5. **The Compliance, Tax & Co-Founder Auditor (*Santa-Method Second Check*)**
+   - *"Does any missing Day-1 permit, GST/VAT threshold, personal collateral risk, or 50/50 unvested co-founder split block safe execution?"*
+   - Re-verify numbers and guardrails independently so optimistic mental math can never override `viability_math.mjs`.
 
 ---
 

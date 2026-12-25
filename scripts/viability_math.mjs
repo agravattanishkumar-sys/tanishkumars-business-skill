@@ -53,6 +53,12 @@ const VALID_FLAGS = new Set([
   "cofounders",
   "cofounder-equal-split",
   "cofounder-vesting",
+  "raise-amount",
+  "valuation-cap",
+  "option-pool-pct",
+  "wacc",
+  "exit-multiple",
+  "weather-sensitivity",
   "tiers",
   "self-test",
   "help",
@@ -65,6 +71,58 @@ const REGION_USD_SCALE = {
   sea: 1,
   latam: 1,
   mena: 1,
+};
+
+const REGION_TAX_CLIFFS = {
+  india: {
+    indirectCliffAnnual: 2000000,
+    goodsCliffAnnual: 4000000,
+    indirectTaxName: "GST Registration (₹20L services / ₹40L goods / immediate for interstate e-commerce)",
+    suggestedCorpTaxRate: 0.25,
+    note: "Cross ₹20L (services) or ₹40L (goods) triggers mandatory GST filings; SMEs pay ~22%-25% corporate tax on net profit.",
+  },
+  us_canada: {
+    indirectCliffAnnual: 100000,
+    goodsCliffAnnual: 100000,
+    indirectTaxName: "State Sales-Tax Economic Nexus (~$100k/state) & Quarterly Estimated Tax",
+    suggestedCorpTaxRate: 0.21,
+    note: "Expect ~21% federal corporate tax + state/self-employment taxes and ~$100k economic nexus rules.",
+  },
+  uk_eu: {
+    indirectCliffAnnual: 90000,
+    goodsCliffAnnual: 90000,
+    indirectTaxName: "UK VAT Registration (£90k threshold) / EU VAT OSS",
+    suggestedCorpTaxRate: 0.25,
+    note: "Crossing £90k UK VAT threshold immediately reduces consumer net pricing margin unless prices rise 20%.",
+  },
+  sea: {
+    indirectCliffAnnual: 1000000,
+    goodsCliffAnnual: 1000000,
+    indirectTaxName: "Singapore GST (S$1M) / Regional VAT-SST registration",
+    suggestedCorpTaxRate: 0.17,
+    note: "Track GST/SST registration thresholds early alongside ~17% corporate rate baseline.",
+  },
+  latam: {
+    indirectCliffAnnual: 80000,
+    goodsCliffAnnual: 80000,
+    indirectTaxName: "Mandatory IVA / Simples Nacional bracket jumps",
+    suggestedCorpTaxRate: 0.25,
+    note: "Revenue bracket jumps in LATAM (IVA/ICMS/Simples) sharply change net take-home margin.",
+  },
+  mena: {
+    indirectCliffAnnual: 375000,
+    goodsCliffAnnual: 375000,
+    indirectTaxName: "UAE VAT (AED 375k) & 9% Corporate Tax (>AED 375k profit)",
+    suggestedCorpTaxRate: 0.09,
+    note: "UAE 5% VAT starts at AED 375k turnover; 9% Corporate Tax applies on taxable profits above AED 375k.",
+  },
+};
+
+const WEATHER_SENSITIVITY_DROP = {
+  none: 0,
+  low: 0.1,
+  moderate: 0.22,
+  high: 0.35,
 };
 
 const PROOF_LEVELS = {
@@ -1216,6 +1274,175 @@ function buildCofounderGovernance({
   };
 }
 
+function buildTaxAndComplianceCheck({
+  region,
+  archetype,
+  annualizedRevenue,
+  taxRate,
+}) {
+  const info = REGION_TAX_CLIFFS[region] ?? REGION_TAX_CLIFFS.us_canada;
+  const cliff = archetype === "d2c" ? info.goodsCliffAnnual : info.indirectCliffAnnual;
+  const crossesTaxCliff = annualizedRevenue > 0 && annualizedRevenue >= cliff;
+  const underBudgetedTax = crossesTaxCliff && taxRate === 0;
+  return {
+    region,
+    annualizedRevenue: round(annualizedRevenue, 2),
+    taxCliffThreshold: cliff,
+    indirectTaxRule: info.indirectTaxName,
+    suggestedCorpTaxRate: info.suggestedCorpTaxRate,
+    crossesTaxCliff,
+    underBudgetedTax,
+    note: info.note,
+  };
+}
+
+function buildEquityAndDcf({
+  base60,
+  sim12,
+  workingCapital,
+  capital,
+  raiseAmount,
+  valuationCap,
+  optionPoolPct,
+  wacc,
+  exitMultiple,
+}) {
+  let week13LowestCash = workingCapital;
+  let week13LowestMonth = 0;
+  if (sim12?.monthly) {
+    for (const m of sim12.monthly.slice(0, 3)) {
+      if (m.endingCash < week13LowestCash) {
+        week13LowestCash = m.endingCash;
+        week13LowestMonth = m.month;
+      }
+    }
+  }
+
+  let enterpriseValueDcf = null;
+  let terminalExitValue = null;
+  if (base60?.yearSnapshots?.length === 5) {
+    let pvCashflows = 0;
+    const annualCashflows = [];
+    let prevCash = workingCapital;
+    for (const snap of base60.yearSnapshots) {
+      const fcf = snap.endingCash - prevCash;
+      annualCashflows.push(fcf);
+      pvCashflows += fcf / Math.pow(1 + wacc, snap.year);
+      prevCash = snap.endingCash;
+    }
+    const year5Fcf = annualCashflows[4];
+    terminalExitValue = Math.max(0, round(year5Fcf * exitMultiple, 2));
+    const pvTerminal = terminalExitValue / Math.pow(1 + wacc, 5);
+    enterpriseValueDcf = round(pvCashflows + pvTerminal, 2);
+  }
+
+  const safeDilutionPct =
+    raiseAmount > 0 && valuationCap > 0
+      ? round((raiseAmount / valuationCap) * 100, 1)
+      : 0;
+  const totalDilutionPct = round(Math.min(95, safeDilutionPct + optionPoolPct * 100), 1);
+  const founderOwnershipPct = round(Math.max(0, 100 - totalDilutionPct), 1);
+
+  const yr5Cash = base60?.year5EndingCash ?? workingCapital;
+  const bootstrapValue = round(yr5Cash + (terminalExitValue ?? 0), 2);
+  const founderEquityValueWithRaise = round((bootstrapValue * founderOwnershipPct) / 100, 2);
+
+  return {
+    week13LowestCash: round(week13LowestCash, 2),
+    week13LowestMonth,
+    waccPct: round(wacc * 100, 1),
+    exitMultiple,
+    terminalExitValue,
+    enterpriseValueDcf,
+    raiseAmount,
+    valuationCap: valuationCap || null,
+    safeDilutionPct,
+    optionPoolPct: round(optionPoolPct * 100, 1),
+    founderOwnershipAfterRoundPct: founderOwnershipPct,
+    bootstrapYear5TotalValue: bootstrapValue,
+    founderValueWithSafeRaise: founderEquityValueWithRaise,
+    termSheetRedFlags:
+      raiseAmount > 0
+        ? [
+            "Reject >1x liquidation preference or participating preferred terms on early checks.",
+            "Keep option-pool expansion post-money so investors share dilution fairly.",
+            safeDilutionPct > 25 ? "WARNING: >25% single-round SAFE dilution crushes founder control." : "Dilution stays inside standard <=20-25% seed band.",
+          ]
+        : ["100% Founder-Owned (Zero external dilution)."],
+  };
+}
+
+function buildScenarioConditions({
+  computeCaseFn,
+  baseParams,
+  targetMonthlyUnits,
+  weatherSensitivity,
+}) {
+  const effectiveUnits = targetMonthlyUnits > 0 ? targetMonthlyUnits : 0;
+  const marketUp = computeCaseFn({
+    ...baseParams,
+    cac: baseParams.cac * 0.9,
+    targetMonthlyUnits: Math.round(effectiveUnits * 1.25),
+  });
+  const marketDown = computeCaseFn({
+    ...baseParams,
+    cac: baseParams.cac * 1.35,
+    repeatPurchases: baseParams.monthlyChurn > 0 ? baseParams.repeatPurchases : Math.max(1, baseParams.repeatPurchases * 0.85),
+    monthlyChurn: baseParams.monthlyChurn > 0 ? Math.min(0.99, baseParams.monthlyChurn * 1.2) : 0,
+    targetMonthlyUnits: Math.round(effectiveUnits * 0.7),
+  });
+  const weatherDrop = WEATHER_SENSITIVITY_DROP[weatherSensitivity] ?? 0;
+  const weatherShock = computeCaseFn({
+    ...baseParams,
+    targetMonthlyUnits: Math.round(effectiveUnits * (1 - weatherDrop)),
+  });
+  const marketingFails = computeCaseFn({
+    ...baseParams,
+    cac: baseParams.cac * 2,
+    organicShare: baseParams.organicShare * 0.5,
+    targetMonthlyUnits: Math.round(effectiveUnits * 0.65),
+  });
+
+  const summarize = (c, condLabel, passMsg, failMsg) => ({
+    condition: condLabel,
+    monthlyNet: c.monthlyNetAtTarget,
+    ltvToCac: c.ltvToCac,
+    survives: c.monthlyNetAtTarget === null ? (c.ltvToCac ?? 0) >= 3 : c.monthlyNetAtTarget >= 0,
+    verdict:
+      c.monthlyNetAtTarget === null
+        ? ((c.ltvToCac ?? 0) >= 3 ? passMsg : failMsg)
+        : (c.monthlyNetAtTarget >= 0 ? passMsg : failMsg),
+  });
+
+  return {
+    weatherSensitivity,
+    marketUpCase: summarize(
+      marketUp,
+      "Market Boom (+25% demand, -10% CAC)",
+      "THRIVES in up-market demand",
+      "Still loses money even when demand jumps +25% — core pricing/cost is broken"
+    ),
+    marketDownRecession: summarize(
+      marketDown,
+      "Market Recession (-30% demand, +35% CAC)",
+      "SURVIVES downturns profitably",
+      "FAILS in a recession — trim fixed burn/EMI or build 6-month buffer"
+    ),
+    adverseWeatherShock: summarize(
+      weatherShock,
+      `Adverse Weather / Off-Season (-${Math.round(weatherDrop * 100)}% footfall/demand)`,
+      weatherDrop === 0 ? "Low weather dependency" : "Clears fixed costs even during bad weather",
+      "FAILS in bad weather/off-season — only works when favorable season holds unless paired with delivery/B2B retainers"
+    ),
+    ifNoGoodMarketing: summarize(
+      marketingFails,
+      "Marketing Fails (2x CAC, -50% organic, -35% volume)",
+      "SURVIVES weak marketing via organic/repeat strength",
+      "COLLAPSES without strong marketing — lock SEO/GEO/WhatsApp/referral engine before spending on ads"
+    ),
+  };
+}
+
 export function buildSimulatorHash(input, pageUrl = "./web/index.html") {
   const params = new URLSearchParams();
   const keys = [
@@ -1327,6 +1554,28 @@ export function evaluateViability(input) {
   const cofounders = Math.round(toNum(input.cofounders, 1));
   const cofounderEqualSplit = toBool(input.cofounderEqualSplit, false);
   const cofounderVesting = toBool(input.cofounderVesting, false);
+  const raiseAmount = toNum(input.raiseAmount, 0);
+  const valuationCap = toNum(input.valuationCap, 0);
+  const optionPoolPct = toNum(input.optionPoolPct, 0);
+  const wacc = toNum(input.wacc, 0.15);
+  const exitMultiple = toNum(input.exitMultiple, 4);
+  const weatherSensitivity = String(input.weatherSensitivity ?? "none").toLowerCase();
+
+  if (raiseAmount < 0 || valuationCap < 0) {
+    throw new Error("SAFE raise amount and valuation cap cannot be negative");
+  }
+  if (optionPoolPct < 0 || optionPoolPct > 0.4) {
+    throw new Error("--option-pool-pct must be between 0 and 0.4");
+  }
+  if (wacc <= 0 || wacc > 0.6) {
+    throw new Error("--wacc must be between 0.01 and 0.6");
+  }
+  if (exitMultiple < 0 || exitMultiple > 50) {
+    throw new Error("--exit-multiple must be between 0 and 50");
+  }
+  if (!Object.prototype.hasOwnProperty.call(WEATHER_SENSITIVITY_DROP, weatherSensitivity)) {
+    throw new Error("--weather-sensitivity must be one of: none, low, moderate, high");
+  }
 
   if (cofounders < 1 || cofounders > 10) {
     throw new Error("--cofounders must be between 1 and 10");
@@ -1935,6 +2184,52 @@ export function evaluateViability(input) {
   const cappedTarget =
     maxMonthlyCapacity > 0 ? Math.min(targetMonthlyUnits, maxMonthlyCapacity) : targetMonthlyUnits;
 
+  const preTaxTaxCheck = buildTaxAndComplianceCheck({
+    region,
+    archetype,
+    annualizedRevenue: cappedTarget * metrics.realizedRevenuePerUnit * 12,
+    taxRate,
+  });
+  if (preTaxTaxCheck.underBudgetedTax) {
+    warnings.push(
+      `TAX_CLIFF_JUMP: Annualized revenue (${preTaxTaxCheck.annualizedRevenue}) crosses ${preTaxTaxCheck.indirectTaxRule} (${preTaxTaxCheck.taxCliffThreshold})—set --tax-rate ~${preTaxTaxCheck.suggestedCorpTaxRate} before scaling.`
+    );
+  }
+  if (raiseAmount > 0 && valuationCap > 0 && (raiseAmount / valuationCap) > 0.25) {
+    warnings.push(
+      `EXCESSIVE_EARLY_DILUTION: Raising ${raiseAmount} at ${valuationCap} cap gives away ${round((raiseAmount / valuationCap) * 100, 1)}% in one round.`
+    );
+  }
+  if (weatherSensitivity === "high" && cappedTarget > 0) {
+    const wDrop = WEATHER_SENSITIVITY_DROP[weatherSensitivity];
+    const wCase = computeCase({
+      price,
+      discountRate,
+      takeRate,
+      platformFee,
+      refundRate,
+      gatewayFee,
+      badDebtRate,
+      directCost,
+      fixedMonthly: effectiveFixedMonthly,
+      monthlyEmi,
+      cac,
+      organicShare,
+      monthlyChurn,
+      repeatPurchases,
+      workingCapital,
+      targetMonthlyUnits: Math.round(cappedTarget * (1 - wDrop)),
+      maxMonthlyCapacity,
+      staffStepUnits,
+      staffStepCost,
+    });
+    if (wCase.monthlyNetAtTarget !== null && wCase.monthlyNetAtTarget < 0) {
+      warnings.push(
+        `HIGH_WEATHER_SENSITIVITY_RISK: Business turns unprofitable (${wCase.monthlyNetAtTarget}/mo) during adverse weather/off-season (-35% volume).`
+      );
+    }
+  }
+
   const simpleNumbers = buildSimpleNumbersHealth({
     targetMonthlyUnits: cappedTarget,
     realizedRevenuePerUnit: metrics.realizedRevenuePerUnit,
@@ -2110,6 +2405,48 @@ export function evaluateViability(input) {
     simpleNumbers,
     personalSurvival,
     cofounderGovernance,
+    taxAndCompliance: buildTaxAndComplianceCheck({
+      region,
+      archetype,
+      annualizedRevenue: cappedTarget * metrics.realizedRevenuePerUnit * 12,
+      taxRate,
+    }),
+    equityAndDcf: buildEquityAndDcf({
+      base60,
+      sim12,
+      workingCapital,
+      capital,
+      raiseAmount,
+      valuationCap,
+      optionPoolPct,
+      wacc,
+      exitMultiple,
+    }),
+    scenarioConditions: buildScenarioConditions({
+      computeCaseFn: computeCase,
+      baseParams: {
+        price,
+        discountRate,
+        takeRate,
+        platformFee,
+        refundRate,
+        gatewayFee,
+        badDebtRate,
+        directCost,
+        fixedMonthly: effectiveFixedMonthly,
+        monthlyEmi,
+        cac,
+        organicShare,
+        monthlyChurn,
+        repeatPurchases,
+        workingCapital,
+        maxMonthlyCapacity,
+        staffStepUnits,
+        staffStepCost,
+      },
+      targetMonthlyUnits: cappedTarget,
+      weatherSensitivity,
+    }),
     simulatorShareUrl: buildSimulatorHash({
       archetype,
       region,
@@ -2244,6 +2581,12 @@ Options:
   --cofounders <1..10>            Number of co-founders (default 1; flags partner draw & equity risks)
   --cofounder-equal-split [bool]  true if 2 founders split 50/50 (flags deadlock risk)
   --cofounder-vesting [bool]      true if 4-year vesting / 1-year cliff agreement is in place
+  --raise-amount <num>            Optional SAFE / seed funding raise amount (default 0)
+  --valuation-cap <num>           Optional SAFE post-money valuation cap (default 0)
+  --option-pool-pct <0..0.4>      Optional employee option pool % (e.g. 0.1 for 10%)
+  --wacc <0.01..0.6>              Discount rate (WACC) for 5-yr DCF valuation (default 0.15)
+  --exit-multiple <0..50>         Year-5 cashflow exit multiple for terminal value (default 4)
+  --weather-sensitivity <level>   none | low | moderate | high (weather downturn check)
   --tiers <json>                  JSON array of {price, directCost, share} bundles summing to 1.0
   --self-test                     Run built-in verification test
   --help                        Show this help`);
@@ -2317,6 +2660,12 @@ if (isMain) {
       cofounders: args.cofounders ?? 1,
       cofounderEqualSplit: args["cofounder-equal-split"] ?? false,
       cofounderVesting: args["cofounder-vesting"] ?? false,
+      raiseAmount: args["raise-amount"] ?? 0,
+      valuationCap: args["valuation-cap"] ?? 0,
+      optionPoolPct: args["option-pool-pct"] ?? 0,
+      wacc: args.wacc ?? 0.15,
+      exitMultiple: args["exit-multiple"] ?? 4,
+      weatherSensitivity: args["weather-sensitivity"] ?? "none",
       tiers: args.tiers ?? null,
     });
     console.log(JSON.stringify(result, null, 2));

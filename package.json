@@ -14,8 +14,13 @@
     "strategies": "node scripts/strategy_backtest.mjs",
     "eval": "node scripts/eval_harness.mjs",
     "demo": "node scripts/demo_showcase.mjs",
+    "reddit": "node scripts/reddit_pain_miner.mjs",
+    "pulse": "node scripts/market_pulse.mjs",
+    "marketing": "node scripts/marketing_audit.mjs",
     "pack-skill": "node scripts/package_skill.mjs",
+    "sync-local": "node scripts/package_skill.mjs --sync-local",
     "mcp": "node scripts/mcp_server.mjs",
+    "mcp-http": "node scripts/mcp_http_bridge.mjs",
     "web": "node bin/business-validator.mjs --web"
   },
   "keywords": [

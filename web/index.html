@@ -288,6 +288,27 @@
             <input id="cofounderVesting" type="checkbox" />
             <span>4-Yr Vesting / 1-Yr Cliff Signed</span>
           </label>
+          <label>
+            Weather / Season Dependency
+            <select id="weatherSensitivity">
+              <option value="none">None (Weather-proof)</option>
+              <option value="low">Low (-10% dip)</option>
+              <option value="moderate">Moderate (-22% dip)</option>
+              <option value="high">High (-35% monsoon/heatwave dip)</option>
+            </select>
+          </label>
+          <label>
+            SAFE / Seed Raise Amount
+            <input id="raiseAmount" type="number" step="5000" min="0" value="0" />
+          </label>
+          <label>
+            SAFE Valuation Cap
+            <input id="valuationCap" type="number" step="10000" min="0" value="0" />
+          </label>
+          <label>
+            DCF WACC (e.g. 0.15 = 15%)
+            <input id="wacc" type="number" step="0.01" min="0.01" max="0.6" value="0.15" />
+          </label>
         </div>
 
         <h3>Strategy Pitch (Bad-Strategy &amp; Moat Check)</h3>
@@ -407,6 +428,11 @@
           <h2>Simple Numbers Health (LER, 5/10/15% Tier &amp; 4 Growth Levers)</h2>
           <div id="simpleNumbersSummary" class="alloc-summary"></div>
           <div id="growthLeversGrid" class="kpi-grid"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Scenario Conditions (Market Boom, Recession, Weather &amp; No-Marketing) + Tax/DCF</h2>
+          <div id="scenarioConditionsBox" class="insights-grid" style="margin-bottom: 0.85rem;"></div>
         </div>
 
         <div class="panel">

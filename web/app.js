@@ -46,6 +46,10 @@ const FIELDS = [
   "emergencySavings",
   "creditScore",
   "cofounders",
+  "weatherSensitivity",
+  "raiseAmount",
+  "valuationCap",
+  "wacc",
   "strategyPitch",
   "seasonality",
 ];
@@ -153,6 +157,10 @@ function applyPreset(input) {
     otherMonthlyIncome: 0,
     emergencySavings: 0,
     creditScore: "",
+    weatherSensitivity: "none",
+    raiseAmount: 0,
+    valuationCap: 0,
+    wacc: 0.15,
     strategyPitch: "",
     seasonality: "flat",
   };
@@ -234,6 +242,10 @@ function readInput() {
     cofounders: Number(el("cofounders").value) || 1,
     cofounderEqualSplit: el("cofounderEqualSplit").checked,
     cofounderVesting: el("cofounderVesting").checked,
+    weatherSensitivity: el("weatherSensitivity").value,
+    raiseAmount: Number(el("raiseAmount").value),
+    valuationCap: Number(el("valuationCap").value),
+    wacc: Number(el("wacc").value) || 0.15,
     strategyPitch: el("strategyPitch").value,
     seasonality: el("seasonality").value,
     tiers,
@@ -599,11 +611,47 @@ function renderSimpleNumbersAndLevers(res) {
     .map(
       (item, idx) =>
         `<div class="kpi-card">
-          <div class="k">${idx === 0 ? "★ BEST LEVER: " : ""}${item.lever}</div>
-          <div class="v">${item.monthlyProfitGain >= 0 ? "+" : ""}${fmtMoney(item.monthlyProfitGain)} / mo</div>
+          <div class="k">${idx === 0 ? "★ BEST LEVER: " : ""}${escapeHtml(item.lever)}</div>
+          <div class="v">${item.monthlyProfitGain >= 0 ? "+" : ""}${escapeHtml(fmtMoney(item.monthlyProfitGain))} / mo</div>
         </div>`
     )
     .join("");
+}
+
+function renderScenarioConditions(res) {
+  const sc = res.scenarioConditions;
+  const tc = res.taxAndCompliance;
+  const eq = res.equityAndDcf;
+  el("scenarioConditionsBox").innerHTML = `
+    <div class="insight-box">
+      <h4>Market Boom vs. Recession</h4>
+      <ul>
+        <li><strong>Market Up:</strong> ${escapeHtml(sc.marketUpCase.verdict)} (${escapeHtml(fmtMoney(sc.marketUpCase.monthlyNet))}/mo)</li>
+        <li><strong>Market Down:</strong> ${escapeHtml(sc.marketDownRecession.verdict)} (${escapeHtml(fmtMoney(sc.marketDownRecession.monthlyNet))}/mo)</li>
+      </ul>
+    </div>
+    <div class="insight-box">
+      <h4>Weather &amp; No-Marketing Check</h4>
+      <ul>
+        <li><strong>Weather Shock:</strong> ${escapeHtml(sc.adverseWeatherShock.verdict)} (${escapeHtml(fmtMoney(sc.adverseWeatherShock.monthlyNet))}/mo)</li>
+        <li><strong>If Marketing Fails (2x CAC):</strong> ${escapeHtml(sc.ifNoGoodMarketing.verdict)} (${escapeHtml(fmtMoney(sc.ifNoGoodMarketing.monthlyNet))}/mo)</li>
+      </ul>
+    </div>
+    <div class="insight-box">
+      <h4>Statutory Tax Cliff &amp; 13-Wk Trough</h4>
+      <ul>
+        <li><strong>Tax Cliff:</strong> ${escapeHtml(tc.indirectTaxRule)} (${tc.crossesTaxCliff ? "CROSSED" : "Under Cliff"})</li>
+        <li><strong>13-Week Cash Trough:</strong> ${escapeHtml(fmtMoney(eq.week13LowestCash))} (Month ${escapeHtml(eq.week13LowestMonth)})</li>
+      </ul>
+    </div>
+    <div class="insight-box">
+      <h4>5-Yr DCF Valuation vs. SAFE Dilution</h4>
+      <ul>
+        <li><strong>DCF Enterprise Value:</strong> ${escapeHtml(fmtMoney(eq.enterpriseValueDcf))} (${escapeHtml(eq.waccPct)}% WACC)</li>
+        <li><strong>Founder Ownership:</strong> ${escapeHtml(eq.founderOwnershipAfterRoundPct)}% (${escapeHtml(eq.safeDilutionPct)}% SAFE dilution)</li>
+      </ul>
+    </div>
+  `;
 }
 
 function recalculate() {
@@ -671,6 +719,7 @@ function recalculate() {
 
     renderComparison(res);
     renderSimpleNumbersAndLevers(res);
+    renderScenarioConditions(res);
     renderCashChart(res);
 
     const alloc = res.capitalAllocation;

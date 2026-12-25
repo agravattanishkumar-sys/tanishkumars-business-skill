@@ -126,10 +126,12 @@ npx skills add agravattanishkumar-sys/tanishkumars-business-skill -g
 ```
 
 ### Direct `git clone`, Claude `.zip` Upload & Plugin Mode
-- **Claude Desktop / Claude.ai (`.zip` Skill Upload):** Run `npm run pack-skill` (builds `dist/business-validator-skill.zip` with `business-validator/SKILL.md` at the archive root) and upload it directly under **Customize -> Skills**.
-- **Claude Code Plugin + Auto-MCP:** Clone or unzip `dist/business-validator-plugin.zip` and run `claude --plugin-dir ./business-validator-plugin` (includes `.claude-plugin/plugin.json` and `.mcp.json` zero-config MCP wiring) or `git clone https://github.com/agravattanishkumar-sys/tanishkumars-business-skill.git ~/.claude/skills/business-validator`.
-- **OpenAI Codex:** `git clone https://github.com/agravattanishkumar-sys/tanishkumars-business-skill.git ~/.agents/skills/business-validator` (or `.agents/skills/business-validator` in a project)
-- **Google Antigravity:** `git clone https://github.com/agravattanishkumar-sys/tanishkumars-business-skill.git ~/.gemini/config/skills/business-validator` (or `.agents/skills/business-validator` in a project)
+- **Claude Desktop / Claude.ai (`.zip` Skill Upload):** Run `npm run sync-local` (builds `dist/business-validator-skill.zip` with zero `.claude-plugin` clutter AND syncs `~/.claude/skills/business-validator`). Upload `dist/business-validator-skill.zip` under **Customize -> Skills**.
+- **Claude Code Plugin + Auto-MCP:** Unzip `dist/business-validator-plugin.zip` and run `claude --plugin-dir ./business-validator-plugin` or `git clone https://github.com/agravattanishkumar-sys/tanishkumars-business-skill.git ~/.claude/skills/business-validator`.
+- **Gemini CLI Native Extension:** `gemini extensions install https://github.com/agravattanishkumar-sys/tanishkumars-business-skill` (reads `gemini-extension.json` + `SKILL.md` + `scripts/mcp_server.mjs`).
+- **OpenAI Codex / VS Code:** `git clone https://github.com/agravattanishkumar-sys/tanishkumars-business-skill.git ~/.agents/skills/business-validator` (or `.agents/skills/business-validator` in your project).
+- **ChatGPT (Desktop/Web):** Upload `dist/business-validator-skill.zip` / paste `SKILL.md`, or run `npm run mcp-http` (`http://127.0.0.1:4174/mcp`) for local Streamable HTTP MCP connectors (zero paid external server needed).
+- **Google Antigravity:** `git clone https://github.com/agravattanishkumar-sys/tanishkumars-business-skill.git ~/.gemini/config/skills/business-validator` (or `.agents/skills/business-validator` in a project).
 
 ---
 
@@ -179,6 +181,10 @@ node scripts/viability_math.mjs --self-test
 node scripts/backtest_archetypes.mjs  # 5-year sustainability table across all 6 archetypes
 node scripts/strategy_backtest.mjs     # Backtest Tata/Ambani/Adani/Zoho/Costco/Bezos/Spanx + ad tactics
 node scripts/demo_showcase.mjs         # Live CLI walkthrough across all 5 books & 4 real case studies
+node scripts/reddit_pain_miner.mjs --query "saas compliance" --offline-sample
+node scripts/marketing_audit.mjs --archetype saas --max-cac 120 --headline "Cut COI Admin 80%" --guarantee "60-day refund" --cta "Start Trial" --has-schema
+node scripts/market_pulse.mjs --offline-sample
+python scripts/corporate_finance_dcf.py --self-test
 node scripts/eval_harness.mjs          # Automated benchmark verification
 ```
 

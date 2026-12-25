@@ -473,5 +473,31 @@
     "content": [
       "Target English-speaking or high-CPM global B2B audiences (highest ad RPM and sponsor budgets) while producing from anywhere low-cost"
     ]
+  },
+  "taxThresholds": {
+    "india": {
+      "indirectTax": "GST: ₹20L services / ₹40L goods (mandatory immediately for interstate e-commerce)",
+      "corporateTax": "22%-25% SME corporate regime + TDS compliance"
+    },
+    "us_canada": {
+      "indirectTax": "US State Sales-Tax economic nexus (~$100k/state) | Canada GST/HST (CAD $30k)",
+      "corporateTax": "21% US Federal Corporate + State / Self-Employment tax"
+    },
+    "uk_eu": {
+      "indirectTax": "UK VAT £90k threshold | EU VAT OSS cross-border threshold (€10k)",
+      "corporateTax": "19%-25% UK Corp Tax"
+    },
+    "sea": {
+      "indirectTax": "Singapore GST S$1M | Malaysia SST/Service Tax RM500k",
+      "corporateTax": "~17%-24% with startup exemptions"
+    },
+    "latam": {
+      "indirectTax": "Brazil Simples Nacional bracket steps / LATAM IVA registration",
+      "corporateTax": "~15%-34% depending on regime"
+    },
+    "mena": {
+      "indirectTax": "UAE/KSA VAT mandatory registration (AED 375k / SAR 375k)",
+      "corporateTax": "UAE 9% Corporate Tax above AED 375k taxable profit"
+    }
   }
 }

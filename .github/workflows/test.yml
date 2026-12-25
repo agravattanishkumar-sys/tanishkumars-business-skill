@@ -27,7 +27,11 @@ jobs:
           node --check scripts/strategy_backtest.mjs
           node --check scripts/export_deliverables.mjs
           node --check scripts/mcp_server.mjs
+          node --check scripts/mcp_http_bridge.mjs
           node --check scripts/demo_showcase.mjs
+          node --check scripts/reddit_pain_miner.mjs
+          node --check scripts/market_pulse.mjs
+          node --check scripts/marketing_audit.mjs
           node --check scripts/package_skill.mjs
           node --check scripts/eval_harness.mjs
           node --check web/app.js
@@ -47,3 +51,10 @@ jobs:
 
       - name: Run benchmark eval harness
         run: node scripts/eval_harness.mjs
+
+      - name: Run Python DCF & zero-server script smoke checks
+        run: |
+          python3 scripts/corporate_finance_dcf.py --self-test
+          node scripts/reddit_pain_miner.mjs --offline-sample > /dev/null
+          node scripts/market_pulse.mjs --offline-sample > /dev/null
+          node scripts/marketing_audit.mjs --archetype saas --max-cac 120 --headline "Cut Compliance Admin 80%" --guarantee "60-day refund" --cta "Start Trial" --has-schema > /dev/null
