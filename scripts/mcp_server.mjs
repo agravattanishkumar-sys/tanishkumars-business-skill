@@ -87,6 +87,12 @@ const TOOLS = [
           type: "string",
           enum: ["none", "low", "moderate", "high"],
         },
+        viralK: { type: "number" },
+        priceElasticity: { type: "number" },
+        habitFrequency: {
+          type: "string",
+          enum: ["daily", "weekly", "monthly", "one_off"],
+        },
         region: {
           type: "string",
           enum: ["india", "us_canada", "uk_eu", "sea", "latam", "mena"],

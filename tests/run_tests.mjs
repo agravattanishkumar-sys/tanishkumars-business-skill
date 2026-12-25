@@ -1492,4 +1492,91 @@ test("SAFE/DCF, tax cliffs, scenario conditions, Reddit miner, Marketing audit, 
   }
 });
 
+// 24. 10 New Books Integration ($100M Leads, Traction, Hacking Growth, Breakthrough Adv, Scientific Adv, Influence, Pricing Elasticity, Hooked, Lean Analytics, E-Myth, The Goal)
+test("All 10 newly added growth, pricing elasticity, habit retention & operations books work accurately", () => {
+  // Viral K cuts blended CAC; high elasticity warns; Hooked one_off & E-Myth trap fire warnings
+  const elasticSolo = evaluateViability({
+    archetype: "saas",
+    region: "us_canada",
+    price: 79,
+    directCost: 6,
+    fixedMonthly: 1800,
+    ownerDraw: 1000,
+    monthlyLabor: 0,
+    founderHoursPerWeek: 62, // >55 solo -> E_MYTH_TECHNICIAN_TRAP
+    cac: 150,
+    organicShare: 0.2,
+    viralK: 0.25, // boosts effectiveOrganicShare to 0.40 -> blendedCac = 90
+    priceElasticity: 2.2, // HIGH_PRICE_ELASTICITY_TRAP
+    habitFrequency: "one_off", // LOW_HABIT_RETENTION_RISK
+    monthlyChurn: 0.05,
+    capital: 25000,
+    targetMonthlyUnits: 60,
+  });
+  assert.equal(elasticSolo.pricingElasticity.viralKFactor, 0.25);
+  assert.equal(elasticSolo.pricingElasticity.viralEffectiveOrganicSharePct, 40);
+  assert.equal(elasticSolo.metrics.blendedCac, 90);
+  assert.equal(elasticSolo.pricingElasticity.safeToRaisePrice15Pct, false);
+  assert.ok(elasticSolo.warnings.some((w) => w.startsWith("HIGH_PRICE_ELASTICITY_TRAP")));
+  assert.ok(elasticSolo.warnings.some((w) => w.startsWith("LOW_HABIT_RETENTION_RISK")));
+  assert.ok(elasticSolo.warnings.some((w) => w.startsWith("E_MYTH_TECHNICIAN_TRAP")));
+  assert.ok(elasticSolo.operationsAndRetention.omtmAndStage.omtm.includes("Churn"));
+  assert.ok(elasticSolo.operationsAndRetention.goldrattPrimaryBottleneck.length > 10);
+
+  // CLI invalid bound checks
+  assert.throws(
+    () => evaluateViability({ price: 50, directCost: 10, capital: 5000, viralK: 1.2 }),
+    /--viral-k must be between 0 and 0.95/
+  );
+  assert.throws(
+    () => evaluateViability({ price: 50, directCost: 10, capital: 5000, priceElasticity: 6 }),
+    /--price-elasticity must be between 0 and 5/
+  );
+
+  // $100M Leads, Traction Bullseye, Breakthrough Advertising Stage 4/5 penalty, Cialdini & Scientific Tracking + Hacking Growth ICE
+  const stage4NoMech = auditMarketingAndCopy({
+    archetype: "d2c",
+    maxAllowableCac: 60,
+    targetMonthlyUnits: 300,
+    marketSophistication: 5,
+    mechanismText: "",
+    hasTracking: false,
+    headline: "Great Skincare Bundle for Everyone Daily",
+    subheadline: "Best quality serum",
+    cta: "Buy now",
+    guarantee: "No returns",
+    proofText: "Nice product",
+    hasSchema: false,
+  });
+  assert.ok(stage4NoMech.breakthroughAdvertising.verdict.startsWith("STAGE_4_5_CLAIM_FATIGUE"));
+  assert.equal(stage4NoMech.leadEngine100MLeads.requiredDailyLeads, 200);
+  assert.equal(stage4NoMech.tractionBullseye.innerRingTop3.length, 3);
+  assert.equal(stage4NoMech.cialdiniAndScientific.scientificAttributionPassed, false);
+  assert.ok(stage4NoMech.hackingGrowthIceQueue[0].iceScore >= stage4NoMech.hackingGrowthIceQueue[1].iceScore);
+
+  const stage4WithMech = auditMarketingAndCopy({
+    archetype: "saas",
+    maxAllowableCac: 150,
+    targetMonthlyUnits: 60,
+    marketSophistication: 5,
+    mechanismText: "Automated 30-second PDF COI optical expiry verifier",
+    hasTracking: true,
+    headline: "Cut COI Compliance Admin 80% in 7 Days",
+    subheadline: "Built for busy property teams",
+    cta: "Start 14-Day Free Audit",
+    guarantee: "Full 60-day refund guarantee — limited 20 onboarding slots",
+    proofText: "Used by 140+ paying firms (4.9 rating)",
+    hasSchema: true,
+  });
+  assert.equal(stage4WithMech.copyAuditScore, 100);
+  assert.equal(stage4WithMech.cialdiniAndScientific.scientificAttributionPassed, true);
+  assert.equal(stage4WithMech.cialdiniAndScientific.cialdiniTriggers.reciprocityFreeLeadMagnet, true);
+  assert.equal(stage4WithMech.cialdiniAndScientific.cialdiniTriggers.scarcityOrCapacityLimit, true);
+
+  const webHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
+  const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
+  assert.ok(webHtml.includes('id="viralK"') && webHtml.includes('id="priceElasticity"') && webHtml.includes('id="habitFrequency"'));
+  assert.ok(webJs.includes("pricingElasticity") && webJs.includes("operationsAndRetention"));
+});
+
 console.log(`\nAll ${passed} test suites passed!`);

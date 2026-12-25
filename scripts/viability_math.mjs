@@ -59,6 +59,9 @@ const VALID_FLAGS = new Set([
   "wacc",
   "exit-multiple",
   "weather-sensitivity",
+  "viral-k",
+  "price-elasticity",
+  "habit-frequency",
   "tiers",
   "self-test",
   "help",
@@ -124,6 +127,111 @@ const WEATHER_SENSITIVITY_DROP = {
   moderate: 0.22,
   high: 0.35,
 };
+
+const OMTM_BY_ARCHETYPE = {
+  saas: { omtm: "Net Revenue Retention & Monthly Churn (<5%)", targetNote: "Churn <= 5%/mo & CAC payback <= 6 mo" },
+  d2c: { omtm: "Repeat Purchase Rate (>=2.5x) & COD RTO (<=12%)", targetNote: "First-order contribution margin > CAC or 2.5x+ repeat" },
+  local: { omtm: "Peak vs. Off-Peak Capacity Utilization (>=65%) & Direct Repeat %", targetNote: "Keep direct orders >=40% and rent <=15% of sales" },
+  agency: { omtm: "Labor Efficiency Ratio (LER >=2.5x) & Retainer Renewal %", targetNote: "Track billable utilization weekly" },
+  marketplace: { omtm: "Supply Liquidity / Match Rate & Buyer Repeat (>=4x)", targetNote: "Seed 1 neighborhood/category before expanding" },
+  content: { omtm: "Owned List Conversion % (Email/WhatsApp -> Paid Offer)", targetNote: "Track subscriber-to-buyer % above social views" },
+  general: { omtm: "Contribution Margin % & 90-Day Cash Payback", targetNote: "Verify 15+ paying buyers before fixed commitments" },
+};
+
+function buildPricingElasticityAndMechanics({
+  targetMonthlyUnits,
+  realizedRevenuePerUnit,
+  directCost,
+  contributionMargin,
+  blendedCac,
+  expectedPeriods,
+  priceElasticity,
+  viralK,
+  organicShare,
+  effectiveOrganicShare,
+}) {
+  const safeUnits = Math.max(0, targetMonthlyUnits);
+  const deltaQtyUp15 = -priceElasticity * 0.15;
+  const unitsAtPlus15 = Math.max(0, Math.round(safeUnits * (1 + deltaQtyUp15)));
+  const marginAtPlus15 = realizedRevenuePerUnit * 1.15 - directCost;
+  const baseContrib =
+    safeUnits * contributionMargin - (safeUnits / expectedPeriods) * blendedCac;
+  const netAtPlus15 =
+    unitsAtPlus15 * marginAtPlus15 - (unitsAtPlus15 / expectedPeriods) * blendedCac;
+
+  const deltaQtyMinus15 = priceElasticity * 0.15;
+  const unitsAtMinus15 = Math.max(0, Math.round(safeUnits * (1 + deltaQtyMinus15)));
+  const marginAtMinus15 = realizedRevenuePerUnit * 0.85 - directCost;
+  const netAtMinus15 =
+    unitsAtMinus15 * marginAtMinus15 - (unitsAtMinus15 / expectedPeriods) * blendedCac;
+
+  return {
+    viralKFactor: viralK,
+    baseOrganicSharePct: round(organicShare * 100, 1),
+    viralEffectiveOrganicSharePct: round(effectiveOrganicShare * 100, 1),
+    priceElasticity,
+    safeToRaisePrice15Pct:
+      safeUnits === 0 ? priceElasticity < 1.5 : netAtPlus15 > baseContrib,
+    monthlyContributionAtCurrent: safeUnits > 0 ? round(baseContrib, 2) : null,
+    monthlyContributionAtPlus15Elastic: safeUnits > 0 ? round(netAtPlus15, 2) : null,
+    monthlyContributionAtMinus15Elastic: safeUnits > 0 ? round(netAtMinus15, 2) : null,
+    pricingVerdict:
+      priceElasticity >= 1.8
+        ? "HIGH_ELASTICITY: Buyers switch fast on price hikes — add Value Stack bonuses ($100M Offers) before raising price."
+        : "PRICING_HEADROOM: Raising price +15% with bundled value grows total profit faster than discounting.",
+  };
+}
+
+function buildOperationsAndRetention({
+  archetype,
+  habitFrequency,
+  monthlyChurn,
+  founderHoursPerWeek,
+  monthlyLabor,
+  contributionMargin,
+  targetMonthlyUnits,
+  breakEvenUnitsPerMonth,
+  maxMonthlyCapacity,
+  week13LowestCash,
+  workingCapital,
+  receivableDays,
+  inventoryMonths,
+}) {
+  const omtmInfo = OMTM_BY_ARCHETYPE[archetype] ?? OMTM_BY_ARCHETYPE.general;
+  const lowHabitRisk =
+    (archetype === "saas" || archetype === "content") &&
+    (habitFrequency === "one_off" || monthlyChurn >= 0.1);
+  const eMythTechnicianTrap = founderHoursPerWeek > 55 && monthlyLabor === 0;
+
+  let goldrattPrimaryBottleneck = "DEMAND_GENERATION (Hit monthly break-even sales first)";
+  if (contributionMargin <= 0) {
+    goldrattPrimaryBottleneck = "UNIT_MARGIN_LEAK (Negative profit per sale — fix price/COGS before selling more)";
+  } else if (
+    week13LowestCash < workingCapital * 0.25 ||
+    receivableDays >= 45 ||
+    inventoryMonths >= 2
+  ) {
+    goldrattPrimaryBottleneck = "WORKING_CAPITAL_CASH_LAG (Receivables/stock lockup chokes cashflow)";
+  } else if (maxMonthlyCapacity > 0 && targetMonthlyUnits >= maxMonthlyCapacity) {
+    goldrattPrimaryBottleneck = "FULFILLMENT_CAPACITY (Physically capped — automate, outsource, or raise prices)";
+  } else if (breakEvenUnitsPerMonth !== null && targetMonthlyUnits >= breakEvenUnitsPerMonth) {
+    goldrattPrimaryBottleneck = "REPEAT_RETENTION_&_DELEGATION (Systemize delivery SOPs & upsells to scale past founder)";
+  }
+
+  return {
+    omtmAndStage: omtmInfo,
+    habitFrequency,
+    lowHabitRetentionRisk: lowHabitRisk,
+    hookedNote: lowHabitRisk
+      ? "Hooked Warning: One-off usage or >=10% churn breaks subscription retention — add weekly Trigger -> Variable Reward -> Stored Data Investment loop."
+      : "Habit cadence matches offer frequency.",
+    eMythTechnicianTrap,
+    eMythNote: eMythTechnicianTrap
+      ? "E-Myth Technician Trap: Model relies on 55+ hrs/wk solo labor with $0 staff budget — document SOPs and price in future delegation."
+      : "Delegation/systemization headroom acceptable.",
+    goldrattPrimaryBottleneck,
+  };
+}
 
 const PROOF_LEVELS = {
   guessed: { isValidated: false, confidenceLabel: "Low (unvalidated guesses — run 7-day customer tests first)" },
@@ -1560,6 +1668,19 @@ export function evaluateViability(input) {
   const wacc = toNum(input.wacc, 0.15);
   const exitMultiple = toNum(input.exitMultiple, 4);
   const weatherSensitivity = String(input.weatherSensitivity ?? "none").toLowerCase();
+  const viralK = toNum(input.viralK, 0);
+  const priceElasticity = toNum(input.priceElasticity, 0.8);
+  const habitFrequency = String(input.habitFrequency ?? "monthly").toLowerCase();
+
+  if (viralK < 0 || viralK > 0.95) {
+    throw new Error("--viral-k must be between 0 and 0.95");
+  }
+  if (priceElasticity < 0 || priceElasticity > 5) {
+    throw new Error("--price-elasticity must be between 0 and 5");
+  }
+  if (!["daily", "weekly", "monthly", "one_off"].includes(habitFrequency)) {
+    throw new Error("--habit-frequency must be one of: daily, weekly, monthly, one_off");
+  }
 
   if (raiseAmount < 0 || valuationCap < 0) {
     throw new Error("SAFE raise amount and valuation cap cannot be negative");
@@ -1694,6 +1815,8 @@ export function evaluateViability(input) {
   const debtSharePct =
     totalStartingFunds > 0 ? (loanAmount / totalStartingFunds) * 100 : 0;
   const monthlyEmi = computeMonthlyEmi(loanAmount, loanApr, loanTermMonths);
+  const effectiveOrganicShare =
+    viralK > 0 ? Math.min(0.95, organicShare + (1 - organicShare) * viralK) : organicShare;
 
   const metrics = computeCase({
     price,
@@ -1707,7 +1830,7 @@ export function evaluateViability(input) {
     fixedMonthly: effectiveFixedMonthly,
     monthlyEmi,
     cac,
-    organicShare,
+    organicShare: effectiveOrganicShare,
     monthlyChurn,
     repeatPurchases,
     workingCapital,
@@ -2256,6 +2379,56 @@ export function evaluateViability(input) {
     );
   }
 
+  const pricingElasticity = buildPricingElasticityAndMechanics({
+    targetMonthlyUnits: cappedTarget,
+    realizedRevenuePerUnit: metrics.realizedRevenuePerUnit,
+    directCost,
+    contributionMargin: metrics.contributionMargin,
+    blendedCac: metrics.blendedCac,
+    expectedPeriods: metrics.expectedCustomerPeriods,
+    priceElasticity,
+    viralK,
+    organicShare,
+    effectiveOrganicShare,
+  });
+  if (priceElasticity >= 1.8 && cappedTarget > 0 && !pricingElasticity.safeToRaisePrice15Pct) {
+    warnings.push(
+      `HIGH_PRICE_ELASTICITY_TRAP: At elasticity ${priceElasticity}, a +15% price hike cuts net contribution—stack bonuses ($100M Offers) before raising price.`
+    );
+  }
+
+  let week13CashLow = workingCapital;
+  if (sim12?.monthly) {
+    for (const m of sim12.monthly.slice(0, 3)) {
+      if (m.endingCash < week13CashLow) week13CashLow = m.endingCash;
+    }
+  }
+  const operationsAndRetention = buildOperationsAndRetention({
+    archetype,
+    habitFrequency,
+    monthlyChurn,
+    founderHoursPerWeek,
+    monthlyLabor,
+    contributionMargin: metrics.contributionMargin,
+    targetMonthlyUnits: cappedTarget,
+    breakEvenUnitsPerMonth: metrics.breakEvenUnitsPerMonth,
+    maxMonthlyCapacity,
+    week13LowestCash: week13CashLow,
+    workingCapital,
+    receivableDays,
+    inventoryMonths,
+  });
+  if (operationsAndRetention.lowHabitRetentionRisk) {
+    warnings.push(
+      "LOW_HABIT_RETENTION_RISK: One-off usage or >=10% churn hurts compounding—engineer a Hooked Trigger -> Reward -> Investment loop."
+    );
+  }
+  if (operationsAndRetention.eMythTechnicianTrap) {
+    warnings.push(
+      `E_MYTH_TECHNICIAN_TRAP: Working ${founderHoursPerWeek} hrs/wk solo with 0 staff budget builds a stressful job, not a scalable system—document SOPs early.`
+    );
+  }
+
   const recommendedDirectiveCap =
     fatalDealBreakers.length > 0
       ? "KILL"
@@ -2447,6 +2620,8 @@ export function evaluateViability(input) {
       targetMonthlyUnits: cappedTarget,
       weatherSensitivity,
     }),
+    pricingElasticity,
+    operationsAndRetention,
     simulatorShareUrl: buildSimulatorHash({
       archetype,
       region,
@@ -2587,6 +2762,9 @@ Options:
   --wacc <0.01..0.6>              Discount rate (WACC) for 5-yr DCF valuation (default 0.15)
   --exit-multiple <0..50>         Year-5 cashflow exit multiple for terminal value (default 4)
   --weather-sensitivity <level>   none | low | moderate | high (weather downturn check)
+  --viral-k <0..0.95>             Viral coefficient K-factor lowering blended CAC via referrals (default 0)
+  --price-elasticity <0..5>       Demand sensitivity to price hikes (default 0.8; flags >=1.8)
+  --habit-frequency <freq>        daily | weekly | monthly | one_off (Hooked retention check)
   --tiers <json>                  JSON array of {price, directCost, share} bundles summing to 1.0
   --self-test                     Run built-in verification test
   --help                        Show this help`);
@@ -2666,6 +2844,9 @@ if (isMain) {
       wacc: args.wacc ?? 0.15,
       exitMultiple: args["exit-multiple"] ?? 4,
       weatherSensitivity: args["weather-sensitivity"] ?? "none",
+      viralK: args["viral-k"] ?? 0,
+      priceElasticity: args["price-elasticity"] ?? 0.8,
+      habitFrequency: args["habit-frequency"] ?? "monthly",
       tiers: args.tiers ?? null,
     });
     console.log(JSON.stringify(result, null, 2));

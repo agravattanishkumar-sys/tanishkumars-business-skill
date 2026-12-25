@@ -309,6 +309,23 @@
             DCF WACC (e.g. 0.15 = 15%)
             <input id="wacc" type="number" step="0.01" min="0.01" max="0.6" value="0.15" />
           </label>
+          <label>
+            Viral K-Factor (0–0.95 referrals)
+            <input id="viralK" type="number" step="0.05" min="0" max="0.95" value="0" />
+          </label>
+          <label>
+            Price Elasticity (0.8 = low, 2+ = high)
+            <input id="priceElasticity" type="number" step="0.1" min="0" max="5" value="0.8" />
+          </label>
+          <label>
+            Habit / Repeat Frequency (Hooked)
+            <select id="habitFrequency">
+              <option value="monthly">Monthly</option>
+              <option value="weekly">Weekly</option>
+              <option value="daily">Daily</option>
+              <option value="one_off">One-Off (Low Habit)</option>
+            </select>
+          </label>
         </div>
 
         <h3>Strategy Pitch (Bad-Strategy &amp; Moat Check)</h3>

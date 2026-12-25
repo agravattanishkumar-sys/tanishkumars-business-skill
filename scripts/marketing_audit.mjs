@@ -50,6 +50,11 @@ const CHANNEL_PATHS = {
 export function auditMarketingAndCopy({
   archetype = "general",
   maxAllowableCac = 0,
+  targetMonthlyUnits = 0,
+  leadToSaleRate = 0.05,
+  marketSophistication = 2,
+  mechanismText = "",
+  hasTracking = false,
   headline = "",
   subheadline = "",
   cta = "",
@@ -59,13 +64,15 @@ export function auditMarketingAndCopy({
   targetBuyer = "target customers",
   dreamOutcome = "measurable result fast",
 } = {}) {
-  const fullText = `${headline} ${subheadline} ${cta} ${guarantee} ${proofText}`.trim();
+  const fullText = `${headline} ${subheadline} ${cta} ${guarantee} ${proofText} ${mechanismText}`.trim();
   const hasNumberOrTimeframe = /\d+|%|day|week|hour|min|₹|\$/i.test(fullText);
   const hasSpecificOutcome = headline.trim().length >= 18;
   const hasUrgentCta = /start|book|reserve|get|claim|audit|order|try/i.test(cta);
   const hasRiskReversal = /refund|guarantee|free|cancel|no risk|money back/i.test(guarantee);
   const hasProof = /\d+|review|client|case|verified|pre-order|rating/i.test(proofText);
   const noAiFluff = !/synergy|revolutionize|world-class|game-changer|unlock potential|delve/i.test(fullText);
+  const hasMechanism = mechanismText.trim().length >= 8;
+  const sophisticationPenalty = Number(marketSophistication) >= 4 && !hasMechanism ? 15 : 0;
 
   const breakdown = {
     headlineSpecificity: hasSpecificOutcome ? 20 : 8,
@@ -75,13 +82,80 @@ export function auditMarketingAndCopy({
     socialProof: hasProof ? 15 : 4,
     seoAeoGeoReadiness: hasSchema ? 10 : 3,
     antiSlopHumanVoice: noAiFluff ? 5 : 0,
+    sophisticationMechanismPenalty: -sophisticationPenalty,
   };
 
-  const score = Object.values(breakdown).reduce((a, b) => a + b, 0);
+  const score = Math.max(0, Object.values(breakdown).reduce((a, b) => a + b, 0));
   const grade = score >= 80 ? "STRONG" : score >= 60 ? "NEEDS_POLISH" : "WEAK_REWRITE";
 
   const pathGuide = CHANNEL_PATHS[archetype] ?? CHANNEL_PATHS.general;
   const paidAdsViable = maxAllowableCac >= 25;
+
+  // $100M Leads: Lead Velocity & Rule of 100
+  const safeConv = Math.min(0.8, Math.max(0.005, leadToSaleRate));
+  const requiredDailyLeads =
+    targetMonthlyUnits > 0 ? Math.ceil(targetMonthlyUnits / (30 * safeConv)) : null;
+
+  const leadEngine100MLeads = {
+    targetMonthlyUnits: targetMonthlyUnits || null,
+    assumedLeadToSalePct: Math.round(safeConv * 1000) / 10,
+    requiredDailyLeads,
+    coreFourMethods: [
+      "1) Warm Outreach (first 20-50 contacts via Rule of 100 — zero cash risk)",
+      "2) Cold Outreach (personalized problem audit / direct voice or Loom)",
+      "3) Free Content (problem-solving posts + Search/YouTube/Reels SEO)",
+      paidAdsViable
+        ? `4) Paid Ads (safe ONLY under maxAllowableCac=${maxAllowableCac})`
+        : "4) Paid Ads BLOCKED (margin too thin — master Core 1-3 first)",
+    ],
+    ruleOf100Target:
+      "Commit daily to 100 reachouts OR 100 mins content creation OR capped paid spend every day for 30 days before judging a channel.",
+  };
+
+  // Traction: 19-Channel Bullseye Shootout
+  const tractionBullseye = {
+    innerRingTop3: [...pathGuide.bestPrimary, pathGuide.bestSocial[0]],
+    shootoutProtocol:
+      "Run 3 cheap $50-$200 parallel micro-tests across those 3 Inner Ring channels for 7-14 days, keep ONLY the #1 cheapest CAC winner, and kill the other 2.",
+  };
+
+  // Breakthrough Advertising: Market Sophistication 1-5
+  const sophLevel = Math.min(5, Math.max(1, Math.round(Number(marketSophistication) || 2)));
+  const breakthroughAdvertising = {
+    marketSophisticationStage: sophLevel,
+    hasUniqueMechanism: hasMechanism,
+    verdict:
+      sophLevel >= 4 && !hasMechanism
+        ? "STAGE_4_5_CLAIM_FATIGUE: Buyers have heard every promise — stop saying 'best quality' and name your Unique Mechanism + proof!"
+        : sophLevel >= 4
+          ? "Differentiated Unique Mechanism aligns well with a crowded Stage 4-5 market."
+          : "Stage 1-3 market: clear, specific outcome + fast timeframe converts well.",
+  };
+
+  // Influence (Cialdini) & Scientific Advertising (Hopkins)
+  const hasReciprocity = /free|audit|guide|bonus|sample|checklist|trial/i.test(fullText);
+  const hasScarcity = /limit|slot|batch|weekly|first \d+|before/i.test(fullText);
+  const cialdiniAndScientific = {
+    cialdiniTriggers: {
+      reciprocityFreeLeadMagnet: hasReciprocity,
+      socialProofNumbers: hasProof,
+      scarcityOrCapacityLimit: hasScarcity,
+      authorityOrGuarantee: hasRiskReversal,
+    },
+    scientificAttributionPassed: Boolean(hasTracking),
+    scientificAdvertisingRule: hasTracking
+      ? "Tracked attribution active (UTM / coupon / call code) — evaluate campaigns weekly on ROI."
+      : "WARNING (Scientific Advertising): Add unique coupon code, QR, or UTM tracking to every channel before spending money.",
+  };
+
+  // Hacking Growth: ICE Experiment Ranking (Impact * Confidence * Ease)
+  const hackingGrowthIceQueue = [
+    { experiment: "Rewrite headline + Named Unique Mechanism + Conditional Guarantee", impact: 9, confidence: 8, ease: 9 },
+    { experiment: "Run 3-Channel Bullseye $50-$200 micro-shootout + QR direct coupon", impact: 8, confidence: 7, ease: 8 },
+    { experiment: "Add Day-1 post-purchase referral incentive (raise viral K-factor)", impact: 8, confidence: 6, ease: 7 },
+  ]
+    .map((e) => ({ ...e, iceScore: e.impact * e.confidence * e.ease }))
+    .sort((a, b) => b.iceScore - a.iceScore);
 
   const hooks18Sample = [
     `Stop losing money on [old workaround] — ${dreamOutcome} in 7 days`,
@@ -118,6 +192,11 @@ export function auditMarketingAndCopy({
       bestSocialChannels: pathGuide.bestSocial,
       channelToAvoid: pathGuide.avoidIfLowCac,
     },
+    leadEngine100MLeads,
+    tractionBullseye,
+    breakthroughAdvertising,
+    cialdiniAndScientific,
+    hackingGrowthIceQueue,
     seoAeoGeoChecklist: [
       "Include exact pricing, city/region & FAQs in visible HTML (never trapped in images/PDFs) so ChatGPT/Perplexity/Gemini answer engines cite you.",
       "Embed valid JSON-LD Schema markup (LocalBusiness / Product / SoftwareApplication + FAQPage).",
@@ -142,7 +221,7 @@ if (isMain) {
   const args = process.argv.slice(2);
   if (args.includes("--help") || args.includes("-h")) {
     console.log(
-      "Usage: node scripts/marketing_audit.mjs [--archetype saas] [--max-cac 120] [--headline <text>] [--guarantee <text>] [--cta <text>] [--has-schema]"
+      "Usage: node scripts/marketing_audit.mjs [--archetype saas] [--max-cac 120] [--target-monthly-units 100] [--sophistication 1..5] [--mechanism <text>] [--headline <text>] [--guarantee <text>] [--cta <text>] [--has-tracking] [--has-schema]"
     );
     process.exit(0);
   }
@@ -153,6 +232,11 @@ if (isMain) {
   const out = auditMarketingAndCopy({
     archetype: get("--archetype", "general"),
     maxAllowableCac: Number(get("--max-cac", "0")) || 0,
+    targetMonthlyUnits: Number(get("--target-monthly-units", "0")) || 0,
+    leadToSaleRate: Number(get("--lead-conv", "0.05")) || 0.05,
+    marketSophistication: Number(get("--sophistication", "2")) || 2,
+    mechanismText: get("--mechanism", ""),
+    hasTracking: args.includes("--has-tracking"),
     headline: get("--headline", ""),
     subheadline: get("--subheadline", ""),
     cta: get("--cta", ""),

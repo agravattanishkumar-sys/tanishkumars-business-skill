@@ -499,5 +499,13 @@
       "indirectTax": "UAE/KSA VAT mandatory registration (AED 375k / SAR 375k)",
       "corporateTax": "UAE 9% Corporate Tax above AED 375k taxable profit"
     }
+  },
+  "omtmByArchetype": {
+    "saas": "Net Revenue Retention & Monthly Churn (<=5%)",
+    "d2c": "Repeat Purchase Rate (>=2.5x) & COD RTO (<=12%)",
+    "local": "Peak vs. Off-Peak Capacity Utilization (>=65%) & Direct Order %",
+    "agency": "Labor Efficiency Ratio (LER >=2.5x) & Retainer Renewal %",
+    "marketplace": "Hyper-local Liquidity Match Rate & Buyer Repeat (>=4x)",
+    "content": "Owned Email/WhatsApp Conversion % to Paid Offers"
   }
 }

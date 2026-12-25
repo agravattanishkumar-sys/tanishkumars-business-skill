@@ -50,6 +50,9 @@ const FIELDS = [
   "raiseAmount",
   "valuationCap",
   "wacc",
+  "viralK",
+  "priceElasticity",
+  "habitFrequency",
   "strategyPitch",
   "seasonality",
 ];
@@ -161,6 +164,9 @@ function applyPreset(input) {
     raiseAmount: 0,
     valuationCap: 0,
     wacc: 0.15,
+    viralK: 0,
+    priceElasticity: 0.8,
+    habitFrequency: "monthly",
     strategyPitch: "",
     seasonality: "flat",
   };
@@ -246,6 +252,9 @@ function readInput() {
     raiseAmount: Number(el("raiseAmount").value),
     valuationCap: Number(el("valuationCap").value),
     wacc: Number(el("wacc").value) || 0.15,
+    viralK: Number(el("viralK").value),
+    priceElasticity: Number(el("priceElasticity").value),
+    habitFrequency: el("habitFrequency").value,
     strategyPitch: el("strategyPitch").value,
     seasonality: el("seasonality").value,
     tiers,
@@ -622,6 +631,8 @@ function renderScenarioConditions(res) {
   const sc = res.scenarioConditions;
   const tc = res.taxAndCompliance;
   const eq = res.equityAndDcf;
+  const pe = res.pricingElasticity;
+  const op = res.operationsAndRetention;
   el("scenarioConditionsBox").innerHTML = `
     <div class="insight-box">
       <h4>Market Boom vs. Recession</h4>
@@ -638,17 +649,17 @@ function renderScenarioConditions(res) {
       </ul>
     </div>
     <div class="insight-box">
-      <h4>Statutory Tax Cliff &amp; 13-Wk Trough</h4>
+      <h4>Statutory Tax Cliff, 13-Wk Trough &amp; DCF</h4>
       <ul>
         <li><strong>Tax Cliff:</strong> ${escapeHtml(tc.indirectTaxRule)} (${tc.crossesTaxCliff ? "CROSSED" : "Under Cliff"})</li>
-        <li><strong>13-Week Cash Trough:</strong> ${escapeHtml(fmtMoney(eq.week13LowestCash))} (Month ${escapeHtml(eq.week13LowestMonth)})</li>
+        <li><strong>13-Week Trough / DCF:</strong> ${escapeHtml(fmtMoney(eq.week13LowestCash))} / ${escapeHtml(fmtMoney(eq.enterpriseValueDcf))} (${escapeHtml(eq.founderOwnershipAfterRoundPct)}% owned)</li>
       </ul>
     </div>
     <div class="insight-box">
-      <h4>5-Yr DCF Valuation vs. SAFE Dilution</h4>
+      <h4>Viral K, Pricing Elasticity, OMTM &amp; Bottleneck</h4>
       <ul>
-        <li><strong>DCF Enterprise Value:</strong> ${escapeHtml(fmtMoney(eq.enterpriseValueDcf))} (${escapeHtml(eq.waccPct)}% WACC)</li>
-        <li><strong>Founder Ownership:</strong> ${escapeHtml(eq.founderOwnershipAfterRoundPct)}% (${escapeHtml(eq.safeDilutionPct)}% SAFE dilution)</li>
+        <li><strong>Viral K &amp; Elasticity:</strong> K=${escapeHtml(pe.viralKFactor)} (${escapeHtml(pe.viralEffectiveOrganicSharePct)}% organic) | ${escapeHtml(pe.pricingVerdict)}</li>
+        <li><strong>OMTM &amp; Goldratt Constraint:</strong> ${escapeHtml(op.omtmAndStage.omtm)} | Bottleneck: ${escapeHtml(op.goldrattPrimaryBottleneck)}</li>
       </ul>
     </div>
   `;
