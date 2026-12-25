@@ -8,6 +8,7 @@
  *   node scripts/package_skill.mjs
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
@@ -196,6 +197,18 @@ export function buildReleaseZips() {
   };
 }
 
+export function syncLocalSkillDir(targetDir = path.join(os.homedir(), ".claude", "skills", "business-validator")) {
+  fs.rmSync(targetDir, { recursive: true, force: true });
+  fs.mkdirSync(targetDir, { recursive: true });
+  for (const item of SKILL_ITEMS) {
+    const src = path.join(REPO_ROOT, item);
+    if (fs.existsSync(src)) {
+      copyFiltered(src, path.join(targetDir, item), SKILL_EXCLUDED_FILES);
+    }
+  }
+  return targetDir;
+}
+
 const isMain =
   Boolean(process.argv[1]) &&
   (import.meta.url === `file:///${process.argv[1].replace(/\\/g, "/")}` ||
@@ -203,11 +216,17 @@ const isMain =
 
 if (isMain) {
   if (process.argv.includes("--help") || process.argv.includes("-h")) {
-    console.log("Usage: node scripts/package_skill.mjs [--help]  (builds dist/business-validator-skill.zip & plugin ZIP)");
+    console.log(
+      "Usage: node scripts/package_skill.mjs [--sync-local] [--help]  (builds ZIPs & optionally syncs ~/.claude/skills/business-validator)"
+    );
     process.exit(0);
   }
   const out = buildReleaseZips();
   console.log("Created release ZIP archives:");
   console.log(`  1. Claude Skill ZIP  : ${out.skillZipPath} (${out.skillZipBytes} bytes)`);
   console.log(`  2. Full Plugin ZIP   : ${out.pluginZipPath} (${out.pluginZipBytes} bytes)`);
+  if (process.argv.includes("--sync-local")) {
+    const synced = syncLocalSkillDir();
+    console.log(`  3. Synced Claude Skill dir: ${synced}`);
+  }
 }

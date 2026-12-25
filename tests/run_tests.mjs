@@ -16,7 +16,7 @@ import {
 import { handleJsonRpc } from "../scripts/mcp_server.mjs";
 import { createWebServer } from "../bin/business-validator.mjs";
 import { runBookDemoShowcase } from "../scripts/demo_showcase.mjs";
-import { buildReleaseZips } from "../scripts/package_skill.mjs";
+import { buildReleaseZips, syncLocalSkillDir } from "../scripts/package_skill.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -775,6 +775,11 @@ try {
   const homeBody = await homeRes.text();
   assert.match(homeBody, /Business Validator/);
 
+  const cssRes = await fetch(`${base}/web/styles.css`);
+  assert.equal(cssRes.status, 200);
+  const demoRes = await fetch(`${base}/web/demo.html`);
+  assert.equal(demoRes.status, 200);
+
   const mathRes = await fetch(`${base}/scripts/viability_math.mjs`);
   assert.equal(mathRes.status, 200);
 
@@ -1338,9 +1343,20 @@ test("Security hardening (CWE-1236, XSS, MCP prototype, bounds) & SKILL blueprin
   assert.match(skillMd, /Verification Gate Before Replying/);
   assert.ok(skillMd.split(/\r?\n/).length <= 120, `SKILL.md is ${skillMd.split(/\r?\n/).length} lines`);
 
-  // Skill ZIP no-clutter verification: no README.md, no .claude-plugin, no package_skill.mjs
+  // Skill ZIP no-clutter verification & syncLocalSkillDir helper
   const pkgScript = fs.readFileSync(path.join(REPO_ROOT, "scripts", "package_skill.mjs"), "utf8");
   assert.ok(pkgScript.includes('SKILL_EXCLUDED_FILES = new Set(["package_skill.mjs", "eval_harness.mjs"])'));
+  const syncTmp = fs.mkdtempSync(path.join(REPO_ROOT, ".tmp-sync-"));
+  try {
+    syncLocalSkillDir(syncTmp);
+    const repoSkill = fs.readFileSync(path.join(REPO_ROOT, "SKILL.md"), "utf8");
+    const syncedSkill = fs.readFileSync(path.join(syncTmp, "SKILL.md"), "utf8");
+    assert.equal(syncedSkill, repoSkill);
+    assert.ok(fs.existsSync(path.join(syncTmp, "scripts", "viability_math.mjs")));
+    assert.ok(!fs.existsSync(path.join(syncTmp, "README.md")));
+  } finally {
+    fs.rmSync(syncTmp, { recursive: true, force: true });
+  }
 });
 
 console.log(`\nAll ${passed} test suites passed!`);

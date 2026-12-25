@@ -89,7 +89,18 @@ export function createWebServer() {
       return;
     }
 
-    let relPath = rawPath === "/" ? "web/index.html" : rawPath.replace(/^\/+/, "");
+    if (rawPath === "/" || rawPath === "/index.html") {
+      res.writeHead(302, { ...securityHeaders, Location: "/web/index.html" });
+      res.end();
+      return;
+    }
+    if (rawPath === "/demo.html") {
+      res.writeHead(302, { ...securityHeaders, Location: "/web/demo.html" });
+      res.end();
+      return;
+    }
+
+    let relPath = rawPath.replace(/^\/+/, "");
     relPath = path.posix.normalize(relPath);
 
     if (
@@ -139,7 +150,8 @@ export function createWebServer() {
 function startWebServer(port = 4173) {
   const server = createWebServer();
   server.listen(port, "127.0.0.1", () => {
-    console.log(`Business Validator Web Simulator running at http://127.0.0.1:${port}/`);
+    console.log(`Business Validator Web Simulator running at http://127.0.0.1:${port}/web/index.html`);
+    console.log(`Interactive Book Demo running at        http://127.0.0.1:${port}/web/demo.html`);
     console.log("Press Ctrl+C to stop.");
   });
   return server;
