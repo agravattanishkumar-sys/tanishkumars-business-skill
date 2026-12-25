@@ -195,7 +195,10 @@ const ERRC_BY_ARCHETYPE = {
 
 export function evaluateStrategyArchitecture(input, baselineRes) {
   const archetype = String(input.archetype ?? "general").toLowerCase();
-  const pitch = String(input.strategyPitch ?? "").trim();
+  const pitch = String(input.strategyPitch ?? "")
+    .replace(/[\u0000-\u001F\u007F]/g, " ")
+    .trim()
+    .slice(0, 500);
   const m = baselineRes.metrics;
   const s = baselineRes.scenarios.stressCase;
 
@@ -258,7 +261,8 @@ export function evaluateStrategyArchitecture(input, baselineRes) {
   };
 
   // 3. Hamilton Helmer: 7 Powers (Moat & Copycat Resistance)
-  const explicitMoats = new Set(Array.isArray(input.moats) ? input.moats.map((x) => String(x).toLowerCase()) : []);
+  const rawMoats = Array.isArray(input.moats) ? input.moats.slice(0, 20) : [];
+  const explicitMoats = new Set(rawMoats.map((x) => String(x).toLowerCase()));
   const powers = {
     scaleEconomies: explicitMoats.has("scale") || ((input.targetMonthlyUnits ?? 0) >= 1000 && m.contributionMarginPct >= 55),
     networkEconomies: explicitMoats.has("network") || (archetype === "marketplace" && (input.repeat ?? 1) >= 4),

@@ -8,7 +8,8 @@ description: >-
   second-order adversarial reasoning, and forecasts 6-month, 1-2 year, and
   3-5 year sustainability (Go / Pivot / Kill). Use when a user pitches a
   business, asks if it will survive or fail, wants local competitor catch
-  detection, or wants to test a strategy and long-term sustainability.
+  detection, or wants to test a strategy and long-term sustainability. Do NOT
+  use for general coding/debugging, stock/crypto trading, resume writing, or tax filing.
 ---
 
 # Business Validator, Catch Finder & Sustainability Predictor
@@ -104,5 +105,6 @@ Output the complete assessment following [Verdict Rubric](./references/verdict-r
 - **Sustainability Prediction** (`0–6 Months`, `6–24 Months`, `2–5 Years`, exact `sustainability5Years` survival years, `survivalProbability` 2-yr/5-yr %, and biggest risk driver).
 - **Loans, Personal Loss Survival, Government Permits, Stop-Loss & Precautions** (when to borrow/safe debt %, whether the founder personally survives if the business loses money, credit/property collateral risks, Day-1 vs. threshold permits, **exact Day/Loss Stop-Loss Quit-Early rule**, and safeguards from [Government Permits & Precautions](./references/government-permits-and-precautions.md)).
 - **Sources & Websites Checked** (transparent list of every site/page inspected).
+- **Verification Gate Before Replying:** Confirm [viability_math.mjs](./scripts/viability_math.mjs) ran (when Node.js is available), no invented URLs/competitors, no PII/secrets sent to search, and every verdict respects `guardrails.recommendedDirectiveCap`.
 
 See [Sample Evaluation](./examples/sample-evaluation.md) (`KILL` D2C), [SaaS GO Example](./examples/saas-go-evaluation.md), [Cloud Kitchen PIVOT Example](./examples/cloud-kitchen-pivot-evaluation.md), [Real-World Case Studies](./examples/case-studies.md), and [90-Second Video Demo](./examples/video-demo-walkthrough.md) for expected depth across verdicts.

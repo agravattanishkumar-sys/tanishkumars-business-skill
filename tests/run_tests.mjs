@@ -8,6 +8,7 @@ import { evaluateViability } from "../scripts/viability_math.mjs";
 import { runBacktest } from "../scripts/backtest_archetypes.mjs";
 import { backtestStrategies, matchAdvertisingTactics } from "../scripts/strategy_backtest.mjs";
 import {
+  csvCell,
   generate60MonthCsv,
   generatePitchOutlineMarkdown,
   generateSmokeTestLandingHtml,
@@ -791,6 +792,15 @@ try {
   const missingRes = await fetch(`${base}/web/nonexistent.html`);
   assert.equal(missingRes.status, 404);
 
+  // Security headers, HTTP method guard, and directory read blocking
+  assert.equal(homeRes.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(homeRes.headers.get("x-frame-options"), "DENY");
+  assert.ok(homeRes.headers.get("content-security-policy").includes("frame-ancestors 'none'"));
+  const postRes = await fetch(`${base}/`, { method: "POST" });
+  assert.equal(postRes.status, 405);
+  const dirRes = await fetch(`${base}/web/`);
+  assert.ok(dirRes.status === 403 || dirRes.status === 404);
+
   passed += 1;
   console.log("PASS: Web Simulator HTTP server & path-traversal checks work");
 } finally {
@@ -1283,6 +1293,54 @@ test("Co-founder governance, simulatorShareUrl, plugin manifests & ZIP packager 
     });
     assert.match(out, /Usage:/i, `${scriptName} --help did not print Usage`);
   }
+});
+
+// 22. Security hardening & universal SKILL.md no-clutter blueprint compliance
+test("Security hardening (CWE-1236, XSS, MCP prototype, bounds) & SKILL blueprint pass", () => {
+  // CSV formula injection protection while keeping numeric negatives untouched
+  assert.equal(csvCell("=CMD('calc')"), "'=CMD('calc')");
+  assert.equal(csvCell("=1+1,2"), `"'=1+1,2"`);
+  assert.equal(csvCell("+SUM(A1:A2)"), "'+SUM(A1:A2)");
+  assert.equal(csvCell("@IMPORTXML()"), "'@IMPORTXML()");
+  assert.equal(csvCell("-1234.56"), "-1234.56");
+
+  // MCP prototype-pollution / Object.hasOwn lookup defense
+  const protoResp = handleJsonRpc({
+    jsonrpc: "2.0",
+    id: 99,
+    method: "tools/call",
+    params: {
+      name: "get_industry_benchmarks",
+      arguments: { region: "india", archetype: "constructor" },
+    },
+  });
+  assert.equal(protoResp.result.isError, false);
+  const protoPayload = JSON.parse(protoResp.result.content[0].text);
+  assert.equal(protoPayload.recommendedBuyerWedges, null);
+  assert.equal(protoPayload.bestLocationZones, null);
+
+  // Oversized tiers array rejected
+  const tooManyTiers = Array.from({ length: 21 }, () => ({ price: 50, directCost: 10, share: 1 / 21 }));
+  assert.throws(
+    () => evaluateViability({ price: 50, directCost: 10, capital: 5000, tiers: tooManyTiers }),
+    /at most 20 tiers/
+  );
+
+  // Web UI HTML escaping against DOM XSS
+  const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
+  const demoHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "demo.html"), "utf8");
+  assert.ok(webJs.includes("function escapeHtml(") && webJs.includes("escapeHtml(arch.rumeltKernel.diagnosis)"));
+  assert.ok(demoHtml.includes("function escapeHtml(") && demoHtml.includes("escapeHtml(breakers[0])"));
+
+  // SKILL.md negative triggers, Verification Gate, and <=120 line budget
+  const skillMd = fs.readFileSync(path.join(REPO_ROOT, "SKILL.md"), "utf8");
+  assert.match(skillMd, /Do NOT\s+use for/i);
+  assert.match(skillMd, /Verification Gate Before Replying/);
+  assert.ok(skillMd.split(/\r?\n/).length <= 120, `SKILL.md is ${skillMd.split(/\r?\n/).length} lines`);
+
+  // Skill ZIP no-clutter verification: no README.md, no .claude-plugin, no package_skill.mjs
+  const pkgScript = fs.readFileSync(path.join(REPO_ROOT, "scripts", "package_skill.mjs"), "utf8");
+  assert.ok(pkgScript.includes('SKILL_EXCLUDED_FILES = new Set(["package_skill.mjs", "eval_harness.mjs"])'));
 });
 
 console.log(`\nAll ${passed} test suites passed!`);

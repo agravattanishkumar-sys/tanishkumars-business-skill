@@ -174,7 +174,21 @@ const TOOLS = [
   },
 ];
 
-function handleToolCall(name, args = {}) {
+function sanitizeArgs(raw) {
+  if (raw === undefined || raw === null) return Object.create(null);
+  if (typeof raw !== "object" || Array.isArray(raw)) {
+    throw new Error("Tool arguments must be a JSON object");
+  }
+  const clean = Object.create(null);
+  for (const [k, v] of Object.entries(raw)) {
+    if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
+    clean[k] = v;
+  }
+  return clean;
+}
+
+function handleToolCall(name, rawArgs = {}) {
+  const args = sanitizeArgs(rawArgs);
   if (name === "evaluate_business_viability") {
     return evaluateViability(args);
   }
@@ -188,18 +202,26 @@ function handleToolCall(name, args = {}) {
     const db = loadBenchmarks();
     const regionKey = args.region ? String(args.region).toLowerCase() : null;
     const archKey = args.archetype ? String(args.archetype).toLowerCase() : null;
-    if (regionKey && !db.regions[regionKey]) {
+    if (regionKey && !Object.hasOwn(db.regions, regionKey)) {
       throw new Error(`Unknown region: ${regionKey}. Available: ${Object.keys(db.regions).join(", ")}`);
     }
     const regionData = regionKey ? db.regions[regionKey] : db.regions;
     const archetypeData =
-      regionKey && archKey ? db.regions[regionKey].archetypes[archKey] ?? null : null;
+      regionKey && archKey && Object.hasOwn(db.regions[regionKey].archetypes, archKey)
+        ? db.regions[regionKey].archetypes[archKey]
+        : null;
     return {
       region: regionKey,
       archetype: archKey,
       benchmarks: archetypeData ?? regionData,
-      recommendedBuyerWedges: archKey ? db.buyerWedgePlaybook[archKey] ?? null : db.buyerWedgePlaybook,
-      bestLocationZones: archKey ? db.bestLocationZones?.[archKey] ?? null : db.bestLocationZones ?? null,
+      recommendedBuyerWedges: archKey
+        ? (Object.hasOwn(db.buyerWedgePlaybook, archKey) ? db.buyerWedgePlaybook[archKey] : null)
+        : db.buyerWedgePlaybook,
+      bestLocationZones: archKey
+        ? (db.bestLocationZones && Object.hasOwn(db.bestLocationZones, archKey)
+            ? db.bestLocationZones[archKey]
+            : null)
+        : (db.bestLocationZones ?? null),
     };
   }
   throw new Error(`Unknown tool: ${name}`);
@@ -297,6 +319,16 @@ if (isMain) {
   rl.on("line", (line) => {
     const trimmed = line.trim();
     if (!trimmed) return;
+    if (Buffer.byteLength(trimmed, "utf8") > 1_000_000) {
+      process.stdout.write(
+        `${JSON.stringify({
+          jsonrpc: "2.0",
+          id: null,
+          error: { code: -32600, message: "Request too large" },
+        })}\n`
+      );
+      return;
+    }
     let parsed;
     try {
       parsed = JSON.parse(trimmed);

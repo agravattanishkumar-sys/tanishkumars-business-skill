@@ -80,6 +80,15 @@ function el(id) {
   return document.getElementById(id);
 }
 
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function fmt(n) {
   if (n === null || n === undefined) return "N/A";
   return Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 });
@@ -334,64 +343,64 @@ function renderStrategyBacktest(input) {
     <div class="insight-box">
       <h4>Rumelt Kernel &amp; Playing to Win</h4>
       <ul>
-        <li><strong>Kernel Status:</strong> ${arch.rumeltKernel.passesKernel ? "GOOD STRATEGY (Passes Kernel)" : arch.rumeltKernel.badStrategyFlags.join(" | ")}</li>
-        <li><strong>#1 Diagnosis:</strong> ${arch.rumeltKernel.diagnosis}</li>
-        <li><strong>How to Win:</strong> ${arch.playingToWin.howToWin}</li>
+        <li><strong>Kernel Status:</strong> ${arch.rumeltKernel.passesKernel ? "GOOD STRATEGY (Passes Kernel)" : escapeHtml(arch.rumeltKernel.badStrategyFlags.join(" | "))}</li>
+        <li><strong>#1 Diagnosis:</strong> ${escapeHtml(arch.rumeltKernel.diagnosis)}</li>
+        <li><strong>How to Win:</strong> ${escapeHtml(arch.playingToWin.howToWin)}</li>
       </ul>
     </div>
     <div class="insight-box">
-      <h4>7 Powers Moat (${arch.sevenPowers.powersCount}/7 Active)</h4>
+      <h4>7 Powers Moat (${escapeHtml(arch.sevenPowers.powersCount)}/7 Active)</h4>
       <ul>
-        <li><strong>Copycat Risk:</strong> ${arch.sevenPowers.copycatRisk}</li>
-        <li><strong>Active Moats:</strong> ${arch.sevenPowers.activePowers.join(", ") || "None yet"}</li>
-        <li><strong>Build Next:</strong> ${arch.sevenPowers.missingPowers.slice(0, 3).join(", ")}</li>
+        <li><strong>Copycat Risk:</strong> ${escapeHtml(arch.sevenPowers.copycatRisk)}</li>
+        <li><strong>Active Moats:</strong> ${escapeHtml(arch.sevenPowers.activePowers.join(", ") || "None yet")}</li>
+        <li><strong>Build Next:</strong> ${escapeHtml(arch.sevenPowers.missingPowers.slice(0, 3).join(", "))}</li>
       </ul>
     </div>
     <div class="insight-box">
       <h4>Blue Ocean ERRC Grid</h4>
       <ul>
-        <li><strong>State:</strong> ${arch.blueOceanErrc.oceanState}</li>
-        <li><strong>Eliminate:</strong> ${arch.blueOceanErrc.eliminate[0]}</li>
-        <li><strong>Reduce:</strong> ${arch.blueOceanErrc.reduce[0]}</li>
-        <li><strong>Raise:</strong> ${arch.blueOceanErrc.raise[0]}</li>
-        <li><strong>Create:</strong> ${arch.blueOceanErrc.create[0]}</li>
+        <li><strong>State:</strong> ${escapeHtml(arch.blueOceanErrc.oceanState)}</li>
+        <li><strong>Eliminate:</strong> ${escapeHtml(arch.blueOceanErrc.eliminate[0])}</li>
+        <li><strong>Reduce:</strong> ${escapeHtml(arch.blueOceanErrc.reduce[0])}</li>
+        <li><strong>Raise:</strong> ${escapeHtml(arch.blueOceanErrc.raise[0])}</li>
+        <li><strong>Create:</strong> ${escapeHtml(arch.blueOceanErrc.create[0])}</li>
       </ul>
     </div>
     <div class="insight-box">
       <h4>2029+ Future-Proof Readiness</h4>
       <ul>
-        <li><strong>AI Risk:</strong> ${arch.futureProof2029.aiCommoditizationRisk}</li>
-        <li><strong>Discovery (AEO):</strong> ${arch.futureProof2029.discoveryShift2029}</li>
+        <li><strong>AI Risk:</strong> ${escapeHtml(arch.futureProof2029.aiCommoditizationRisk)}</li>
+        <li><strong>Discovery (AEO):</strong> ${escapeHtml(arch.futureProof2029.discoveryShift2029)}</li>
       </ul>
     </div>
   `;
 
   el("adPlanBox").innerHTML = `
     <div class="insight-box">
-      <h4>Best Ad Tactics (${ad.cacTier})</h4>
-      <ul>${ad.primaryAdTactics.map((t) => `<li>${t}</li>`).join("")}</ul>
+      <h4>Best Ad Tactics (${escapeHtml(ad.cacTier)})</h4>
+      <ul>${ad.primaryAdTactics.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul>
     </div>
     <div class="insight-box">
       <h4>Avoid &amp; Stop-Loss</h4>
       <ul>
-        <li><strong>Stop-Loss:</strong> ${ad.stopLossRule}</li>
-        ${ad.avoidChannels.map((a) => `<li><strong>Avoid:</strong> ${a}</li>`).join("")}
+        <li><strong>Stop-Loss:</strong> ${escapeHtml(ad.stopLossRule)}</li>
+        ${ad.avoidChannels.map((a) => `<li><strong>Avoid:</strong> ${escapeHtml(a)}</li>`).join("")}
       </ul>
     </div>
     <div class="insight-box">
       <h4>Top Profit Optimization Levers</h4>
-      <ul>${ad.profitOptimizationLevers.map((l) => `<li>${l}</li>`).join("")}</ul>
+      <ul>${ad.profitOptimizationLevers.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>
     </div>
   `;
   el("strategyBacktestBody").innerHTML = strat.rankedStrategies
     .map(
       (r) =>
         `<tr>
-          <td><strong>${r.leader}</strong><br/><span class="subtitle">${r.name}</span></td>
-          <td><code>${r.directiveCap}</code></td>
-          <td>${r.baseYearsSurvived ?? "N/A"}</td>
-          <td>${r.stressYearsSurvived ?? "N/A"}</td>
-          <td>${fmt(r.year5EndingCash)}</td>
+          <td><strong>${escapeHtml(r.leader)}</strong><br/><span class="subtitle">${escapeHtml(r.name)}</span></td>
+          <td><code>${escapeHtml(r.directiveCap)}</code></td>
+          <td>${escapeHtml(r.baseYearsSurvived ?? "N/A")}</td>
+          <td>${escapeHtml(r.stressYearsSurvived ?? "N/A")}</td>
+          <td>${escapeHtml(fmt(r.year5EndingCash))}</td>
         </tr>`
     )
     .join("");
@@ -403,27 +412,27 @@ function renderInsights(archetype, region) {
     container.innerHTML = "";
     return;
   }
-  const regionInfo = benchmarksDb.regions[region];
-  const archInfo = regionInfo?.archetypes?.[archetype];
-  const wedges = benchmarksDb.buyerWedgePlaybook[archetype] ?? [];
-  const locations = benchmarksDb.bestLocationZones?.[archetype] ?? [];
+  const regionInfo = Object.hasOwn(benchmarksDb.regions, region) ? benchmarksDb.regions[region] : null;
+  const archInfo = regionInfo && Object.hasOwn(regionInfo.archetypes, archetype) ? regionInfo.archetypes[archetype] : null;
+  const wedges = Object.hasOwn(benchmarksDb.buyerWedgePlaybook, archetype) ? benchmarksDb.buyerWedgePlaybook[archetype] : [];
+  const locations = benchmarksDb.bestLocationZones && Object.hasOwn(benchmarksDb.bestLocationZones, archetype) ? benchmarksDb.bestLocationZones[archetype] : [];
 
   container.innerHTML = `
     <div class="insight-box">
-      <h4>Best Places to Run This (${archetype})</h4>
-      <ul>${locations.map((loc) => `<li>${loc}</li>`).join("") || "<li>Pick lower-rent side streets near high-intent daily buyers.</li>"}</ul>
+      <h4>Best Places to Run This (${escapeHtml(archetype)})</h4>
+      <ul>${locations.map((loc) => `<li>${escapeHtml(loc)}</li>`).join("") || "<li>Pick lower-rent side streets near high-intent daily buyers.</li>"}</ul>
     </div>
     <div class="insight-box">
-      <h4>Recommended Buyer Wedges (${archetype})</h4>
-      <ul>${wedges.map((w) => `<li>${w}</li>`).join("") || "<li>Focus on highest-urgency repeat buyers first.</li>"}</ul>
+      <h4>Recommended Buyer Wedges (${escapeHtml(archetype)})</h4>
+      <ul>${wedges.map((w) => `<li>${escapeHtml(w)}</li>`).join("") || "<li>Focus on highest-urgency repeat buyers first.</li>"}</ul>
     </div>
     <div class="insight-box">
-      <h4>Day-1 Government Permits (${region})</h4>
-      <ul>${(archInfo?.mandatoryDay1Permits ?? ["Check entity registration, local tax, and sector licensing."]).map((p) => `<li>${p}</li>`).join("")}</ul>
+      <h4>Day-1 Government Permits (${escapeHtml(region)})</h4>
+      <ul>${(archInfo?.mandatoryDay1Permits ?? ["Check entity registration, local tax, and sector licensing."]).map((p) => `<li>${escapeHtml(p)}</li>`).join("")}</ul>
     </div>
     <div class="insight-box">
-      <h4>Regional Silent Catches (${region})</h4>
-      <ul>${(archInfo?.silentCatches ?? ["Check competitor pricing, platform take-rates, and 90-day retaliation."]).map((c) => `<li>${c}</li>`).join("")}</ul>
+      <h4>Regional Silent Catches (${escapeHtml(region)})</h4>
+      <ul>${(archInfo?.silentCatches ?? ["Check competitor pricing, platform take-rates, and 90-day retaliation."]).map((c) => `<li>${escapeHtml(c)}</li>`).join("")}</ul>
     </div>
   `;
 }
@@ -471,22 +480,22 @@ function buildSimpleSummary(input, res) {
       : `You currently <strong>lose ${fmtMoney(Math.abs(m.contributionMargin))}</strong> on every sale before paying bills or ads.`;
 
   const probLine = prob
-    ? ` In 300 random real-world tests, your cash has a <strong>${prob.survive2YearsPct}% chance</strong> of surviving 2 years and <strong>${prob.survive5YearsPct}%</strong> for 5 years (biggest risk: <em>${prob.biggestRiskDriver}</em>).`
+    ? ` In 300 random real-world tests, your cash has a <strong>${escapeHtml(prob.survive2YearsPct)}% chance</strong> of surviving 2 years and <strong>${escapeHtml(prob.survive5YearsPct)}%</strong> for 5 years (biggest risk: <em>${escapeHtml(prob.biggestRiskDriver)}</em>).`
     : ` Set <em>Target Monthly Units &gt; 0</em> to run the 300-case survival probability check.`;
 
   const stopRule = res.recommendations.stopLossRule?.summary
-    ? ` <strong>Safety Stop Rule:</strong> ${res.recommendations.stopLossRule.summary}`
+    ? ` <strong>Safety Stop Rule:</strong> ${escapeHtml(res.recommendations.stopLossRule.summary)}`
     : "";
-  const proofLine = ` <strong>Proof check:</strong> ${res.evidence.confidenceNote}.`;
+  const proofLine = ` <strong>Proof check:</strong> ${escapeHtml(res.evidence.confidenceNote)}.`;
   const ps = res.personalSurvival;
   const personalLine =
     ps && ps.lossAbsorptionVerdict !== "NOT_PROVIDED"
-      ? ` <strong>Personal survival if it fails:</strong> ${ps.lossAbsorptionVerdict}${ps.personalRunwayIfBusinessFailsMonths !== null ? ` (${ps.personalRunwayIfBusinessFailsMonths} mo family buffer)` : ""}.`
+      ? ` <strong>Personal survival if it fails:</strong> ${escapeHtml(ps.lossAbsorptionVerdict)}${ps.personalRunwayIfBusinessFailsMonths !== null ? ` (${escapeHtml(ps.personalRunwayIfBusinessFailsMonths)} mo family buffer)` : ""}.`
       : "";
   const cg = res.cofounderGovernance;
   const partnerLine =
     cg && cg.cofounders > 1
-      ? ` <strong>Co-Founders (${cg.cofounders}):</strong> ${cg.summary}`
+      ? ` <strong>Co-Founders (${escapeHtml(cg.cofounders)}):</strong> ${escapeHtml(cg.summary)}`
       : "";
   return `<strong>In Simple Words:</strong> ${verdictPlain} ${profitLine}${probLine}${stopRule}${proofLine}${personalLine}${partnerLine}`;
 }
@@ -622,20 +631,20 @@ function recalculate() {
     const alerts = el("alertsList");
     alerts.innerHTML = [
       ...res.guardrails.fatalDealBreakers.map(
-        (d) => `<div class="alert-item alert-fatal"><strong>FATAL:</strong> ${d}</div>`
+        (d) => `<div class="alert-item alert-fatal"><strong>FATAL:</strong> ${escapeHtml(d)}</div>`
       ),
       ...res.warnings.map(
-        (w) => `<div class="alert-item alert-warn"><strong>WARN:</strong> ${w}</div>`
+        (w) => `<div class="alert-item alert-warn"><strong>WARN:</strong> ${escapeHtml(w)}</div>`
       ),
     ].join("");
 
     const solver = res.recommendations.fixMyBusiness;
     el("solverSummary").innerHTML = `
-      <span><strong>Target Price for GO:</strong> ${fmt(solver.targetPriceForGo)} (+${solver.priceIncreasePct}%)</span>
-      <span><strong>Max Blended CAC:</strong> ${fmt(solver.maxBlendedCacForGo)}</span>
-      <span><strong>Organic Share Needed:</strong> ${solver.organicShareNeededPct}%</span>
+      <span><strong>Target Price for GO:</strong> ${escapeHtml(fmt(solver.targetPriceForGo))} (+${escapeHtml(solver.priceIncreasePct)}%)</span>
+      <span><strong>Max Blended CAC:</strong> ${escapeHtml(fmt(solver.maxBlendedCacForGo))}</span>
+      <span><strong>Organic Share Needed:</strong> ${escapeHtml(solver.organicShareNeededPct)}%</span>
     `;
-    el("solverActions").innerHTML = solver.actions.map((a) => `<li>${a}</li>`).join("");
+    el("solverActions").innerHTML = solver.actions.map((a) => `<li>${escapeHtml(a)}</li>`).join("");
     const applyBtn = el("applyFixPriceBtn");
     if (solver.priceIncreasePct > 0 && !el("useTiers").checked) {
       applyBtn.hidden = false;

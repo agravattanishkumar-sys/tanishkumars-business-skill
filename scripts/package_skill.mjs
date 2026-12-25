@@ -17,7 +17,6 @@ const REPO_ROOT = path.resolve(__dirname, "..");
 
 const SKILL_ITEMS = [
   "SKILL.md",
-  "README.md",
   "LICENSE",
   "references",
   "scripts",
@@ -25,7 +24,10 @@ const SKILL_ITEMS = [
   "examples",
 ];
 
+const SKILL_EXCLUDED_FILES = new Set(["package_skill.mjs", "eval_harness.mjs"]);
+
 const PLUGIN_ITEMS = [
+  "README.md",
   ...SKILL_ITEMS,
   ".claude-plugin",
   ".mcp.json",
@@ -37,7 +39,7 @@ const PLUGIN_ITEMS = [
   "CONTRIBUTING.md",
 ];
 
-function copyFiltered(src, dest) {
+function copyFiltered(src, dest, excludedFiles = new Set()) {
   const stat = fs.statSync(src);
   if (stat.isDirectory()) {
     const base = path.basename(src);
@@ -46,10 +48,12 @@ function copyFiltered(src, dest) {
     }
     fs.mkdirSync(dest, { recursive: true });
     for (const child of fs.readdirSync(src)) {
-      copyFiltered(path.join(src, child), path.join(dest, child));
+      if (excludedFiles.has(child)) continue;
+      copyFiltered(path.join(src, child), path.join(dest, child), excludedFiles);
     }
     return;
   }
+  if (excludedFiles.has(path.basename(src))) return;
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.copyFileSync(src, dest);
 }
@@ -167,7 +171,7 @@ export function buildReleaseZips() {
   for (const item of SKILL_ITEMS) {
     const src = path.join(REPO_ROOT, item);
     if (fs.existsSync(src)) {
-      copyFiltered(src, path.join(skillStageRoot, item));
+      copyFiltered(src, path.join(skillStageRoot, item), SKILL_EXCLUDED_FILES);
     }
   }
   const skillZipPath = path.join(distDir, "business-validator-skill.zip");

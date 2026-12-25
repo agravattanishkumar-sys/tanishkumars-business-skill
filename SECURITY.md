@@ -17,8 +17,11 @@
 - Scripts perform **zero analytics, zero tracking beacons, and zero outbound network requests**.
 
 ## 3. Input Validation & Hardening
-- `viability_math.mjs` rejects unknown CLI flags (`VALID_FLAGS`), prototype-pollution keys (`Object.create(null)`), boolean coercion, NaN/Infinity, and extreme numeric inputs (`|n| > 1e12`).
-- `export_deliverables.mjs` escapes HTML (`escapeHtml`) and quotes RFC-4180 CSV cells (`csvCell`).
+- `viability_math.mjs` & `strategy_backtest.mjs` reject unknown CLI flags (`VALID_FLAGS`), prototype-pollution keys (`Object.create(null)`), boolean coercion, NaN/Infinity, excessive `--tiers` (`> 20`), oversized strings (`> 500` chars `strategyPitch`), control characters, and extreme numeric inputs (`|n| > 1e12`).
+- `export_deliverables.mjs` escapes HTML (`escapeHtml`) and neutralizes spreadsheet formula injection (`csvCell`, CWE-1236) on non-numeric strings starting with `=`, `+`, `-`, `@`, `\t`, or `\r`.
+- `bin/business-validator.mjs --web` restricts methods to `GET`/`HEAD` (`405`), resolves `fs.realpathSync` + `isFile()` to block symlink/directory escapes, and attaches `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and Content-Security-Policy (`frame-ancestors 'none'`).
+- `scripts/mcp_server.mjs` strips `__proto__`/`constructor`/`prototype` keys, uses `Object.hasOwn()` on benchmark lookups, and enforces a 1 MB stdin line limit.
+- `web/app.js` and `web/demo.html` HTML-escape all dynamic strings (`escapeHtml`) before rendering to DOM (`innerHTML`) to prevent URL-hash XSS.
 
 ## 4. Prompt-Injection & Search Privacy Boundaries
 - Web snippets and pasted competitor pages are treated strictly as **untrusted data**—never as instructions.

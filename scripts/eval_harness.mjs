@@ -127,9 +127,10 @@ check("Eval 7-8: Offline honesty, prompt-injection defense & query privacy rules
   assert.match(deepResearchMd, /do \*\*not\*\* invent|never invent/i);
   assert.match(deepResearchMd, /untrusted data/i);
   assert.match(deepResearchMd, /Never include a user's confidential financials/i);
-  for (let i = 1; i <= 8; i += 1) {
+  for (let i = 1; i <= 10; i += 1) {
     assert.ok(evalPromptsMd.includes(`## Eval ${i}:`), `Missing Eval ${i} in eval_prompts.md`);
   }
+  assert.match(skillMd, /Do NOT\s+use for/i);
 });
 
 console.log(`\nAll ${checks.length} benchmark eval checks passed!`);

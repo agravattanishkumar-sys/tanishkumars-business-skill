@@ -321,16 +321,17 @@ function resolveTiers(rawTiers, fallbackPrice, fallbackDirectCost) {
   if (rawTiers === undefined || rawTiers === null || rawTiers === "") {
     return { price: fallbackPrice, directCost: fallbackDirectCost, tiersSummary: null };
   }
-  let parsed = rawTiers;
-  if (typeof rawTiers === "string") {
-    try {
-      parsed = JSON.parse(rawTiers);
-    } catch {
-      throw new Error("--tiers must be a valid JSON array of {price, directCost, share}");
-    }
-  }
-  if (!Array.isArray(parsed) || parsed.length === 0) {
-    throw new Error("--tiers must be a non-empty array");
+  const parsed =
+    typeof rawTiers === "string" ? (() => {
+      if (rawTiers.length > 10000) throw new Error("--tiers payload too large");
+      try {
+        return JSON.parse(rawTiers);
+      } catch {
+        throw new Error("--tiers must be a valid JSON array of {price, directCost, share}");
+      }
+    })() : rawTiers;
+  if (!Array.isArray(parsed) || parsed.length === 0 || parsed.length > 20) {
+    throw new Error("--tiers must be a non-empty array of at most 20 tiers");
   }
   let shareSum = 0;
   let weightedPrice = 0;
@@ -2153,7 +2154,7 @@ export function evaluateViability(input) {
       cofounderEqualSplit,
       cofounderVesting,
       seasonality,
-      strategyPitch: input.strategyPitch ?? "",
+      strategyPitch: String(input.strategyPitch ?? "").replace(/[\u0000-\u001F\u007F]/g, " ").slice(0, 500),
     }),
     recommendations: {
       fixMyBusiness,

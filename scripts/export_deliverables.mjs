@@ -16,8 +16,13 @@ function escapeHtml(str) {
     .replace(/'/g, "&#39;");
 }
 
-function csvCell(val) {
-  const s = val === null || val === undefined ? "" : String(val);
+export function csvCell(val) {
+  if (val === null || val === undefined) return "";
+  let s = String(val);
+  // Prevent CSV/spreadsheet formula injection (CWE-1236) on non-numeric strings
+  if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) {
+    s = `'${s}`;
+  }
   if (/[",\n\r]/.test(s)) {
     return `"${s.replace(/"/g, '""')}"`;
   }

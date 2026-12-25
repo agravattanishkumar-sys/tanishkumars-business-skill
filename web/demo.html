@@ -138,24 +138,33 @@
         return "chip-pivot";
       }
 
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
       function renderStatBlock(targetEl, res, rawInput) {
         const cap = res.guardrails.recommendedDirectiveCap;
         const breakers = res.guardrails.fatalDealBreakers;
         const arch = backtestStrategies(rawInput).strategyArchitecture;
         targetEl.innerHTML = `
-          <p><span class="verdict-chip ${chipClass(cap)}">${cap}</span>
-             &nbsp;<strong>Base Survival:</strong> ${res.sustainability5Years?.baseCase.yearsSurvived ?? "N/A"} yrs
-             &nbsp;|&nbsp; <strong>5-Yr Odds:</strong> ${res.survivalProbability?.survive5YearsPct ?? "N/A"}%</p>
-          <p><strong>Monthly Net:</strong> ${res.metrics.monthlyNetAtTarget} &nbsp;|&nbsp;
-             <strong>LTV:CAC:</strong> ${res.metrics.ltvToCac ?? "N/A"}x &nbsp;|&nbsp;
-             <strong>LER:</strong> ${res.simpleNumbers.laborEfficiencyRatio ?? "N/A"}x</p>
-          <p><strong>Pre-Tax Profit:</strong> ${res.simpleNumbers.preTaxProfitPct ?? "N/A"}% &nbsp;|&nbsp;
-             <strong>Profit First:</strong> ${res.profitFirst?.diagnosis?.split(":")[0] ?? "N/A"}</p>
-          <p><strong>7 Powers Moat:</strong> ${arch.sevenPowers.powersCount}/7 (${arch.sevenPowers.copycatRisk.split("(")[0].trim()}) &nbsp;|&nbsp;
-             <strong>Ocean:</strong> ${arch.blueOceanErrc.oceanState.split("(")[0].trim()}</p>
-          ${res.personalSurvival.lossAbsorptionVerdict !== "NOT_PROVIDED" ? `<p><strong>Personal Loss Survival:</strong> ${res.personalSurvival.lossAbsorptionVerdict} (${res.personalSurvival.personalRunwayIfBusinessFailsMonths ?? "N/A"} mo emergency runway)</p>` : ""}
-          ${breakers.length > 0 ? `<p style="color:#fca5a5;"><strong>Fatal Flag:</strong> ${breakers[0]}</p>` : ""}
-          ${res.recommendations.growthLevers ? `<p style="color:#86efac;"><strong>Top Growth Lever:</strong> ${res.recommendations.growthLevers.bestGrowthLever} (+${res.recommendations.growthLevers.levers[0].monthlyProfitGain}/mo)</p>` : ""}
+          <p><span class="verdict-chip ${chipClass(cap)}">${escapeHtml(cap)}</span>
+             &nbsp;<strong>Base Survival:</strong> ${escapeHtml(res.sustainability5Years?.baseCase.yearsSurvived ?? "N/A")} yrs
+             &nbsp;|&nbsp; <strong>5-Yr Odds:</strong> ${escapeHtml(res.survivalProbability?.survive5YearsPct ?? "N/A")}%</p>
+          <p><strong>Monthly Net:</strong> ${escapeHtml(res.metrics.monthlyNetAtTarget)} &nbsp;|&nbsp;
+             <strong>LTV:CAC:</strong> ${escapeHtml(res.metrics.ltvToCac ?? "N/A")}x &nbsp;|&nbsp;
+             <strong>LER:</strong> ${escapeHtml(res.simpleNumbers.laborEfficiencyRatio ?? "N/A")}x</p>
+          <p><strong>Pre-Tax Profit:</strong> ${escapeHtml(res.simpleNumbers.preTaxProfitPct ?? "N/A")}% &nbsp;|&nbsp;
+             <strong>Profit First:</strong> ${escapeHtml(res.profitFirst?.diagnosis?.split(":")[0] ?? "N/A")}</p>
+          <p><strong>7 Powers Moat:</strong> ${escapeHtml(arch.sevenPowers.powersCount)}/7 (${escapeHtml(arch.sevenPowers.copycatRisk.split("(")[0].trim())}) &nbsp;|&nbsp;
+             <strong>Ocean:</strong> ${escapeHtml(arch.blueOceanErrc.oceanState.split("(")[0].trim())}</p>
+          ${res.personalSurvival.lossAbsorptionVerdict !== "NOT_PROVIDED" ? `<p><strong>Personal Loss Survival:</strong> ${escapeHtml(res.personalSurvival.lossAbsorptionVerdict)} (${escapeHtml(res.personalSurvival.personalRunwayIfBusinessFailsMonths ?? "N/A")} mo emergency runway)</p>` : ""}
+          ${breakers.length > 0 ? `<p style="color:#fca5a5;"><strong>Fatal Flag:</strong> ${escapeHtml(breakers[0])}</p>` : ""}
+          ${res.recommendations.growthLevers ? `<p style="color:#86efac;"><strong>Top Growth Lever:</strong> ${escapeHtml(res.recommendations.growthLevers.bestGrowthLever)} (+${escapeHtml(res.recommendations.growthLevers.levers[0].monthlyProfitGain)}/mo)</p>` : ""}
         `;
       }
 

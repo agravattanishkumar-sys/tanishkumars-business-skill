@@ -63,14 +63,28 @@ Options:
 }
 
 export function createWebServer() {
-  const allowedPrefixes = ["web/", "scripts/", "data/"];
+  const allowedPrefixes = ["web/", "scripts/", "data/", "assets/"];
+  const repoRealRoot = fs.realpathSync(REPO_ROOT);
+  const securityHeaders = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy":
+      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+  };
 
   return http.createServer((req, res) => {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      res.writeHead(405, { ...securityHeaders, "Content-Type": "text/plain; charset=utf-8" });
+      res.end("Method Not Allowed");
+      return;
+    }
+
     let rawPath;
     try {
       rawPath = decodeURIComponent((req.url || "/").split("?")[0]).replace(/\\/g, "/");
     } catch {
-      res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+      res.writeHead(400, { ...securityHeaders, "Content-Type": "text/plain; charset=utf-8" });
       res.end("Bad Request");
       return;
     }
@@ -82,23 +96,43 @@ export function createWebServer() {
       relPath.includes("..") ||
       !allowedPrefixes.some((prefix) => relPath.startsWith(prefix))
     ) {
-      res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+      res.writeHead(403, { ...securityHeaders, "Content-Type": "text/plain; charset=utf-8" });
       res.end("Forbidden");
       return;
     }
 
     const fullPath = path.resolve(REPO_ROOT, relPath);
     if (!fullPath.startsWith(REPO_ROOT) || !fs.existsSync(fullPath)) {
-      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+      res.writeHead(404, { ...securityHeaders, "Content-Type": "text/plain; charset=utf-8" });
       res.end("Not Found");
       return;
     }
 
-    const ext = path.extname(fullPath);
+    let realPath;
+    try {
+      realPath = fs.realpathSync(fullPath);
+    } catch {
+      res.writeHead(404, { ...securityHeaders, "Content-Type": "text/plain; charset=utf-8" });
+      res.end("Not Found");
+      return;
+    }
+
+    if (!realPath.startsWith(repoRealRoot) || !fs.statSync(realPath).isFile()) {
+      res.writeHead(403, { ...securityHeaders, "Content-Type": "text/plain; charset=utf-8" });
+      res.end("Forbidden");
+      return;
+    }
+
+    const ext = path.extname(realPath);
     res.writeHead(200, {
+      ...securityHeaders,
       "Content-Type": MIME_TYPES[ext] ?? "application/octet-stream",
     });
-    fs.createReadStream(fullPath).pipe(res);
+    if (req.method === "HEAD") {
+      res.end();
+      return;
+    }
+    fs.createReadStream(realPath).pipe(res);
   });
 }
 
