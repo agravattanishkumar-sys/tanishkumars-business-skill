@@ -151,6 +151,8 @@ Run a guided terminal interview with unknown-buyer recommendations, capital allo
 
 ```bash
 node bin/business-validator.mjs --out my-report.md --csv cashflow-60mo.csv --pitch-outline pitch.md --smoke-test pilot.html
+# Or export the full 5-file institutional validation bundle (report + Tornado + cohorts + CSV + pitch + HTML + state) in one command:
+node bin/business-validator.mjs --demo --bundle ./my-validation-bundle
 ```
 
 See [SECURITY.md](./SECURITY.md) for the zero-dependency, zero-telemetry permission audit.

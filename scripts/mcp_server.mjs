@@ -93,6 +93,9 @@ const TOOLS = [
           type: "string",
           enum: ["daily", "weekly", "monthly", "one_off"],
         },
+        payableDays: { type: "number" },
+        topCustomerPct: { type: "number" },
+        singleSupplierRisk: { type: "boolean" },
         region: {
           type: "string",
           enum: ["india", "us_canada", "uk_eu", "sea", "latam", "mena"],

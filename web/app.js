@@ -3,6 +3,7 @@ import { ARCHETYPE_BENCHMARKS } from "../scripts/backtest_archetypes.mjs";
 import { backtestStrategies } from "../scripts/strategy_backtest.mjs";
 import {
   generate60MonthCsv,
+  generateExecutiveReportMarkdown,
   generatePitchOutlineMarkdown,
   generateSmokeTestLandingHtml,
 } from "../scripts/export_deliverables.mjs";
@@ -53,6 +54,8 @@ const FIELDS = [
   "viralK",
   "priceElasticity",
   "habitFrequency",
+  "payableDays",
+  "topCustomerPct",
   "strategyPitch",
   "seasonality",
 ];
@@ -167,12 +170,15 @@ function applyPreset(input) {
     viralK: 0,
     priceElasticity: 0.8,
     habitFrequency: "monthly",
+    payableDays: 0,
+    topCustomerPct: 0,
     strategyPitch: "",
     seasonality: "flat",
   };
   el("pledgingProperty").checked = false;
   el("cofounderEqualSplit").checked = false;
   el("cofounderVesting").checked = false;
+  el("singleSupplierRisk").checked = false;
   el("useTiers").checked = false;
   el("tiersBox").hidden = true;
   const merged = { cofounders: 1, ...defaults, ...input };
@@ -255,6 +261,9 @@ function readInput() {
     viralK: Number(el("viralK").value),
     priceElasticity: Number(el("priceElasticity").value),
     habitFrequency: el("habitFrequency").value,
+    payableDays: Number(el("payableDays").value),
+    topCustomerPct: Number(el("topCustomerPct").value),
+    singleSupplierRisk: el("singleSupplierRisk").checked,
     strategyPitch: el("strategyPitch").value,
     seasonality: el("seasonality").value,
     tiers,
@@ -663,6 +672,45 @@ function renderScenarioConditions(res) {
       </ul>
     </div>
   `;
+
+  const tcBox = el("tornadoCohortBox");
+  const td = res.sensitivityTornado;
+  const dw = res.debtAndWorkingCapital;
+  const ev = res.evidenceReport;
+  const cohortPreview = res.cohortRetentionGrid
+    .map((c) => `M${c.month}: ${c.survivingPct}%`)
+    .join(" → ");
+  tcBox.innerHTML = `
+    <div class="insight-box">
+      <h4>Top Tornado Sensitivity Shocks</h4>
+      <ul>
+        <li><strong>#1 Fragile Variable:</strong> ${escapeHtml(td.topFragilityDriver)}</li>
+        ${td.drivers
+          .slice(0, 3)
+          .map(
+            (d) =>
+              `<li>${escapeHtml(d.variable)}: <strong>${d.deltaMonthlyImpact >= 0 ? "+" : ""}${escapeHtml(fmtMoney(d.deltaMonthlyImpact))}</strong></li>`
+          )
+          .join("")}
+      </ul>
+    </div>
+    <div class="insight-box">
+      <h4>Cash Cycle, +3% APR &amp; Concentration</h4>
+      <ul>
+        <li><strong>Cash Conversion Cycle:</strong> ${escapeHtml(dw.cashConversionCycleDays)}d (Surge Cash: ${escapeHtml(fmtMoney(dw.orderSurge50PctWorkingCapitalNeeded))})</li>
+        <li><strong>+3% Floating APR DSCR:</strong> ${escapeHtml(dw.dscrAtPlus3Apr ?? "N/A")}x | <strong>Top Client Share:</strong> ${escapeHtml(dw.topCustomerSharePct)}%</li>
+      </ul>
+    </div>
+    <div class="insight-box">
+      <h4>12-Mo Vintage Cohort Retention</h4>
+      <p>${escapeHtml(cohortPreview)}</p>
+      <p><strong>Evidence Confidence:</strong> ${escapeHtml(ev.evidenceConfidencePct)}%</p>
+    </div>
+    <div class="insight-box">
+      <h4>Year-3 Failure Obituary (Pre-Mortem)</h4>
+      <p>${escapeHtml(ev.year3FailureObituary)}</p>
+    </div>
+  `;
 }
 
 function recalculate() {
@@ -856,29 +904,16 @@ el("exportSmokeBtn").addEventListener("click", () => {
 el("exportBtn").addEventListener("click", () => {
   if (!lastResult) return;
   const { input, res } = lastResult;
-  const md = `# Business Validator Simulation Report
-
-- **Archetype:** ${input.archetype}
-- **Directive Guardrail:** \`${res.guardrails.recommendedDirectiveCap}\`
-- **Base Survival:** ${res.sustainability5Years?.baseCase.yearsSurvived ?? "N/A"} years
-- **Stress Survival:** ${res.sustainability5Years?.stressCase.yearsSurvived ?? "N/A"} years
-- **Contribution Margin:** ${res.metrics.contributionMargin} (${res.metrics.contributionMarginPct}%)
-- **LTV:CAC:** ${res.metrics.ltvToCac ?? "N/A"}x | **Monthly Loan EMI:** ${res.metrics.monthlyLoanEmi} | **DSCR:** ${res.metrics.dscrAtTarget ?? "N/A"}x
-- **Recommended Minimum Capital:** ${res.capitalAllocation.recommendedMinimumCapital}
-- **Safe Monthly Ad Budget Cap:** ${res.capitalAllocation.recommendedMonthlyAdBudgetCap}
-- **Fix-My-Business Target Price:** ${res.recommendations.fixMyBusiness.targetPriceForGo}
-- **300-Run Survival Probability:** ${res.survivalProbability ? `${res.survivalProbability.survive2YearsPct}% (2-Yr) / ${res.survivalProbability.survive5YearsPct}% (5-Yr) — Biggest Risk: ${res.survivalProbability.biggestRiskDriver}` : "N/A"}
-- **Safety Stop-Loss Rule:** ${res.recommendations.stopLossRule.summary}
-- **Profit First (Real Revenue / Max Safe OpEx):** ${res.profitFirst ? `${fmtMoney(res.profitFirst.monthlyRealRevenue)}/mo Real Revenue — Max Safe OpEx ${fmtMoney(res.profitFirst.maxHealthyMonthlyOpEx)}/mo (${res.profitFirst.diagnosis})` : "N/A"}
-- **Customer Proof Level:** ${res.evidence.confidenceNote}
-`;
-  const blob = new Blob([md], { type: "text/markdown" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `business-validation-${input.archetype}.md`;
-  a.click();
-  URL.revokeObjectURL(url);
+  const region = el("region").value;
+  const stratOut = backtestStrategies(input);
+  const regionalData = benchmarksDb?.regions?.[region]?.archetypes?.[input.archetype] ?? null;
+  const md = generateExecutiveReportMarkdown(
+    { idea: `${input.archetype.toUpperCase()} Venture`, location: region, region, archetype: input.archetype },
+    res,
+    stratOut,
+    regionalData
+  );
+  downloadTextFile(md, `business-validation-${input.archetype}.md`, "text/markdown");
 });
 
 for (const field of [
@@ -887,6 +922,7 @@ for (const field of [
   "pledgingProperty",
   "cofounderEqualSplit",
   "cofounderVesting",
+  "singleSupplierRisk",
   "t1Price",
   "t1Cost",
   "t1Share",

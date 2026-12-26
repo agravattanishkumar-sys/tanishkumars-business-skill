@@ -24,7 +24,7 @@ Present your findings concisely using these exact sections:
 
 ```markdown
 ## 1. Verdict Summary
-- **Directive & Survival Verdict:** GO (SURVIVE) | PIVOT (CONDITIONAL) | KILL (HIGH RISK OF FAILURE) — **Score: XX/100** (Confidence: High / Medium / Low)
+- **Directive & Survival Verdict:** GO (SURVIVE) | PIVOT (CONDITIONAL) | KILL (HIGH RISK OF FAILURE) — **Score: XX/100** (**Evidence Confidence:** `evidenceReport.evidenceConfidencePct%` — tag metrics inline as `[Exact Math]`, `[Live URL: domain]`, `[2026 Preset]`, or `[Founder Guess]`)
 - **Strategy Fit Verdict:** WORKS | NEEDS ADJUSTMENT | MISALIGNED
 - **In Simple Words (No Jargon):** 3–4 everyday sentences explaining: how much money you keep per sale, how many sales/month pay the bills, whether any loan is safe, and whether the idea survives or needs fixing.
 - **Hypothesis Statement:** "[Segment] experiences [problem] at [frequency], currently uses [alternative], and will pay [price] for [offer] via [strategy] because [edge]."
@@ -41,8 +41,9 @@ Present your findings concisely using these exact sections:
 
 ## 3. The Hidden Catches, Local Competitors & Best Place to Maximize Profit
 - **Websites & sources inspected:** Exact URLs/sites checked during live research (or explicit note if offline).
-- **Existing operators in target location:** Named local/regional businesses already running this or adjacent models in the user's area, their pricing, review complaints, and local saturation (`Underserved` / `Balanced` / `Saturated`).
-- **Best Place to Do This Business (Maximize Profit):** Compare the user's chosen area vs. **2–3 higher-profit locations/neighborhoods or target markets** (lower rent-to-sales, denser repeat buyers, weaker rivals, or lower COD/RTO).
+- **Existing operators & Competitor Battle-Card Matrix (Mandatory):**
+  `| Competitor | Price | Speed / Delivery | Top 1-Star Complaint | Your Winning Wedge |`
+- **Local saturation & Best Place to Maximize Profit:** Saturation (`Underserved` / `Balanced` / `Saturated`) + compare chosen location vs. **2–3 higher-profit neighborhoods/markets**.
 - **What else research uncovered:** Broader competitors, free substitutes, regulatory/platform hurdles, supplier/price-war risks, and failure post-mortems.
 - **User Assumptions vs. Market Reality:**
   - *Assumption -> Market Reality -> The Catch*
@@ -55,8 +56,10 @@ Present your findings concisely using these exact sections:
 - **Recommended Capital Allocation & Minimum Investment:** Exact recommended budget split (setup/capex, advertising/monthly ad cap, operating runway reserve, permits/legal, emergency buffer) to keep cash flow positive and maximize ROI.
 - **Simple Numbers Health (`simpleNumbers`):** Labor Efficiency Ratio (`LER` = Real Revenue ÷ Total Labor, target `≥ 2.0x`), Pre-Tax Profit Tier (`5% Life Support / 10% Good / 15%+ Ready to Hire`), and 2-Month Zero-Debt `coreCapitalTarget`.
 - **Profit First 5-Account Split (`profitFirst`, 10th & 25th Rhythm):** Monthly **Real Revenue** (sales minus direct costs/materials), Target Allocation % vs. Current % across **Profit, Owner's Pay, Tax & OpEx**, exact 10th & 25th transfer amounts, **Max Healthy Monthly OpEx**, and whether current expenses exceed the Profit First cap.
+- **Deterministic Tornado Sensitivity (`sensitivityTornado`):** Ranked 1-variable shocks (`Price -15%`, `CAC +50%`, `COGS +20%`, `Demand -30%`, `Churn/Refund +30%`, `Loan +3% APR / Overhead +20%`) naming `topFragilityDriver`.
+- **12-Month Vintage Retention Cohort Grid (`cohortRetentionGrid`) & Cash-Conversion Cycle (`DSO + DIO − DPO`):** Surviving buyer `%` across Months 1/2/3/6/9/12 + `orderSurge50PctWorkingCapitalNeeded`.
 - **Bottom-Up Market / Capacity Ceiling:** Year 1 reachable volume or physical capacity ceiling vs. break-even.
-*(Clearly mark user-provided numbers vs. research benchmarks.)*
+*(Tag every key number with `[Exact Math]`, `[Live URL]`, `[2026 Preset]`, or `[Founder Guess]`.)*
 
 ## 5. Strategy Stress-Test, Strategy Architecture (4 Books) & 2029+ Readiness
 - **Bad Strategy Check & Rumelt Kernel (*Good Strategy/Bad Strategy*):** Flag any fluff/goals-as-strategy, and state: **Diagnosis** (hardest obstacle) -> **Guiding Policy** -> **Coherent Actions**.
@@ -69,10 +72,9 @@ Present your findings concisely using these exact sections:
 - **Custom Profitable Strategy (if needed):** Exact pricing, fee-shift, organic-mix, and capex adjustments to make the business profitable and sustainable.
 - **Advertising Strategy & Tactics:** CAC tier, safe monthly ad budget cap, top 2–3 channel tactics, channels to avoid, stop-loss rule, and ranked profit-improvement levers.
 
-## 6. Adversarial Panel & Riskiest Assumptions
-- **Skeptical Customer:** ...
-- **Competitor CEO:** ...
-- **Skeptical CFO / Investor:** ...
+## 6. Adversarial Panel, Year-3 Failure Pre-Mortem & Riskiest Assumptions
+- **5-Role Executive Board (Customer / Competitor CEO / CFO / CMO / Compliance & Santa Check):** ...
+- **Fast-Forward 36 Months — Failure Obituary (`evidenceReport.year3FailureObituary`):** Sharp post-mortem assuming the business hits zero in Year 3 and why.
 - **Riskiest Assumptions Matrix:** `Assumption | Dimension | Risk if Wrong | Current Evidence | Cheapest 7-Day Test`
 
 ## 7. What Must Be True to Survive
@@ -95,7 +97,7 @@ Present your findings concisely using these exact sections:
 
 ## 10. Loans, Personal Loss-Survival, Co-Founder Governance, Government Permissions & Precautions
 - **Personal Loss-Survival (`personalSurvival`) & Co-Founder Split (`cofounderGovernance`):** Can the founder personally survive if the business runs at a loss or fails? Report `lossAbsorptionVerdict` (`SAFE_TO_SURVIVE_LOSS` | `STRAINED_IF_LOSS` | `PERSONAL_CRISIS_RISK`), personal emergency runway months, credit-score eligibility tier, property collateral warnings, **plus co-founder 50/50 deadlock & vesting alerts** (`COFOUNDER_50_50_DEADLOCK`, `COFOUNDER_NO_VESTING`, `MULTI_FOUNDER_LOW_DRAW`) and **`simulatorShareUrl`**.
-- **Loan / Financing Advice:** Should the founder borrow now or wait? Safe max debt share (≤ 50%), target interest APR, max monthly EMI (≤ 10–15% of revenue), and Stress Case DSCR ≥ 1.25x.
+- **Loan / Financing Advice, +3% Floating APR Shock & Concentration:** Should the founder borrow now or wait? Safe max debt share (≤ 50%), target APR, max EMI (≤ 10–15% rev), Stress DSCR ≥ 1.25x, **+3% APR Floating Rate DSCR (`dscrAtPlus3Apr` >= 1.15x)**, and **Top-Customer Concentration / Single-Supplier Dependency** (`CUSTOMER_CONCENTRATION_RISK`, `SINGLE_SUPPLIER_DEPENDENCY`).
 - **Government Permissions (Target Jurisdiction):** Day-1 mandatory permits/licenses (before sale #1) vs. revenue-threshold registrations, plus estimated permit fees & 30–90 day approval lead time.
 - **Essential Precautions & Stop-Loss Quit-Early Rule:** Exact `stopLossRule.summary` (day + cash-loss threshold to exit early and save ~60% of capital), exitable/reversible setup rules, backup supplier & price-war defense, and owned customer-list protections.
 ```

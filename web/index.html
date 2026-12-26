@@ -326,6 +326,18 @@
               <option value="one_off">One-Off (Low Habit)</option>
             </select>
           </label>
+          <label>
+            Supplier Credit (DPO Days)
+            <input id="payableDays" type="number" step="5" min="0" max="180" value="0" />
+          </label>
+          <label>
+            Top Customer Revenue Share (%)
+            <input id="topCustomerPct" type="number" step="5" min="0" max="100" value="0" />
+          </label>
+          <label class="checkbox-label" style="align-self: end; padding-bottom: 0.4rem;">
+            <input id="singleSupplierRisk" type="checkbox" />
+            <span>Single Supplier / Single API Only</span>
+          </label>
         </div>
 
         <h3>Strategy Pitch (Bad-Strategy &amp; Moat Check)</h3>
@@ -450,6 +462,11 @@
         <div class="panel">
           <h2>Scenario Conditions (Market Boom, Recession, Weather &amp; No-Marketing) + Tax/DCF</h2>
           <div id="scenarioConditionsBox" class="insights-grid" style="margin-bottom: 0.85rem;"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Tornado Sensitivity, 12-Mo Cohort Retention &amp; Pre-Mortem Risk</h2>
+          <div id="tornadoCohortBox" class="insights-grid" style="margin-bottom: 0.85rem;"></div>
         </div>
 
         <div class="panel">

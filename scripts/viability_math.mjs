@@ -62,6 +62,9 @@ const VALID_FLAGS = new Set([
   "viral-k",
   "price-elasticity",
   "habit-frequency",
+  "payable-days",
+  "top-customer-pct",
+  "single-supplier-risk",
   "tiers",
   "self-test",
   "help",
@@ -230,6 +233,200 @@ function buildOperationsAndRetention({
       ? "E-Myth Technician Trap: Model relies on 55+ hrs/wk solo labor with $0 staff budget — document SOPs and price in future delegation."
       : "Delegation/systemization headroom acceptable.",
     goldrattPrimaryBottleneck,
+  };
+}
+
+function buildSensitivityTornado({
+  computeCaseFn,
+  baseParams,
+  baseMetrics,
+  loanAmount,
+  loanApr,
+  loanTermMonths,
+  monthlyEmi,
+}) {
+  const units = baseParams.targetMonthlyUnits;
+  const baseValue =
+    units > 0 && baseMetrics.monthlyNetAtTarget !== null
+      ? baseMetrics.monthlyNetAtTarget
+      : baseMetrics.contributionMargin;
+
+  const plus3AprEmi =
+    loanAmount > 0 ? computeMonthlyEmi(loanAmount, loanApr + 3, loanTermMonths) : monthlyEmi;
+
+  const rawDrivers = [
+    {
+      variable: "Price -15% (Competitive Discounting)",
+      shocked: computeCaseFn({ ...baseParams, price: baseParams.price * 0.85 }),
+    },
+    {
+      variable: "Paid CAC +50% (Ad Auction Inflation)",
+      shocked: computeCaseFn({ ...baseParams, cac: baseParams.cac * 1.5 }),
+    },
+    {
+      variable: "Direct Cost / COGS +20% (Supplier Hike)",
+      shocked: computeCaseFn({ ...baseParams, directCost: baseParams.directCost * 1.2 }),
+    },
+    {
+      variable: "Demand Volume -30% (Slow Sales)",
+      shocked: computeCaseFn({
+        ...baseParams,
+        targetMonthlyUnits: units > 0 ? Math.round(units * 0.7) : 0,
+      }),
+    },
+    {
+      variable: "Churn / Refunds +30% (Higher Leakage)",
+      shocked: computeCaseFn({
+        ...baseParams,
+        refundRate: Math.min(0.95, baseParams.refundRate * 1.3 + (baseParams.refundRate === 0 ? 0.05 : 0)),
+        monthlyChurn:
+          baseParams.monthlyChurn > 0 ? Math.min(0.95, baseParams.monthlyChurn * 1.3) : 0,
+        repeatPurchases:
+          baseParams.monthlyChurn > 0 ? baseParams.repeatPurchases : Math.max(1, baseParams.repeatPurchases * 0.8),
+      }),
+    },
+    loanAmount > 0
+      ? {
+          variable: "Loan Interest +3% APR (Floating Rate Shock)",
+          shocked: computeCaseFn({ ...baseParams, monthlyEmi: plus3AprEmi }),
+        }
+      : {
+          variable: "Fixed Overhead +20% (Rent / Wage Creep)",
+          shocked: computeCaseFn({ ...baseParams, fixedMonthly: baseParams.fixedMonthly * 1.2 }),
+        },
+  ];
+
+  const ranked = rawDrivers
+    .map((d) => {
+      const val =
+        units > 0 && d.shocked.monthlyNetAtTarget !== null
+          ? d.shocked.monthlyNetAtTarget
+          : d.shocked.contributionMargin;
+      const delta = round(val - baseValue, 2);
+      return {
+        variable: d.variable,
+        shockedMonthlyValue: round(val, 2),
+        deltaMonthlyImpact: delta,
+        absImpact: Math.abs(delta),
+      };
+    })
+    .sort((a, b) => b.absImpact - a.absImpact);
+
+  return {
+    metricMeasured: units > 0 ? "Monthly Net Cashflow" : "Contribution Margin / Unit",
+    baselineValue: round(baseValue, 2),
+    topFragilityDriver: ranked[0].variable,
+    drivers: ranked.map(({ absImpact: _drop, ...rest }) => rest),
+  };
+}
+
+function buildCohortRetentionGrid(expectedPeriods, realizedRevenuePerUnit) {
+  const retentionRate = Math.max(0, 1 - 1 / Math.max(1, expectedPeriods));
+  const checkpoints = [1, 2, 3, 6, 9, 12];
+  return checkpoints.map((month) => {
+    const survivingPct = round(Math.pow(retentionRate, month - 1) * 100, 1);
+    return {
+      month,
+      survivingPct,
+      cohortRevenuePer100Signups: round(survivingPct * realizedRevenuePerUnit, 2),
+    };
+  });
+}
+
+function buildConcentrationAndDebtStress({
+  computeCaseFn,
+  baseParams,
+  baseMetrics,
+  topCustomerPct,
+  singleSupplierRisk,
+  receivableDays,
+  inventoryMonths,
+  payableDays,
+  workingCapital,
+  loanAmount,
+  loanApr,
+  loanTermMonths,
+  monthlyEmi,
+}) {
+  const units = baseParams.targetMonthlyUnits;
+  const remainingShare = Math.max(0, 1 - topCustomerPct / 100);
+  const lostTopClient =
+    topCustomerPct > 0 && units > 0
+      ? computeCaseFn({ ...baseParams, targetMonthlyUnits: Math.round(units * remainingShare) })
+      : null;
+
+  const floatingAprPlus3 = loanAmount > 0 ? round(loanApr + 3, 2) : null;
+  const emiAtPlus3Apr =
+    loanAmount > 0 ? computeMonthlyEmi(loanAmount, loanApr + 3, loanTermMonths) : 0;
+  const dscrAtPlus3Apr =
+    loanAmount > 0 && emiAtPlus3Apr > 0 && baseMetrics.operatingMonthlyNetAtTarget !== null
+      ? round((baseMetrics.operatingMonthlyNetAtTarget + monthlyEmi) / emiAtPlus3Apr, 2)
+      : null;
+
+  const dioDays = round(inventoryMonths * 30, 1);
+  const cashConversionCycleDays = round(receivableDays + dioDays - payableDays, 1);
+  const surgeExtraUnits = units > 0 ? units * 0.5 : 0;
+  const surgeWorkingCapitalNeeded =
+    cashConversionCycleDays > 0 && surgeExtraUnits > 0
+      ? round(
+          surgeExtraUnits *
+            baseParams.directCost *
+            Math.max(0.25, cashConversionCycleDays / 30),
+          2
+        )
+      : 0;
+
+  return {
+    topCustomerSharePct: topCustomerPct,
+    singleSupplierDependency: singleSupplierRisk,
+    netAfterLosingTopCustomer: lostTopClient ? lostTopClient.monthlyNetAtTarget : null,
+    floatingRateAprPlus3: floatingAprPlus3,
+    emiAtPlus3Apr: loanAmount > 0 ? emiAtPlus3Apr : null,
+    dscrAtPlus3Apr,
+    dsoDays: receivableDays,
+    dioDays,
+    dpoDays: payableDays,
+    cashConversionCycleDays,
+    orderSurge50PctWorkingCapitalNeeded: surgeWorkingCapitalNeeded,
+    orderSurgeCrunchRisk:
+      workingCapital > 0 && surgeWorkingCapitalNeeded > workingCapital * 0.5,
+  };
+}
+
+function buildEvidenceAndPreMortem({
+  proofLevel,
+  creditScore,
+  householdExpenses,
+  monthlyLabor,
+  targetMonthlyUnits,
+  fatalDealBreakers,
+  sensitivityTornado,
+  operationsAndRetention,
+  personalSurvival,
+  loanAmount,
+  concentration,
+}) {
+  let score = proofLevel === "paying" ? 45 : proofLevel === "preorders" ? 35 : proofLevel === "interviewed" ? 22 : 10;
+  if (targetMonthlyUnits > 0) score += 15;
+  if (householdExpenses > 0) score += 15;
+  if (creditScore !== null) score += 10;
+  if (monthlyLabor > 0) score += 15;
+  const evidenceConfidencePct = Math.min(100, score);
+
+  const rootCause =
+    fatalDealBreakers[0] ||
+    (concentration.topCustomerSharePct >= 40
+      ? `Anchor client representing ${concentration.topCustomerSharePct}% of revenue churned in Year 2.`
+      : personalSurvival.collateralDanger
+        ? "Business downturn triggered forced sale of pledged property."
+        : `Cash ran out after ${sensitivityTornado.topFragilityDriver} hit while ${operationsAndRetention.goldrattPrimaryBottleneck}.`);
+
+  const year3FailureObituary = `Fast-forward 36 months: If this venture goes to zero, the post-mortem is clear — "${rootCause}" (Modeled confidence: ${evidenceConfidencePct}%; verify weak [Founder Guess] numbers with a 7-day real cash pilot before committing fixed overhead).`;
+
+  return {
+    evidenceConfidencePct,
+    provenanceTags: ["[Exact Math]", "[2026 Preset]", "[Founder Estimate]", "[Live URL]"],
+    year3FailureObituary,
   };
 }
 
@@ -1671,6 +1868,16 @@ export function evaluateViability(input) {
   const viralK = toNum(input.viralK, 0);
   const priceElasticity = toNum(input.priceElasticity, 0.8);
   const habitFrequency = String(input.habitFrequency ?? "monthly").toLowerCase();
+  const payableDays = toNum(input.payableDays, 0);
+  const topCustomerPct = toNum(input.topCustomerPct, 0);
+  const singleSupplierRisk = toBool(input.singleSupplierRisk, false);
+
+  if (payableDays < 0 || payableDays > 180) {
+    throw new Error("--payable-days must be between 0 and 180");
+  }
+  if (topCustomerPct < 0 || topCustomerPct > 100) {
+    throw new Error("--top-customer-pct must be between 0 and 100");
+  }
 
   if (viralK < 0 || viralK > 0.95) {
     throw new Error("--viral-k must be between 0 and 0.95");
@@ -2429,6 +2636,100 @@ export function evaluateViability(input) {
     );
   }
 
+  const tornadoBaseParams = {
+    price,
+    discountRate,
+    takeRate,
+    platformFee,
+    refundRate,
+    gatewayFee,
+    badDebtRate,
+    directCost,
+    fixedMonthly: effectiveFixedMonthly,
+    monthlyEmi,
+    cac,
+    organicShare: effectiveOrganicShare,
+    monthlyChurn,
+    repeatPurchases,
+    workingCapital,
+    targetMonthlyUnits: cappedTarget,
+    maxMonthlyCapacity,
+    staffStepUnits,
+    staffStepCost,
+  };
+  const sensitivityTornado = buildSensitivityTornado({
+    computeCaseFn: computeCase,
+    baseParams: tornadoBaseParams,
+    baseMetrics: metrics,
+    loanAmount,
+    loanApr,
+    loanTermMonths,
+    monthlyEmi,
+  });
+  const cohortRetentionGrid = buildCohortRetentionGrid(
+    metrics.expectedCustomerPeriods,
+    metrics.realizedRevenuePerUnit
+  );
+  const debtAndWorkingCapital = buildConcentrationAndDebtStress({
+    computeCaseFn: computeCase,
+    baseParams: tornadoBaseParams,
+    baseMetrics: metrics,
+    topCustomerPct,
+    singleSupplierRisk,
+    receivableDays,
+    inventoryMonths,
+    payableDays,
+    workingCapital,
+    loanAmount,
+    loanApr,
+    loanTermMonths,
+    monthlyEmi,
+  });
+
+  if (
+    topCustomerPct >= 40 ||
+    (debtAndWorkingCapital.netAfterLosingTopCustomer !== null &&
+      debtAndWorkingCapital.netAfterLosingTopCustomer < 0 &&
+      (metrics.monthlyNetAtTarget ?? 0) >= 0)
+  ) {
+    warnings.push(
+      `CUSTOMER_CONCENTRATION_RISK: Top customer is ${topCustomerPct}% of sales—losing them drops net to ${debtAndWorkingCapital.netAfterLosingTopCustomer}/mo.`
+    );
+  }
+  if (singleSupplierRisk) {
+    warnings.push(
+      "SINGLE_SUPPLIER_DEPENDENCY: Verify a backup supplier/API before launching so 1 outage cannot halt delivery."
+    );
+  }
+  if (
+    loanAmount > 0 &&
+    debtAndWorkingCapital.dscrAtPlus3Apr !== null &&
+    debtAndWorkingCapital.dscrAtPlus3Apr < 1.15
+  ) {
+    warnings.push(
+      `FLOATING_RATE_DSCR_RISK: A +3% APR hike drops DSCR to ${debtAndWorkingCapital.dscrAtPlus3Apr}x (<1.15x lender covenant danger).`
+    );
+  }
+  if (debtAndWorkingCapital.orderSurgeCrunchRisk) {
+    warnings.push(
+      `ORDER_SURGE_CASH_CRUNCH: Cash conversion cycle (${debtAndWorkingCapital.cashConversionCycleDays}d) requires ${debtAndWorkingCapital.orderSurge50PctWorkingCapitalNeeded} extra cash on a +50% order spike.`
+    );
+  }
+
+  const evidenceReport = buildEvidenceAndPreMortem({
+    proofLevel,
+    creditScore,
+    householdExpenses,
+    monthlyLabor,
+    targetMonthlyUnits: cappedTarget,
+    fatalDealBreakers,
+    sensitivityTornado,
+    operationsAndRetention,
+    personalSurvival,
+    loanAmount,
+    concentration: debtAndWorkingCapital,
+  });
+
   const recommendedDirectiveCap =
     fatalDealBreakers.length > 0
       ? "KILL"
@@ -2622,6 +2923,10 @@ export function evaluateViability(input) {
     }),
     pricingElasticity,
     operationsAndRetention,
+    sensitivityTornado,
+    cohortRetentionGrid,
+    debtAndWorkingCapital,
+    evidenceReport,
     simulatorShareUrl: buildSimulatorHash({
       archetype,
       region,
@@ -2765,6 +3070,9 @@ Options:
   --viral-k <0..0.95>             Viral coefficient K-factor lowering blended CAC via referrals (default 0)
   --price-elasticity <0..5>       Demand sensitivity to price hikes (default 0.8; flags >=1.8)
   --habit-frequency <freq>        daily | weekly | monthly | one_off (Hooked retention check)
+  --payable-days <0..180>         Supplier credit DPO days reducing cash-conversion cycle (default 0)
+  --top-customer-pct <0..100>     % of revenue tied to #1 buyer (flags concentration >=40%)
+  --single-supplier-risk [bool]   true if reliant on 1 vendor/API with no backup
   --tiers <json>                  JSON array of {price, directCost, share} bundles summing to 1.0
   --self-test                     Run built-in verification test
   --help                        Show this help`);
@@ -2847,6 +3155,9 @@ if (isMain) {
       viralK: args["viral-k"] ?? 0,
       priceElasticity: args["price-elasticity"] ?? 0.8,
       habitFrequency: args["habit-frequency"] ?? "monthly",
+      payableDays: args["payable-days"] ?? 0,
+      topCustomerPct: args["top-customer-pct"] ?? 0,
+      singleSupplierRisk: args["single-supplier-risk"] ?? false,
       tiers: args.tiers ?? null,
     });
     console.log(JSON.stringify(result, null, 2));

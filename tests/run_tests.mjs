@@ -10,6 +10,7 @@ import { backtestStrategies, matchAdvertisingTactics } from "../scripts/strategy
 import {
   csvCell,
   generate60MonthCsv,
+  generateExecutiveReportMarkdown,
   generatePitchOutlineMarkdown,
   generateSmokeTestLandingHtml,
 } from "../scripts/export_deliverables.mjs";
@@ -1577,6 +1578,88 @@ test("All 10 newly added growth, pricing elasticity, habit retention & operation
   const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
   assert.ok(webHtml.includes('id="viralK"') && webHtml.includes('id="priceElasticity"') && webHtml.includes('id="habitFrequency"'));
   assert.ok(webJs.includes("pricingElasticity") && webJs.includes("operationsAndRetention"));
+});
+
+// 25. Institutional Report Enhancements (Tornado, Concentration, Cohorts, +3% APR Shock, DSO+DIO-DPO, Pre-Mortem & --bundle)
+test("Institutional report upgrades (Tornado, Concentration, Cohort, +3% APR, DPO & --bundle) pass", () => {
+  const concentratedDebt = evaluateViability({
+    archetype: "agency",
+    region: "us_canada",
+    price: 2000,
+    directCost: 500,
+    fixedMonthly: 12000,
+    monthlyLabor: 6000,
+    ownerDraw: 4000,
+    cac: 500,
+    monthlyChurn: 0.08,
+    capital: 12000,
+    loanAmount: 50000,
+    loanApr: 12,
+    loanTermMonths: 24,
+    receivableDays: 60,
+    inventoryMonths: 0.5,
+    payableDays: 15,
+    topCustomerPct: 50,
+    singleSupplierRisk: true,
+    targetMonthlyUnits: 12,
+    proofLevel: "preorders",
+  });
+
+  // Tornado ranking sorted descending by |deltaMonthlyImpact|
+  assert.ok(concentratedDebt.sensitivityTornado.drivers.length === 6);
+  assert.ok(
+    Math.abs(concentratedDebt.sensitivityTornado.drivers[0].deltaMonthlyImpact) >=
+      Math.abs(concentratedDebt.sensitivityTornado.drivers[1].deltaMonthlyImpact)
+  );
+  // Cohort grid across 6 checkpoints M1..M12
+  assert.equal(concentratedDebt.cohortRetentionGrid.length, 6);
+  assert.equal(concentratedDebt.cohortRetentionGrid[0].survivingPct, 100);
+  // Cash conversion cycle = DSO 60 + DIO 15 - DPO 15 = 60 days
+  assert.equal(concentratedDebt.debtAndWorkingCapital.cashConversionCycleDays, 60);
+  assert.equal(concentratedDebt.debtAndWorkingCapital.floatingRateAprPlus3, 15);
+  assert.ok(concentratedDebt.debtAndWorkingCapital.emiAtPlus3Apr > concentratedDebt.metrics.monthlyLoanEmi);
+  assert.ok(concentratedDebt.warnings.some((w) => w.startsWith("CUSTOMER_CONCENTRATION_RISK")));
+  assert.ok(concentratedDebt.warnings.some((w) => w.startsWith("SINGLE_SUPPLIER_DEPENDENCY")));
+  assert.ok(concentratedDebt.evidenceReport.year3FailureObituary.includes("Fast-forward 36 months"));
+  assert.ok(concentratedDebt.evidenceReport.evidenceConfidencePct >= 35);
+
+  // Browser-safety check: export_deliverables.mjs must NEVER import Node built-ins (node:fs/path)
+  const expCode = fs.readFileSync(path.join(REPO_ROOT, "scripts", "export_deliverables.mjs"), "utf8");
+  assert.ok(!/from\s+["']node:/.test(expCode), "export_deliverables.mjs must stay browser-safe");
+  const execMd = generateExecutiveReportMarkdown(
+    { idea: "B2B Retainer", location: "US", region: "us_canada", archetype: "agency" },
+    concentratedDebt,
+    backtestStrategies({ archetype: "agency", price: 2000, directCost: 500, fixedMonthly: 12000, cac: 500, capital: 12000, targetMonthlyUnits: 12 }),
+    null
+  );
+  assert.ok(execMd.includes("Deterministic Tornado Sensitivity") && execMd.includes("12-Month Vintage Retention Cohort Decay"));
+
+  // CLI --demo --bundle turnkey 5-file export test
+  const bundleTmp = fs.mkdtempSync(path.join(REPO_ROOT, ".tmp-bundle-"));
+  try {
+    execFileSync(
+      process.execPath,
+      [path.join(REPO_ROOT, "bin", "business-validator.mjs"), "--demo", "--bundle", bundleTmp],
+      { encoding: "utf8" }
+    );
+    for (const f of [
+      "validation-report.md",
+      "cashflow-60mo.csv",
+      "pitch-memo-10slides.md",
+      "smoke-test-pilot.html",
+      "founder-state.json",
+    ]) {
+      assert.ok(fs.existsSync(path.join(bundleTmp, f)), `Missing bundle file: ${f}`);
+    }
+  } finally {
+    fs.rmSync(bundleTmp, { recursive: true, force: true });
+  }
+
+  // Web UI controls & display box check
+  const html = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
+  assert.ok(html.includes('id="payableDays"') && html.includes('id="topCustomerPct"') && html.includes('id="tornadoCohortBox"'));
+  assert.ok(js.includes("generateExecutiveReportMarkdown") && js.includes("tornadoCohortBox"));
 });
 
 console.log(`\nAll ${passed} test suites passed!`);

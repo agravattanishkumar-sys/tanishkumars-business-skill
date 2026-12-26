@@ -19,6 +19,7 @@ import { evaluateViability } from "../scripts/viability_math.mjs";
 import { runBacktest } from "../scripts/backtest_archetypes.mjs";
 import { backtestStrategies } from "../scripts/strategy_backtest.mjs";
 import {
+  buildFullBundlePayloads,
   generate60MonthCsv,
   generatePitchOutlineMarkdown,
   generateSmokeTestLandingHtml,
@@ -53,7 +54,8 @@ Options:
   --csv <file.csv>            Export 60-month cashflow & P&L CSV in interactive mode (or with --demo)
   --pitch-outline <file.md>   Export 10-slide investor/bank pitch memo
   --smoke-test <file.html>    Generate a ready-to-host HTML smoke-test waitlist page
-  --demo                      Use built-in sample scenario with --csv / --pitch-outline / --smoke-test
+  --bundle <dir>              One-command turnkey folder export (report + Tornado + 60-mo CSV + pitch + HTML + state)
+  --demo                      Use built-in sample scenario with --csv / --pitch-outline / --smoke-test / --bundle
   --backtest                  Run the 5-year sustainability backtest across all archetypes
   --strategies                Backtest tycoon playbooks & ad tactics on sample business
   --web                       Launch the local interactive Web Simulator (default port 4173)
@@ -344,6 +346,21 @@ async function runInteractiveWizard(opts = {}) {
       fs.writeFileSync(path.resolve(process.cwd(), opts.smokeTest), html, "utf8");
       console.log(`Saved smoke-test HTML page to ${opts.smokeTest}`);
     }
+    if (opts.bundle) {
+      const targetDir = path.resolve(process.cwd(), opts.bundle);
+      fs.mkdirSync(targetDir, { recursive: true });
+      const payloads = buildFullBundlePayloads({
+        meta: { idea, location, region, archetype, buyer },
+        input: inputObj,
+        res,
+        stratOut,
+        regionalData,
+      });
+      for (const [name, content] of Object.entries(payloads)) {
+        fs.writeFileSync(path.join(targetDir, name), content, "utf8");
+      }
+      console.log(`Saved full 5-file validation bundle to ${opts.bundle}`);
+    }
     if (res.simulatorShareUrl) {
       console.log(`\nShareable Live Web Simulator Link:\n  ${res.simulatorShareUrl}`);
     }
@@ -410,8 +427,9 @@ if (isMain) {
     const pitchPath = getFlag("--pitch-outline");
     const smokePath = getFlag("--smoke-test");
     const outPath = getFlag("--out");
+    const bundleDir = getFlag("--bundle");
 
-    if (argv.includes("--demo") && (csvPath || pitchPath || smokePath)) {
+    if (argv.includes("--demo") && (csvPath || pitchPath || smokePath || bundleDir)) {
       const demoInput = {
         archetype: "saas",
         price: 79,
@@ -457,6 +475,21 @@ if (isMain) {
         );
         console.log(`Saved demo smoke-test HTML to ${smokePath}`);
       }
+      if (bundleDir) {
+        const targetDir = path.resolve(process.cwd(), bundleDir);
+        fs.mkdirSync(targetDir, { recursive: true });
+        const payloads = buildFullBundlePayloads({
+          meta: { idea: "B2B Compliance Tracker", location: "Texas, US", region: "us_canada", archetype: "saas", buyer: "Commercial Property Managers" },
+          input: demoInput,
+          res,
+          stratOut,
+          regionalData,
+        });
+        for (const [name, content] of Object.entries(payloads)) {
+          fs.writeFileSync(path.join(targetDir, name), content, "utf8");
+        }
+        console.log(`Saved demo turnkey bundle to ${bundleDir}`);
+      }
       process.exit(0);
     }
 
@@ -465,6 +498,7 @@ if (isMain) {
       csv: csvPath,
       pitchOutline: pitchPath,
       smokeTest: smokePath,
+      bundle: bundleDir,
     }).catch((err) => {
       console.error(`Error: ${err.message}`);
       process.exit(1);

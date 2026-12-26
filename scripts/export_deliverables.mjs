@@ -1,9 +1,11 @@
 /**
  * Browser-safe & Node-safe deliverable exporters for business-validator-skill.
+ * Zero Node built-in imports so web/index.html can import directly in the browser.
  * Generates:
  *   1. 60-Month Financial Model CSV (Excel / Google Sheets ready)
  *   2. 10-Slide Investor & Bank-Loan Pitch Outline (Markdown)
  *   3. Single-file HTML Smoke-Test Landing Page (7-day demand validation)
+ *   4. Institutional Executive Report Markdown (Tornado, Cohorts, Pre-Mortem & Full Metrics)
  */
 import { evaluateViability } from "./viability_math.mjs";
 
@@ -106,11 +108,12 @@ export function generatePitchOutlineMarkdown(meta, res, stratOut, regionalData) 
 - **Direct Cost:** ${res.inputs.directCost} | **Contribution Margin:** ${m.contributionMargin} (${m.contributionMarginPct}%)
 - **Blended CAC:** ${m.blendedCac} | **LTV:** ${m.ltv} | **LTV:CAC:** ${m.ltvToCac ?? "N/A"}x (Payback: ${m.cacPaybackPeriods ?? "N/A"} periods)
 
-## Slide 4: Downside Stress-Test & Survival Odds
+## Slide 4: Downside Stress-Test, Tornado Sensitivity & Pre-Mortem
 - **Stress Case (CAC +50%, Cost +15%, Retention -25%):** Margin ${s.contributionMargin} | LTV:CAC ${s.ltvToCac ?? "N/A"}x
-- **Modeled Horizon:** Base ${s5?.baseCase.yearsSurvived ?? "N/A"} yrs | Stress ${s5?.stressCase.yearsSurvived ?? "N/A"} yrs
-- **300-Run Survival Probability:** ${res.survivalProbability ? `${res.survivalProbability.survive2YearsPct}% (2-yr) / ${res.survivalProbability.survive5YearsPct}% (5-yr)` : "N/A"}
-- **Top Risk Driver:** ${res.survivalProbability?.biggestRiskDriver ?? "Demand & CAC sensitivity"}
+- **#1 Tornado Fragility Driver:** ${res.sensitivityTornado?.topFragilityDriver ?? "Price / Demand"}
+- **Scenario Matrix:** Boom ${res.scenarioConditions?.marketUpCase.monthlyNet ?? "N/A"}/mo | Recession ${res.scenarioConditions?.marketDownRecession.monthlyNet ?? "N/A"}/mo | No-Marketing ${res.scenarioConditions?.ifNoGoodMarketing.monthlyNet ?? "N/A"}/mo
+- **Modeled Horizon:** Base ${s5?.baseCase.yearsSurvived ?? "N/A"} yrs | Stress ${s5?.stressCase.yearsSurvived ?? "N/A"} yrs | **Win Odds:** ${res.survivalProbability ? `${res.survivalProbability.survive2YearsPct}% (2-yr) / ${res.survivalProbability.survive5YearsPct}% (5-yr)` : "N/A"}
+- **Pre-Mortem Risk Guard:** ${res.evidenceReport?.year3FailureObituary ?? "Verify demand with a 7-day pilot first."}
 
 ## Slide 5: Go-To-Market & Advertising Strategy
 - **Best Backtested Strategy:** ${best ? `${best.leader} — ${best.name} (${best.directiveCap})` : "Unit-Economics-Tuned Growth"}
@@ -118,26 +121,86 @@ export function generatePitchOutlineMarkdown(meta, res, stratOut, regionalData) 
 - **Primary Channels:** ${(ad?.primaryAdTactics ?? []).join(" | ") || "Organic + targeted search/outbound"}
 - **Stop-Loss Discipline:** ${ad?.stopLossRule ?? "Pause campaigns exceeding 1.5x max allowable CAC"}
 
-## Slide 6: 5-Year Financial Trajectory
+## Slide 6: 5-Year Trajectory, Profit First & Simple Numbers CFO
 ${s5 ? s5.baseCase.yearSnapshots.map((y) => `- **Year ${y.year}:** Ending Cash **${y.endingCash}** (Cumulative Net: ${y.cumulativeNetProfit})`).join("\n") : "- Provide target monthly volume to model 5-year cash snapshots."}
+- **Simple Numbers (LER / Pre-Tax):** LER ${res.simpleNumbers?.laborEfficiencyRatio ?? "N/A"}x | Pre-Tax Profit ${res.simpleNumbers?.preTaxProfitPct ?? "N/A"}% | 2-Mo Core Capital ${res.simpleNumbers?.coreCapitalTarget ?? "N/A"}
+- **Profit First 10th/25th Cap:** Real Revenue ${res.profitFirst?.monthlyRealRevenue ?? "N/A"}/mo | Max Safe OpEx ${res.profitFirst?.maxHealthyMonthlyOpEx ?? "N/A"}/mo (${res.profitFirst?.diagnosis ?? "N/A"})
+- **DCF Valuation & SAFE Dilution:** 5-Yr DCF ${res.equityAndDcf?.enterpriseValueDcf ?? "N/A"} | Founder Ownership ${res.equityAndDcf?.founderOwnershipAfterRoundPct ?? 100}%
 
 ## Slide 7: Capital Allocation & Minimum Ask
 - **Total Starting Funds:** ${alloc.totalStartingFunds} (Own Cash: ${res.inputs.capital} + Loan: ${res.inputs.loanAmount})
 - **Recommended Minimum Capital:** ${alloc.recommendedMinimumCapital} (Gap: ${alloc.capitalGap})
 ${Object.entries(alloc.buckets).map(([k, v]) => `- **${k}:** ${v.pct}% (${v.amount})`).join("\n")}
 
-## Slide 8: Debt Service, Personal Resilience & Loan Safety (For Lenders)
+## Slide 8: Debt Service, +3% APR Shock, Cash Cycle & Governance
 - **Loan Principal / APR / Term:** ${res.inputs.loanAmount} / ${res.inputs.loanApr}% / ${res.inputs.loanTermMonths ?? "N/A"} mo
 - **Monthly EMI:** ${m.monthlyLoanEmi} (${m.emiToRevenuePctAtTarget ?? 0}% of target revenue)
-- **DSCR:** Base ${m.dscrAtTarget ?? "N/A"}x | Stress ${s.dscrAtTarget ?? "N/A"}x (Target >= 1.25x)
-- **Founder Loss-Survival:** ${res.personalSurvival?.lossAbsorptionVerdict ?? "NOT_PROVIDED"} | Personal Runway if Business Fails: ${res.personalSurvival?.personalRunwayIfBusinessFailsMonths ?? "N/A"} mo | Credit Tier: ${res.personalSurvival?.creditEligibilityTier ?? "NOT_PROVIDED"} | Pledging Property: ${res.personalSurvival?.pledgingProperty ? "YES (High Risk)" : "No"}
+- **DSCR Safety:** Base ${m.dscrAtTarget ?? "N/A"}x | Stress ${s.dscrAtTarget ?? "N/A"}x | **+3% Floating APR DSCR:** ${res.debtAndWorkingCapital?.dscrAtPlus3Apr ?? "N/A"}x
+- **Cash-Conversion Cycle (DSO+DIO-DPO):** ${res.debtAndWorkingCapital?.cashConversionCycleDays ?? 0} days | +50% Order Surge Cash Need: ${res.debtAndWorkingCapital?.orderSurge50PctWorkingCapitalNeeded ?? 0}
+- **Founder Loss-Survival & Partners:** ${res.personalSurvival?.lossAbsorptionVerdict ?? "NOT_PROVIDED"} (${res.personalSurvival?.personalRunwayIfBusinessFailsMonths ?? "N/A"} mo emergency buffer) | ${res.cofounderGovernance?.summary ?? "Solo"}
 
-## Slide 9: Regulatory Compliance & Risk Safeguards
+## Slide 9: Tax Cliffs, Concentration & Regulatory Safeguards
+- **Statutory Tax Cliff:** ${res.taxAndCompliance?.indirectTaxRule ?? "Verify local threshold"} (${res.taxAndCompliance?.crossesTaxCliff ? "CROSSED" : "Under Cliff"})
+- **Customer Concentration:** Top Client ${res.debtAndWorkingCapital?.topCustomerSharePct ?? 0}% | Single Supplier Risk: ${res.debtAndWorkingCapital?.singleSupplierDependency ? "YES" : "No"}
 ${permits.map((p) => `- **Mandatory Permit:** ${p}`).join("\n")}
 
 ## Slide 10: Next 14-Day Validation Milestones
 ${(res.recommendations?.fixMyBusiness?.actions ?? []).map((a) => `- ${a}`).join("\n")}
 `;
+}
+
+export function generateExecutiveReportMarkdown(meta, res, stratOut, regionalData) {
+  const tornadoRows = (res.sensitivityTornado?.drivers ?? [])
+    .map((d) => `| ${d.variable} | ${d.shockedMonthlyValue} | ${d.deltaMonthlyImpact >= 0 ? "+" : ""}${d.deltaMonthlyImpact} |`)
+    .join("\n");
+  const cohortRows = (res.cohortRetentionGrid ?? [])
+    .map((c) => `| Month ${c.month} | ${c.survivingPct}% | ${c.cohortRevenuePer100Signups} |`)
+    .join("\n");
+
+  return `# Business Viability & Institutional Due-Diligence Report: ${meta.idea || "Venture"}
+
+- **Verdict Cap:** \`${res.guardrails.recommendedDirectiveCap}\` | **Evidence Confidence:** ${res.evidenceReport?.evidenceConfidencePct ?? 25}% \`[Exact Math + ${res.evidence?.confidenceNote ?? "Estimate"}]\`
+- **Year-3 Failure Pre-Mortem:** ${res.evidenceReport?.year3FailureObituary ?? "N/A"}
+- **Live Interactive Link:** ${res.simulatorShareUrl}
+
+## Deterministic Tornado Sensitivity (${res.sensitivityTornado?.metricMeasured ?? "Monthly Net"})
+| Single Variable Shock | Resulting Value | Net Impact Delta |
+| :--- | :---: | :---: |
+${tornadoRows}
+
+## 12-Month Vintage Retention Cohort Decay
+| Horizon | Surviving Customers % | Monthly Revenue / 100 Signups |
+| :--- | :---: | :---: |
+${cohortRows}
+
+${generatePitchOutlineMarkdown(meta, res, stratOut, regionalData)}
+`;
+}
+
+export function buildFullBundlePayloads({ meta, input, res, stratOut, regionalData }) {
+  return {
+    "validation-report.md": generateExecutiveReportMarkdown(meta, res, stratOut, regionalData),
+    "cashflow-60mo.csv": generate60MonthCsv(input),
+    "pitch-memo-10slides.md": generatePitchOutlineMarkdown(meta, res, stratOut, regionalData),
+    "smoke-test-pilot.html": generateSmokeTestLandingHtml({
+      title: meta.idea || "Early-Access Pilot",
+      subtitle: `Built for ${meta.buyer || "early adopters"} in ${meta.location || "your area"}`,
+      priceLabel: String(input.price),
+    }),
+    "founder-state.json": JSON.stringify(
+      {
+        updatedAt: new Date().toISOString(),
+        meta,
+        input,
+        summary: {
+          verdict: res.guardrails.recommendedDirectiveCap,
+          confidencePct: res.evidenceReport?.evidenceConfidencePct,
+        },
+      },
+      null,
+      2
+    ),
+  };
 }
 
 export function generateSmokeTestLandingHtml({
