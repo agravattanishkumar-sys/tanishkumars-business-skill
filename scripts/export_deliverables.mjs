@@ -429,6 +429,17 @@ export function generateExecutiveReportMarkdown(meta = {}, res = {}, stratOut = 
   const councilRows = council.members
     .map((m) => `| ${m.role} | ${m.score}/100 | **${m.vote}** | ${m.findings[0] || "N/A"} |`)
     .join("\n");
+  const vc = res.vcEfficiencyMetrics || {};
+  const refEv = res.referenceClassAndEv || {};
+  const channelSplitRows = (res.channelSplitCohorts ?? [])
+    .map((c) => `| Month ${c.month} | ${c.organicSurvivingPct}% | ${c.paidAdSurvivingPct}% | ${c.channelGapPct} pts |`)
+    .join("\n");
+  const waterfallRows = (res.leakyBucketWaterfall ?? [])
+    .filter((w) => [1, 3, 6, 9, 12].includes(w.month))
+    .map((w) => `| Month ${w.month} | ${w.startingCustomers} | +${w.newCustomers} | -${w.churnedCustomers} | **${w.endingCustomers}** | ${w.leakyBucketFlag ? "LEAKY_BUCKET" : "Compounding"} |`)
+    .join("\n");
+  const contradictions = res.narrativeContradictions?.contradictions ?? [];
+  const fiftyBookTrack = stratOut?.fiftyBooksInsights?.recommended3BookTrack ?? [];
 
   const draft = `# Business Viability & Institutional Due-Diligence Report: ${meta.idea || "Venture"}
 
@@ -439,6 +450,19 @@ export function generateExecutiveReportMarkdown(meta = {}, res = {}, stratOut = 
 ## In Simple Words (Plain-English Executive Summary)
 ${simpleWords.map((line) => `- ${line}`).join("\n")}
 
+## VC Efficiency Triad, Reference Class Base Rate & Expected-Value (EV) Tree
+| Institutional Metric | Modeled Value | Benchmark / Audit Signal |
+| :--- | :---: | :--- |
+| **Burn Multiple** | ${vc.burnMultiple ?? 0}x | ${vc.burnMultipleStatus ?? "N/A"} |
+| **Rule of 40 Score** | ${vc.ruleOf40Score ?? 0}% | ${vc.zeroSumTrap ? "ZERO_SUM_TRAP (Growth masks burn)" : "Growth + Operating Margin %"} |
+| **GTM Magic Number** | ${vc.magicNumber ?? 0}x | ${vc.magicNumberVerdict ?? "N/A"} |
+| **Paid-Only vs. Blended Payback** | ${vc.paidOnlyPaybackPeriods ?? 0}p vs. ${vc.blendedPaybackPeriods ?? 0}p | ${vc.organicMaskingPaidRisk ? "WARNING: Organic traffic masks >18p Paid CAC" : "Healthy channel payback"} |
+| **Reference Class Base Rate (Outside View)** | ${refEv.archetypeBaseRateSurvivalPct ?? 35}% 5-yr survival | ${refEv.insideViewOptimismGap ? "INSIDE-VIEW BIAS: Unverified assumptions exceed sector median" : `Anchored to ${refEv.referenceClassLabel ?? "Sector"}`} |
+| **3-Node Expected Value (Year-5 Cash)** | **${refEv.expectedValueYear5Cash ?? "N/A"}** | Success odds: **${refEv.combinedSuccessProbPct ?? 0}%** across Pilot x CAC x Survival |
+
+${contradictions.length ? `## Narrative vs. Numbers Contradiction Audit
+${contradictions.map((c) => `- **Contradiction Flag:** ${c}`).join("\n")}
+` : ""}
 ## 4-Persona Multi-Agent Council Vote (${council.councilScore}/100 — Consensus: \`${council.consensusVerdict}\`)
 | Council Persona | Score | Vote | Primary Finding |
 | :--- | :---: | :---: | :--- |
@@ -467,11 +491,22 @@ ${buyerWedges.map((w) => `- **High-WTP Buyer Wedge:** ${w}`).join("\n")}
 | :--- | :---: | :---: |
 ${tornadoRows}
 
-## 12-Month Vintage Retention Cohort Decay
+## 12-Month Vintage Retention Cohort Decay & Channel Split (Organic vs. Paid Ads)
 | Horizon | Surviving Customers % | Monthly Revenue / 100 Signups |
 | :--- | :---: | :---: |
 ${cohortRows}
 
+${channelSplitRows ? `### Paid-Ad vs. Organic Cohort Retention Split (No "Smearing")
+| Horizon | Organic Retention | Paid-Ad Retention | Retention Gap |
+| :--- | :---: | :---: | :---: |
+${channelSplitRows}
+` : ""}${waterfallRows ? `## 12-Month "Leaky-Bucket" Customer Waterfall
+| Month | Starting | + New | - Churned | Ending Active | Leak Check |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+${waterfallRows}
+` : ""}${fiftyBookTrack.length ? `## 50-Book Bottleneck Diagnostic & Tailored 3-Book Track (\`${stratOut.fiftyBooksInsights.detectedBottleneck}\`)
+- **Recommended 3-Book Priority Order:** ${fiftyBookTrack.join(" -> ")}
+` : ""}
 ${generatePitchOutlineMarkdown(meta, res, stratOut, regionalData)}
 `;
 
@@ -663,8 +698,13 @@ export function generateInteractiveInvestorHtml({ meta = {}, input = {}, res = {
           </table>
         </div>
         <div class="card">
-          <h3 style="margin-top:0;">12-Month Vintage Retention & Benchmarks</h3>
-          <table><thead><tr><th>Horizon</th><th>Surviving %</th><th>Rev / 100 Signups</th></tr></thead><tbody>${cohortRows}</tbody></table>
+          <h3 style="margin-top:0;">12-Month Vintage, Channel Split & Benchmarks</h3>
+          <table><thead><tr><th>Horizon</th><th>Organic %</th><th>Paid-Ad %</th></tr></thead><tbody>${(res?.channelSplitCohorts ?? []).map((c) => `<tr><td>Month ${c.month}</td><td>${c.organicSurvivingPct}%</td><td>${c.paidAdSurvivingPct}%</td></tr>`).join("") || cohortRows}</tbody></table>
+          <table style="margin-top:0.75rem;"><thead><tr><th>VC / EV Metric</th><th>Value</th><th>Signal</th></tr></thead><tbody>
+            <tr><td>Burn Multiple / Rule of 40</td><td>${res?.vcEfficiencyMetrics?.burnMultiple ?? 0}x / ${res?.vcEfficiencyMetrics?.ruleOf40Score ?? 0}%</td><td>${escapeHtml(res?.vcEfficiencyMetrics?.burnMultipleStatus ?? "N/A")}</td></tr>
+            <tr><td>Magic Number / Paid Payback</td><td>${res?.vcEfficiencyMetrics?.magicNumber ?? 0}x / ${res?.vcEfficiencyMetrics?.paidOnlyPaybackPeriods ?? 0}p</td><td>${escapeHtml(res?.vcEfficiencyMetrics?.magicNumberVerdict ?? "N/A")}</td></tr>
+            <tr><td>EV Decision Tree (Year-5 Cash)</td><td>${res?.referenceClassAndEv?.expectedValueYear5Cash ?? "N/A"}</td><td>${res?.referenceClassAndEv?.combinedSuccessProbPct ?? 0}% combined prob</td></tr>
+          </tbody></table>
           ${benchRows.length ? `<table style="margin-top:0.75rem;"><thead><tr><th>Metric</th><th>Yours</th><th>Regional Baseline</th></tr></thead><tbody>${benchRows.map((b) => `<tr><td>${escapeHtml(b.metric)}</td><td>${escapeHtml(b.yours)}</td><td>${escapeHtml(b.benchmark)}</td></tr>`).join("")}</tbody></table>` : ""}
         </div>
       </section>

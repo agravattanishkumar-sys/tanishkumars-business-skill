@@ -65,6 +65,7 @@ const VALID_FLAGS = new Set([
   "payable-days",
   "top-customer-pct",
   "single-supplier-risk",
+  "strategy-pitch",
   "tiers",
   "self-test",
   "help",
@@ -1748,6 +1749,255 @@ function buildScenarioConditions({
   };
 }
 
+const REFERENCE_CLASS_BASE_RATES = {
+  saas: { fiveYrSurvivalPct: 42, baselineGrossMarginPct: 78, baselineMonthlyChurnPct: 6, label: "B2B/SMB SaaS Reference Class" },
+  d2c: { fiveYrSurvivalPct: 28, baselineGrossMarginPct: 58, baselineMonthlyChurnPct: 12, label: "D2C E-Commerce Reference Class" },
+  local: { fiveYrSurvivalPct: 32, baselineGrossMarginPct: 60, baselineMonthlyChurnPct: 10, label: "Local Brick/Kitchen Reference Class" },
+  agency: { fiveYrSurvivalPct: 48, baselineGrossMarginPct: 55, baselineMonthlyChurnPct: 9, label: "Service Agency Reference Class" },
+  marketplace: { fiveYrSurvivalPct: 22, baselineGrossMarginPct: 72, baselineMonthlyChurnPct: 8, label: "Two-Sided Marketplace Reference Class" },
+  content: { fiveYrSurvivalPct: 30, baselineGrossMarginPct: 80, baselineMonthlyChurnPct: 11, label: "Media / Creator Product Reference Class" },
+  general: { fiveYrSurvivalPct: 35, baselineGrossMarginPct: 55, baselineMonthlyChurnPct: 10, label: "Small Business General Reference Class" },
+};
+
+function buildVcEfficiencyMetrics({
+  metrics,
+  cac,
+  organicShare,
+  targetMonthlyUnits,
+  sim12,
+  base60,
+}) {
+  const paidOnlyPaybackPeriods =
+    metrics.contributionMargin > 0 && cac > 0
+      ? round(cac / metrics.contributionMargin, 2)
+      : 0;
+  const blendedPaybackPeriods = metrics.cacPaybackPeriods ?? 0;
+  const organicMaskingPaidRisk = paidOnlyPaybackPeriods > 18 && organicShare >= 0.35;
+
+  const monthlyRev =
+    targetMonthlyUnits > 0 ? metrics.realizedRevenuePerUnit * targetMonthlyUnits : 0;
+  const annualizedNewRev = monthlyRev * 12;
+  const monthlyNet = metrics.monthlyNetAtTarget ?? 0;
+  const annualBurn = monthlyNet < 0 ? Math.abs(monthlyNet) * 12 : 0;
+
+  let burnMultiple = 0;
+  if (annualBurn > 0) {
+    burnMultiple = annualizedNewRev > 0 ? round(annualBurn / annualizedNewRev, 2) : 99;
+  }
+  const burnMultipleStatus =
+    burnMultiple === 0
+      ? "ELITE_SELF_FUNDED (Cash-Generating)"
+      : burnMultiple <= 1.0
+        ? `ELITE (${burnMultiple}x < 1.0x)`
+        : burnMultiple <= 1.5
+          ? `HEALTHY (${burnMultiple}x)`
+          : burnMultiple <= 2.5
+            ? `WARNING (${burnMultiple}x — Trim Burn)`
+            : `CRITICAL (${burnMultiple}x Cash Sink)`;
+
+  const annualSAndM =
+    targetMonthlyUnits > 0 && metrics.blendedCac > 0
+      ? (targetMonthlyUnits / Math.max(1, metrics.expectedCustomerPeriods)) *
+        metrics.blendedCac *
+        12
+      : 0;
+  const magicNumber =
+    annualSAndM > 0
+      ? round(annualizedNewRev / annualSAndM, 2)
+      : annualizedNewRev > 0
+        ? 9.9
+        : 0;
+  const magicNumberVerdict =
+    magicNumber >= 1.0
+      ? `SCALABLE (${magicNumber}x >= 1.0x)`
+      : magicNumber >= 0.75
+        ? `HEALTHY (${magicNumber}x)`
+        : `INEFFICIENT_GTM (${magicNumber}x < 0.75x)`;
+
+  const profitMarginPct = monthlyRev > 0 ? round((monthlyNet / monthlyRev) * 100, 1) : 0;
+  const yr1Rev = sim12?.year1Revenue ?? annualizedNewRev;
+  const yr2Rev = base60?.yearSnapshots?.[1]?.cumulativeNetProfit !== undefined && yr1Rev > 0
+    ? Math.max(yr1Rev, annualizedNewRev)
+    : annualizedNewRev;
+  const growthPct = yr1Rev > 0 ? round(Math.max(0, ((yr2Rev - yr1Rev) / yr1Rev) * 100), 1) : 0;
+  const ruleOf40Score = round(growthPct + profitMarginPct, 1);
+  const zeroSumTrap = growthPct >= 40 && profitMarginPct < -20;
+
+  return {
+    paidOnlyPaybackPeriods,
+    blendedPaybackPeriods,
+    organicMaskingPaidRisk,
+    burnMultiple,
+    burnMultipleStatus,
+    magicNumber,
+    magicNumberVerdict,
+    ruleOf40Score,
+    profitMarginPct,
+    zeroSumTrap,
+  };
+}
+
+function buildReferenceClassAndEv({
+  archetype,
+  metrics,
+  proofLevel,
+  organicShare,
+  survivalProbability,
+  base60,
+  stopLossRule,
+  workingCapital,
+}) {
+  const ref = REFERENCE_CLASS_BASE_RATES[archetype] || REFERENCE_CLASS_BASE_RATES.general;
+  const modeled5Yr = survivalProbability?.survive5YearsPct ?? 35;
+  const insideViewOptimismGap =
+    proofLevel === "guessed" &&
+    (modeled5Yr > ref.fiveYrSurvivalPct * 1.6 ||
+      metrics.contributionMarginPct > ref.baselineGrossMarginPct + 18);
+
+  const pilotProbMap = { paying: 0.85, preorders: 0.7, interviewed: 0.45, guessed: 0.25 };
+  const pilotPassProb = pilotProbMap[proofLevel] ?? 0.25;
+  const cacStabilityProb =
+    metrics.ltvToCac === null
+      ? 0.65
+      : metrics.ltvToCac >= 4
+        ? 0.75 + organicShare * 0.15
+        : metrics.ltvToCac >= 2.5
+          ? 0.55
+          : 0.3;
+  const macroSurviveProb = Math.min(0.95, Math.max(0.1, modeled5Yr / 100));
+  const combinedSuccessProb = round(pilotPassProb * cacStabilityProb * macroSurviveProb, 3);
+  const partialPivotProb = round(Math.max(0, (1 - combinedSuccessProb) * 0.4), 3);
+  const earlyExitProb = round(Math.max(0, 1 - combinedSuccessProb - partialPivotProb), 3);
+
+  const yr5SuccessCash = base60?.year5EndingCash ?? workingCapital;
+  const yr5PivotCash = round(Math.max(workingCapital * 0.4, yr5SuccessCash * 0.25), 2);
+  const yr5StopLossCash = round(Math.max(0, workingCapital - (stopLossRule?.maxCashLossBeforeStop ?? workingCapital * 0.4)), 2);
+
+  const expectedValueYear5Cash = round(
+    yr5SuccessCash * combinedSuccessProb +
+      yr5PivotCash * partialPivotProb +
+      yr5StopLossCash * earlyExitProb,
+    2
+  );
+
+  return {
+    referenceClassLabel: ref.label,
+    archetypeBaseRateSurvivalPct: ref.fiveYrSurvivalPct,
+    archetypeBaseMarginPct: ref.baselineGrossMarginPct,
+    archetypeBaseMonthlyChurnPct: ref.baselineMonthlyChurnPct,
+    insideViewOptimismGap,
+    decisionTreeNodes: [
+      { node: "1. Pilot / Paying Proof Conversion", probabilityPct: round(pilotPassProb * 100, 1) },
+      { node: "2. Paid + Organic CAC Stability", probabilityPct: round(cacStabilityProb * 100, 1) },
+      { node: "3. 5-Year Macro & Cost Survival", probabilityPct: round(macroSurviveProb * 100, 1) },
+    ],
+    combinedSuccessProbPct: round(combinedSuccessProb * 100, 1),
+    expectedValueYear5Cash,
+  };
+}
+
+function buildLeakyBucketAndChannelCohorts({
+  targetMonthlyUnits,
+  monthlyChurn,
+  repeatPurchases,
+  organicShare,
+  realizedRevenuePerUnit,
+}) {
+  const effectiveChurn =
+    monthlyChurn > 0 ? monthlyChurn : Math.min(0.65, 1 / Math.max(1.2, repeatPurchases * 1.5));
+  const monthlyAcq = Math.max(0, Math.round(targetMonthlyUnits || 0));
+
+  const waterfall = [];
+  let active = monthlyAcq;
+  let leakyMonths = 0;
+  for (let m = 1; m <= 12; m += 1) {
+    const startCust = m === 1 ? 0 : active;
+    const added = monthlyAcq;
+    const churned = Math.round(startCust * effectiveChurn);
+    const ending = Math.max(0, startCust + added - churned);
+    const netChurnRatio = added > 0 ? round(churned / added, 2) : 0;
+    const isLeaky = m > 1 && churned >= added * 0.85;
+    if (isLeaky) leakyMonths += 1;
+    waterfall.push({
+      month: m,
+      startingCustomers: startCust,
+      newCustomers: added,
+      churnedCustomers: churned,
+      endingCustomers: ending,
+      netGrowthRatePct: startCust > 0 ? round(((ending - startCust) / startCust) * 100, 1) : 100,
+      netChurnToNewRatio: netChurnRatio,
+      leakyBucketFlag: isLeaky,
+    });
+    active = ending;
+  }
+
+  const paidChurn = Math.min(0.95, effectiveChurn * 1.35);
+  const organicChurn = Math.max(0.01, effectiveChurn * 0.7);
+  const horizons = [1, 3, 6, 12];
+  const channelSplitCohorts = horizons.map((mo) => {
+    const orgSurv = round(Math.pow(1 - organicChurn, mo - 1) * 100, 1);
+    const paidSurv = round(Math.pow(1 - paidChurn, mo - 1) * 100, 1);
+    return {
+      month: mo,
+      organicSurvivingPct: orgSurv,
+      paidAdSurvivingPct: paidSurv,
+      organicSharePct: round(organicShare * 100, 1),
+      channelGapPct: round(orgSurv - paidSurv, 1),
+      organicRevPer100: round(orgSurv * realizedRevenuePerUnit, 0),
+      paidRevPer100: round(paidSurv * realizedRevenuePerUnit, 0),
+    };
+  });
+
+  return {
+    leakyBucketWaterfall: waterfall,
+    leakyBucketWarning: leakyMonths >= 4 || (waterfall[11]?.netChurnToNewRatio ?? 0) >= 0.85,
+    channelSplitCohorts,
+  };
+}
+
+function detectNarrativeContradictions({
+  strategyPitch = "",
+  inputs,
+  metrics,
+  vcEfficiencyMetrics,
+  debtAndWorkingCapital,
+}) {
+  const pitch = String(strategyPitch || "").toLowerCase();
+  const contradictions = [];
+
+  if (/viral|organic|word[- ]of[- ]mouth|zero ad/i.test(pitch) && inputs.organicShare < 0.25 && inputs.cac > 0) {
+    contradictions.push(
+      `STORY_VS_CAC: Pitch claims viral/organic growth, but organicShare is only ${Math.round(inputs.organicShare * 100)}% with CAC=${inputs.cac}.`
+    );
+  }
+  if (/saas|software|high[- ]margin/i.test(pitch) && metrics.contributionMarginPct < 55) {
+    contradictions.push(
+      `MARGIN_MISMATCH: Pitch claims software/high-margin economics, but contribution margin is ${metrics.contributionMarginPct}% (<55%).`
+    );
+  }
+  if (/bootstrap|lean|low[- ]risk/i.test(pitch) && inputs.loanAmount > inputs.capital) {
+    contradictions.push(
+      `LEVERAGE_CONTRADICTION: Pitch claims lean/low-risk launch while loanAmount (${inputs.loanAmount}) exceeds founder cash (${inputs.capital}).`
+    );
+  }
+  if ((metrics.monthlyNetAtTarget ?? 0) > 0 && (debtAndWorkingCapital?.cashConversionCycleDays ?? 0) >= 45) {
+    contradictions.push(
+      `PROFITABLE_YET_CASH_TRAPPED: Income statement shows +${metrics.monthlyNetAtTarget}/mo profit, but a ${debtAndWorkingCapital.cashConversionCycleDays}-day Cash Conversion Cycle starves bank cash on growth.`
+    );
+  }
+  if (vcEfficiencyMetrics.organicMaskingPaidRisk) {
+    contradictions.push(
+      `PAID_CAC_MASKED_BY_ORGANIC: Blended payback looks fine (${vcEfficiencyMetrics.blendedPaybackPeriods}p), but Paid-Only payback is ${vcEfficiencyMetrics.paidOnlyPaybackPeriods}p (>18 periods).`
+    );
+  }
+
+  return {
+    contradictionCount: contradictions.length,
+    passed: contradictions.length === 0,
+    contradictions,
+  };
+}
+
 export function buildSimulatorHash(input, pageUrl = "./web/index.html") {
   const params = new URLSearchParams();
   const keys = [
@@ -2730,6 +2980,41 @@ export function evaluateViability(input) {
     concentration: debtAndWorkingCapital,
   });
 
+  const vcEfficiencyMetrics = buildVcEfficiencyMetrics({
+    metrics,
+    cac,
+    organicShare,
+    targetMonthlyUnits: cappedTarget,
+    sim12: cashflow12Months,
+    base60: sustainability5Years?.baseCase,
+  });
+
+  if (vcEfficiencyMetrics.organicMaskingPaidRisk) {
+    warnings.push(
+      `PAID_CAC_MASKED_BY_ORGANIC: Paid-only payback takes ${vcEfficiencyMetrics.paidOnlyPaybackPeriods} periods (>18) and is currently hidden by organic traffic.`
+    );
+  }
+
+  const { leakyBucketWaterfall, leakyBucketWarning, channelSplitCohorts } =
+    buildLeakyBucketAndChannelCohorts({
+      targetMonthlyUnits: cappedTarget,
+      monthlyChurn,
+      repeatPurchases,
+      organicShare,
+      realizedRevenuePerUnit: metrics.realizedRevenuePerUnit,
+    });
+
+  const narrativeContradictions = detectNarrativeContradictions({
+    strategyPitch: input.strategyPitch,
+    inputs: { organicShare, cac, loanAmount, capital },
+    metrics,
+    vcEfficiencyMetrics,
+    debtAndWorkingCapital,
+  });
+  if (narrativeContradictions.contradictionCount > 0 && input.strategyPitch) {
+    warnings.push(...narrativeContradictions.contradictions.slice(0, 2));
+  }
+
   const recommendedDirectiveCap =
     fatalDealBreakers.length > 0
       ? "KILL"
@@ -2773,6 +3058,17 @@ export function evaluateViability(input) {
     minMonthlyUnitsByReview,
     summary: `If by Day ${reviewByDays} (or after losing ${maxCashLossBeforeStop} of your ${round(workingCapital, 2)} working capital) you have not reached ${minMonthlyUnitsByReview ?? "steady"} sales/month, pause and exit early to preserve ~60% of remaining cash.`,
   };
+
+  const referenceClassAndEv = buildReferenceClassAndEv({
+    archetype,
+    metrics,
+    proofLevel,
+    organicShare,
+    survivalProbability,
+    base60: sustainability5Years?.baseCase,
+    stopLossRule,
+    workingCapital,
+  });
 
   const profitFirst = buildProfitFirstPlan({
     targetMonthlyUnits: cappedTarget,
@@ -2927,6 +3223,12 @@ export function evaluateViability(input) {
     cohortRetentionGrid,
     debtAndWorkingCapital,
     evidenceReport,
+    vcEfficiencyMetrics,
+    referenceClassAndEv,
+    leakyBucketWaterfall,
+    leakyBucketWarning,
+    channelSplitCohorts,
+    narrativeContradictions,
     simulatorShareUrl: buildSimulatorHash({
       archetype,
       region,
@@ -3158,6 +3460,7 @@ if (isMain) {
       payableDays: args["payable-days"] ?? 0,
       topCustomerPct: args["top-customer-pct"] ?? 0,
       singleSupplierRisk: args["single-supplier-risk"] ?? false,
+      strategyPitch: args["strategy-pitch"] ?? "",
       tiers: args.tiers ?? null,
     });
     console.log(JSON.stringify(result, null, 2));

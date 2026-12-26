@@ -16,6 +16,7 @@
     "ledger": "node scripts/import_ledger.mjs --sample stripe --evaluate",
     "review": "node scripts/forecast_ledger.mjs --demo",
     "eval": "node scripts/eval_harness.mjs",
+    "accuracy": "node scripts/benchmark_accuracy.mjs",
     "demo": "node scripts/demo_showcase.mjs",
     "reddit": "node scripts/reddit_pain_miner.mjs",
     "pulse": "node scripts/market_pulse.mjs",

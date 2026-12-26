@@ -30,6 +30,7 @@ jobs:
           node --check scripts/council_runner.mjs
           node --check scripts/import_ledger.mjs
           node --check scripts/forecast_ledger.mjs
+          node --check scripts/benchmark_accuracy.mjs
           node --check scripts/mcp_server.mjs
           node --check scripts/mcp_http_bridge.mjs
           node --check scripts/demo_showcase.mjs
@@ -54,7 +55,9 @@ jobs:
         run: node scripts/strategy_backtest.mjs
 
       - name: Run benchmark eval harness
-        run: node scripts/eval_harness.mjs
+        run: |
+          node scripts/eval_harness.mjs
+          node scripts/benchmark_accuracy.mjs
 
       - name: Run Python DCF & zero-server script smoke checks
         run: |

@@ -712,6 +712,14 @@ function renderScenarioConditions(res) {
       <h4>Year-3 Failure Obituary (Pre-Mortem)</h4>
       <p>${escapeHtml(ev.year3FailureObituary)}</p>
     </div>
+    <div class="insight-box">
+      <h4>VC Efficiency Triad &amp; Expected-Value (EV)</h4>
+      <ul>
+        <li><strong>Burn Multiple / Rule of 40:</strong> ${escapeHtml(res.vcEfficiencyMetrics?.burnMultiple ?? 0)}x / ${escapeHtml(res.vcEfficiencyMetrics?.ruleOf40Score ?? 0)}%</li>
+        <li><strong>Magic Number / Paid Payback:</strong> ${escapeHtml(res.vcEfficiencyMetrics?.magicNumber ?? 0)}x / ${escapeHtml(res.vcEfficiencyMetrics?.paidOnlyPaybackPeriods ?? 0)}p</li>
+        <li><strong>Ref-Class EV Year-5 Cash:</strong> ${escapeHtml(fmtMoney(res.referenceClassAndEv?.expectedValueYear5Cash ?? 0))} (${escapeHtml(res.referenceClassAndEv?.combinedSuccessProbPct ?? 0)}% odds)</li>
+      </ul>
+    </div>
   `;
 }
 

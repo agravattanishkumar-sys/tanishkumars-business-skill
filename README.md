@@ -5,7 +5,7 @@
 [![Release Bundles](https://github.com/agravattanishkumar-sys/tanishkumars-business-skill/actions/workflows/release.yml/badge.svg)](https://github.com/agravattanishkumar-sys/tanishkumars-business-skill/actions/workflows/release.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-A **zero-dependency**, cross-agent business due-diligence suite built on the open [Agent Skills (`SKILL.md`)](https://agentskills.io) standard—combining a **9-Tool MCP Server**, **4-Persona Multi-Agent Council Runner**, **Offline Stripe/UPI CSV Ledger Importer**, **Post-Launch Forecast Calibration Ledger**, **5-Tab Live-Formula Excel (`.xlsx`) Generator**, **Interactive HTML Investor Dashboard (with live SVG charts)**, and **5-Year Simulator** for **OpenAI Codex**, **Claude Code**, **Gemini CLI**, **Cursor**, and **Google Antigravity**.
+A **zero-dependency**, cross-agent business due-diligence suite built on the open [Agent Skills (`SKILL.md`)](https://agentskills.io) standard—powered by **50 Canonical Business Books**, **VC Capital-Efficiency Metrics (`Burn Multiple`, `Rule of 40`, `Magic Number`)**, **Reference-Class EV Decision Trees**, a **9-Tool MCP Server**, **4-Persona Multi-Agent Council Runner**, **Offline Stripe/UPI CSV Ledger Importer**, **Post-Launch Calibration Ledger**, **5-Tab Live-Formula Excel (`.xlsx`)**, **Interactive HTML Investor Dashboard (with SVG charts)**, and **5-Year Simulator** for **OpenAI Codex**, **Claude Code**, **Gemini CLI**, **Cursor**, and **Google Antigravity**.
 
 **[Try Live Web Simulator (GitHub Pages)](https://agravattanishkumar-sys.github.io/tanishkumars-business-skill/web/)** · **[Real Case Studies](./examples/case-studies.md)** · **[Certification & Launch Guide](./LAUNCH_KIT.md)**
 
@@ -214,6 +214,7 @@ node scripts/marketing_audit.mjs --archetype saas --max-cac 120 --headline "Cut 
 node scripts/market_pulse.mjs --offline-sample
 python scripts/corporate_finance_dcf.py --self-test
 node scripts/eval_harness.mjs          # Automated benchmark verification
+node scripts/benchmark_accuracy.mjs    # 8-case historical failure vs. survivor calibration accuracy
 ```
 
 See [CHANGELOG.md](./CHANGELOG.md) for release history and [LAUNCH_KIT.md](./LAUNCH_KIT.md) for Official MCP Registry submission (`mcp-publisher`), Anthropic Plugin Portal steps, and Awesome-list entries.

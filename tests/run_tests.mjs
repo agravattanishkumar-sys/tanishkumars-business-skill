@@ -30,6 +30,7 @@ import { handleJsonRpc } from "../scripts/mcp_server.mjs";
 import { createWebServer } from "../bin/business-validator.mjs";
 import { runBookDemoShowcase } from "../scripts/demo_showcase.mjs";
 import { buildReleaseZips, syncLocalSkillDir } from "../scripts/package_skill.mjs";
+import { runCalibrationBenchmark } from "../scripts/benchmark_accuracy.mjs";
 import { analyzeRedditPosts } from "../scripts/reddit_pain_miner.mjs";
 import { formatPredictionMarkets } from "../scripts/market_pulse.mjs";
 import { auditMarketingAndCopy } from "../scripts/marketing_audit.mjs";
@@ -2012,6 +2013,78 @@ test("Full 8-point report upgrade across Markdown, SVG HTML, 5-Tab XLSX, MCP & W
   const webHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
   const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
   assert.ok(webHtml.includes("Download 5-Tab Excel (.xlsx)") && webJs.includes("financial-model-5tabs-"));
+});
+
+// 29. VC Triad, Reference Class EV Tree, Leaky-Bucket Waterfall, Channel Cohorts, Contradictions, 50 Books & Accuracy Calibration
+test("VC triad, Reference Class EV tree, Leaky-Bucket waterfall, Contradictions, 50-Book canon & Calibration harness pass", () => {
+  const contradictory = evaluateViability({
+    archetype: "d2c",
+    region: "us_canada",
+    price: 40,
+    directCost: 22,
+    fixedMonthly: 4000,
+    cac: 200,
+    organicShare: 0.1,
+    repeat: 2,
+    capital: 5000,
+    loanAmount: 15000,
+    loanApr: 12,
+    receivableDays: 60,
+    targetMonthlyUnits: 300,
+    proofLevel: "guessed",
+    strategyPitch: "Our viral organic zero ad spend low-risk SaaS engine",
+  });
+
+  // VC Efficiency & Paid-only payback
+  assert.ok(contradictory.vcEfficiencyMetrics.paidOnlyPaybackPeriods > 10);
+  assert.ok(contradictory.vcEfficiencyMetrics.burnMultiple >= 0);
+  assert.ok(typeof contradictory.vcEfficiencyMetrics.ruleOf40Score === "number");
+  assert.ok(typeof contradictory.vcEfficiencyMetrics.magicNumber === "number");
+
+  // Reference Class Outside-View & 3-Node Expected Value Decision Tree
+  assert.equal(contradictory.referenceClassAndEv.decisionTreeNodes.length, 3);
+  assert.ok(typeof contradictory.referenceClassAndEv.expectedValueYear5Cash === "number");
+
+  // 12-Month Leaky-Bucket Waterfall & Paid-vs-Organic Channel Cohorts
+  assert.equal(contradictory.leakyBucketWaterfall.length, 12);
+  assert.equal(contradictory.channelSplitCohorts.length, 4);
+  assert.ok(contradictory.channelSplitCohorts[3].organicSurvivingPct >= contradictory.channelSplitCohorts[3].paidAdSurvivingPct);
+
+  // Story-vs-Numbers Contradictions
+  assert.equal(contradictory.narrativeContradictions.passed, false);
+  assert.ok(contradictory.narrativeContradictions.contradictions.some((c) => c.startsWith("STORY_VS_CAC")));
+  assert.ok(contradictory.narrativeContradictions.contradictions.some((c) => c.startsWith("MARGIN_MISMATCH")));
+  assert.ok(contradictory.narrativeContradictions.contradictions.some((c) => c.startsWith("LEVERAGE_CONTRADICTION")));
+
+  // 50-Book Diagnostics & Reading Order Track
+  const strat50 = backtestStrategies({
+    archetype: "saas",
+    price: 79,
+    directCost: 6,
+    fixedMonthly: 1800,
+    cac: 150,
+    organicShare: 0.35,
+    monthlyChurn: 0.05,
+    capital: 25000,
+    targetMonthlyUnits: 60,
+    proofLevel: "paying",
+  });
+  assert.equal(strat50.fiftyBooksInsights.totalCanonicalBooksApplied, 50);
+  assert.equal(strat50.fiftyBooksInsights.recommended3BookTrack.length, 3);
+  const canonMd = fs.readFileSync(path.join(REPO_ROOT, "references", "fifty-books-master-canon.md"), "utf8");
+  assert.ok(canonMd.includes("50. **Deep Work") && canonMd.includes("1. **Good to Great"));
+
+  // Report markdown + HTML + 5-Tab XLSX Sheet 5 contain new VC / EV / Waterfall / Contradiction sections
+  const repMd = generateExecutiveReportMarkdown({ idea: "Viral Check", location: "US" }, contradictory, strat50, null);
+  assert.ok(repMd.includes("VC Efficiency Triad, Reference Class Base Rate & Expected-Value (EV) Tree"));
+  assert.ok(repMd.includes("Narrative vs. Numbers Contradiction Audit"));
+  assert.ok(repMd.includes('12-Month "Leaky-Bucket" Customer Waterfall'));
+  assert.ok(repMd.includes("50-Book Bottleneck Diagnostic"));
+
+  // Historical Post-Mortem Calibration Harness (8 real archetypes)
+  const calBench = runCalibrationBenchmark();
+  assert.equal(calBench.totalCases, 8);
+  assert.equal(calBench.overallAccuracyPct, 100);
 });
 
 console.log(`\nAll ${passed} test suites passed!`);

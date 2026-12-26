@@ -314,6 +314,16 @@ export function generateFinancialWorkbookXlsx(input) {
     ["Monthly Collected Revenue", predRev, { v: predRev, s: 2 }, { f: "IF(B12>0,ROUND(((C12-B12)/B12)*100,1),0)", v: 0 }],
     ["Blended CAC", m.blendedCac ?? 0, { v: m.blendedCac ?? 0, s: 2 }, { f: "IF(B13>0,ROUND(((C13-B13)/B13)*100,1),0)", v: 0 }],
     ["Fixed Monthly Burn", inp.fixedMonthly ?? 0, { v: inp.fixedMonthly ?? 0, s: 2 }, { f: "IF(B14>0,ROUND(((C14-B14)/B14)*100,1),0)", v: 0 }],
+    ["", "", "", ""],
+    [{ v: "VC Efficiency, EV Decision Tree & Waterfall", s: 1 }, { v: "Modeled Value", s: 1 }, { v: "Status / Base Rate", s: 1 }, { v: "Notes", s: 1 }],
+    ["Burn Multiple", res.vcEfficiencyMetrics?.burnMultiple ?? 0, res.vcEfficiencyMetrics?.burnMultipleStatus ?? "N/A", "Net burn / Net new ARR (<1.5x healthy)"],
+    ["Rule of 40 Score %", res.vcEfficiencyMetrics?.ruleOf40Score ?? 0, res.vcEfficiencyMetrics?.zeroSumTrap ? "ZERO_SUM_TRAP" : "Growth + Operating Margin %", ">=40% institutional target"],
+    ["GTM Magic Number", res.vcEfficiencyMetrics?.magicNumber ?? 0, res.vcEfficiencyMetrics?.magicNumberVerdict ?? "N/A", ">=0.75x healthy GTM"],
+    ["Paid-Only vs Blended Payback", res.vcEfficiencyMetrics?.paidOnlyPaybackPeriods ?? 0, `Blended: ${res.vcEfficiencyMetrics?.blendedPaybackPeriods ?? 0}p`, res.vcEfficiencyMetrics?.organicMaskingPaidRisk ? "Organic masks paid loss" : "Paid payback healthy"],
+    ["Reference Class EV Year-5 Cash", res.referenceClassAndEv?.expectedValueYear5Cash ?? 0, `${res.referenceClassAndEv?.combinedSuccessProbPct ?? 0}% combined prob`, `Sector base rate: ${res.referenceClassAndEv?.archetypeBaseRateSurvivalPct ?? 35}%`],
+    ...(res.leakyBucketWaterfall ?? [])
+      .filter((w) => [1, 6, 12].includes(w.month))
+      .map((w) => [`Waterfall Month ${w.month} Active`, w.endingCustomers, `+${w.newCustomers} new / -${w.churnedCustomers} churn`, w.leakyBucketFlag ? "LEAKY_BUCKET" : "Compounding"]),
   ];
 
   const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

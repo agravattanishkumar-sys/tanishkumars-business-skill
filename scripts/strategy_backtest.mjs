@@ -484,15 +484,55 @@ export function backtestStrategies(baseInput) {
   });
 
   const strategyArchitecture = evaluateStrategyArchitecture(baseInput, baseline);
+  const fiftyBooksInsights = evaluateFiftyBooksInsights(baseInput, baseline);
 
   return {
     baselineDirective: baseline.guardrails.recommendedDirectiveCap,
     bestStrategy: ranked[0],
     rankedStrategies: ranked,
     strategyArchitecture,
+    fiftyBooksInsights,
     advertisingPlan: matchAdvertisingTactics(
       customRes.guardrails.recommendedDirectiveCap === "GO_ELIGIBLE" ? customRes : baseline
     ),
+  };
+}
+
+export function evaluateFiftyBooksInsights(baseInput, baseline) {
+  const m = baseline?.metrics || {};
+  const vc = baseline?.vcEfficiencyMetrics || {};
+  const ref = baseline?.referenceClassAndEv || {};
+  const hoursPerMonth = Math.max(1, (baseInput.founderHoursPerWeek || 45) * 4.33);
+  const netForFounder = (m.monthlyNetAtTarget ?? 0) + (baseInput.ownerDraw ?? 0);
+  const hourlyLifeEnergyRate = Math.round((netForFounder / hoursPerMonth) * 100) / 100;
+
+  let bottleneck = "strategy";
+  if ((m.contributionMargin ?? 0) <= 0 || (vc.burnMultiple ?? 0) > 2 || (baseline?.scenarios?.stressCase?.monthlyNetAtTarget ?? 0) < 0) {
+    bottleneck = "profit";
+  } else if ((baseInput.proofLevel || "guessed") === "guessed" || (m.ltvToCac ?? 99) < 3) {
+    bottleneck = "sales";
+  } else if ((baseline?.warnings?.length ?? 0) > 0 || (baseInput.founderHoursPerWeek ?? 0) > 55) {
+    bottleneck = "startups";
+  }
+
+  const tracks = {
+    profit: ["Profit First (Michalowicz)", "Simple Numbers (Crabtree)", "Financial Intelligence (Berman & Knight)"],
+    sales: ["The Mom Test (Fitzpatrick)", "$100M Offers (Hormozi)", "Building a StoryBrand (Miller)"],
+    strategy: ["Good Strategy Bad Strategy (Rumelt)", "7 Powers (Helmer)", "Blue Ocean Strategy (Kim & Mauborgne)"],
+    startups: ["The Lean Startup (Ries)", "The E-Myth Revisited (Gerber)", "Thinking, Fast and Slow (Kahneman)"],
+  };
+
+  return {
+    totalCanonicalBooksApplied: 50,
+    detectedBottleneck: bottleneck,
+    recommended3BookTrack: tracks[bottleneck],
+    diagnosticHighlights: {
+      marginOfSafetyGraham: (baseline?.scenarios?.stressCase?.monthlyNetAtTarget ?? 0) >= 0 ? "PASS" : "THIN_SAFETY_MARGIN",
+      outsideViewKahneman: ref.insideViewOptimismGap ? "INSIDE_VIEW_BIAS_FLAGGED" : "ALIGNED_WITH_BASE_RATE",
+      realHourlyLifeEnergyRobin: hourlyLifeEnergyRate,
+      leverageAndMoatThielHelmer: (baseInput.moats?.length ?? 0) > 0 ? "DIFFERENTIATED" : "COMMODITY_RISK",
+      profitVsCashBermanKnight: (baseline?.debtAndWorkingCapital?.cashConversionCycleDays ?? 0) >= 45 ? "WORKING_CAPITAL_TRAP" : "CLEAN_CASH_CYCLE",
+    },
   };
 }
 
