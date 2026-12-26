@@ -4,6 +4,7 @@ import { backtestStrategies } from "../scripts/strategy_backtest.mjs";
 import {
   generate60MonthCsv,
   generateExecutiveReportMarkdown,
+  generateInteractiveInvestorHtml,
   generatePitchOutlineMarkdown,
   generateSmokeTestLandingHtml,
 } from "../scripts/export_deliverables.mjs";
@@ -889,6 +890,22 @@ el("exportXlsxBtn").addEventListener("click", () => {
     el("errorBanner").textContent = err.message;
     el("errorBanner").hidden = false;
   }
+});
+
+el("exportInvestorHtmlBtn").addEventListener("click", () => {
+  if (!lastResult) return;
+  const { input, res } = lastResult;
+  const region = el("region").value;
+  const stratOut = backtestStrategies(input);
+  const regionalData = benchmarksDb?.regions?.[region]?.archetypes?.[input.archetype] ?? null;
+  const html = generateInteractiveInvestorHtml({
+    meta: { idea: `${input.archetype.toUpperCase()} Venture`, location: region, region, archetype: input.archetype },
+    input,
+    res,
+    stratOut,
+    regionalData,
+  });
+  downloadTextFile(html, `investor-dashboard-${input.archetype}.html`, "text/html");
 });
 
 el("exportPitchBtn").addEventListener("click", () => {

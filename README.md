@@ -2,28 +2,44 @@
 
 [![Skill & Calculator Tests](https://github.com/agravattanishkumar-sys/tanishkumars-business-skill/actions/workflows/test.yml/badge.svg)](https://github.com/agravattanishkumar-sys/tanishkumars-business-skill/actions/workflows/test.yml)
 [![Deploy Web Simulator](https://github.com/agravattanishkumar-sys/tanishkumars-business-skill/actions/workflows/pages.yml/badge.svg)](https://github.com/agravattanishkumar-sys/tanishkumars-business-skill/actions/workflows/pages.yml)
+[![Release Bundles](https://github.com/agravattanishkumar-sys/tanishkumars-business-skill/actions/workflows/release.yml/badge.svg)](https://github.com/agravattanishkumar-sys/tanishkumars-business-skill/actions/workflows/release.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-A cross-agent business validation suite built on the open [Agent Skills (`SKILL.md`)](https://agentskills.io) standard—plus a **zero-dependency Interactive Web Simulator**, **CLI Interview Wizard**, **MCP Server**, **Regional Benchmark Dataset**, and **5-Year Multi-Archetype Backtester** that work across **OpenAI Codex**, **Claude Code**, **Cursor**, and **Google Antigravity**.
+A **zero-dependency**, cross-agent business due-diligence suite built on the open [Agent Skills (`SKILL.md`)](https://agentskills.io) standard—combining a **9-Tool MCP Server**, **4-Persona Multi-Agent Council Runner**, **Offline Stripe/UPI CSV Ledger Importer**, **Post-Launch Forecast Calibration Ledger**, **4-Tab Live-Formula Excel (`.xlsx`) Generator**, **Interactive HTML Investor Dashboard**, and **5-Year Simulator** for **OpenAI Codex**, **Claude Code**, **Gemini CLI**, **Cursor**, and **Google Antigravity**.
 
-![Business Validator 9-Book Preview](./assets/demo-preview.svg)
+**[Try Live Web Simulator (GitHub Pages)](https://agravattanishkumar-sys.github.io/tanishkumars-business-skill/web/)** · **[Real Case Studies](./examples/case-studies.md)** · **[Certification & Launch Guide](./LAUNCH_KIT.md)**
 
-## Quick Start (3 Easy Ways to Use)
+![Business Validator Preview](./assets/demo-preview.svg)
 
-1. **Use with any AI (Codex, Claude, Antigravity):**
+## Quick Start (4 Ways to Run)
+
+1. **Install as a Cross-Agent Skill (Codex, Claude Code, Antigravity):**
    ```bash
    npx skills add agravattanishkumar-sys/tanishkumars-business-skill
    ```
    Then ask: *"Test my business idea in [City]: I want to sell X for ₹/$Y using [this strategy]."*
-2. **Open the Browser Calculator (Pin Plan A vs. Plan B):**
+2. **Export the Full 7-File Diligence Bundle in One Command (`.xlsx`, Interactive HTML, CSV, Pitch, Report):**
+   ```bash
+   node bin/business-validator.mjs --demo --bundle ./my-validation-bundle
+   ```
+3. **Import Real Stripe/Razorpay CSVs, Run the 4-Persona Council, or Calibrate Post-Launch Actuals:**
+   ```bash
+   npm run council
+   npm run ledger
+   npm run review
+   ```
+4. **Open the Local Interactive Web Simulator:**
    ```bash
    npm run web
    ```
-3. **Run the 5-Year Business Backtest or Terminal Wizard:**
-   ```bash
-   npm run backtest
-   node bin/business-validator.mjs
-   ```
+
+## Sample Output Proof (Why Founders Catch Hidden Failure Early)
+
+| Real-World Test Case | Claimed Story | Validator Reality Check (`viability_math.mjs`) | Enforced Directive |
+| :--- | :--- | :--- | :--- |
+| **D2C Cold Brew ([Example](./examples/sample-evaluation.md))** | "$18 box, big Instagram growth" | `-25%` channel fees + `$22.50` CAC leaves `-4.50` cash per first order; runs out of cash before scale | **`KILL`** |
+| **Austin Cloud Kitchen ([Example](./examples/cloud-kitchen-pivot-evaluation.md))** | "$16 bowls at 900/mo" | `25%` delivery app cut compresses Stress net margin & DSCR below `1.25x` | **`PIVOT`** |
+| **B2B COI SaaS ([Example](./examples/saas-go-evaluation.md))** | "$79/mo subscription, 5% churn" | `>90%` contribution margin, `12.6x` LTV:CAC, survives 5+ years in Stress tests | **`GO_ELIGIBLE`** |
 
 ```mermaid
 flowchart LR
@@ -45,7 +61,7 @@ flowchart LR
    - Models **Base Case**, **Stress Case** (`CAC +50%`, `direct cost +15%`, `retention -25%`), and **Severe Case**.
    - Computes **Loan EMI & Stress DSCR**, **Capital Allocation** across capex/ads/runway/permits/buffer, **12-Month Ramp Cashflow**, and **5-Year Sustainability (`yearsSurvived`)**.
    - Enforces deterministic `KILL` / `PIVOT` / `GO_ELIGIBLE` guardrails.
-5. **Adversarial Panel, 100-Pt Scorecard & Mom Test Plan (Phase 5)**: Challenges the business with 3 adversarial personas, ranks riskiest assumptions, forecasts 0–6 mo / 6–24 mo / 2–5 yr sustainability, and generates non-leading validation interview scripts.
+5. **Adversarial Panel, Council Runner & Forecast Calibration (Phase 5)**: Challenges the business with a 4-persona council (`--council`), detects optimism drift against Month-N actuals (`--review`), outputs a 4-tab live-formula `.xlsx` + interactive HTML investor report, and generates Mom Test scripts.
 
 ---
 
@@ -146,19 +162,26 @@ node bin/business-validator.mjs --web
 
 Includes 9 archetype presets, 6 regional permit/benchmark profiles, 2-tier combo pricing mixer, receivable-lag & seasonality modeling, **"Fix My Business" Auto-Solver**, **Scenario A vs. B** comparison, **shareable URL hash links**, and Markdown report export.
 
-### 2. Interactive CLI Wizard & Deliverable Exports
-Run a guided terminal interview with unknown-buyer recommendations, capital allocation, loan DSCR checks, and instant exports (60-month Excel/Sheets `.csv`, 10-slide investor/bank pitch memo, and single-file HTML smoke-test page):
+### 2. Interactive CLI Wizard, Council, CSV Importer & Turnkey 7-File Bundle
+Run a guided terminal interview, import real Stripe/Shopify/Razorpay/UPI CSVs locally (PII-stripped), run the 4-persona council, calibrate post-launch actuals, or generate the complete 7-file diligence pack:
 
 ```bash
-node bin/business-validator.mjs --out my-report.md --csv cashflow-60mo.csv --pitch-outline pitch.md --smoke-test pilot.html
-# Or export the full 5-file institutional validation bundle (report + Tornado + cohorts + CSV + pitch + HTML + state) in one command:
+# Guided interview + exports
+node bin/business-validator.mjs --out my-report.md --xlsx model-4tabs.xlsx --investor-html investor.html --csv cashflow-60mo.csv
+
+# One-command 7-file turnkey bundle (Markdown + Interactive Investor HTML + 4-Tab Excel + CSV + Pitch + Smoke HTML + State)
 node bin/business-validator.mjs --demo --bundle ./my-validation-bundle
+
+# Multi-Agent Council Runner, Offline CSV Ledger Importer & Post-Launch Calibration
+node scripts/council_runner.mjs --demo
+node scripts/import_ledger.mjs --sample stripe --evaluate
+node scripts/forecast_ledger.mjs --demo
 ```
 
 See [SECURITY.md](./SECURITY.md) for the zero-dependency, zero-telemetry permission audit.
 
-### 3. MCP Server Mode (Claude Desktop, Cursor, Codex, Antigravity)
-Connect `scripts/mcp_server.mjs` as a local stdio MCP server in your `mcp_config.json` / `claude_desktop_config.json`:
+### 3. MCP Server Mode (9 Tools — Claude Desktop, Cursor, Codex, Antigravity)
+Connect `scripts/mcp_server.mjs` (also published via root `server.json`) as a local stdio MCP server:
 
 ```json
 {
@@ -171,7 +194,7 @@ Connect `scripts/mcp_server.mjs` as a local stdio MCP server in your `mcp_config
 }
 ```
 
-Exposes four MCP tools: `evaluate_business_viability`, `backtest_business_archetypes`, `get_industry_benchmarks`, and `backtest_tycoon_strategies`.
+Exposes 9 MCP tools: `evaluate_business_viability`, `backtest_business_archetypes`, `get_industry_benchmarks`, `backtest_tycoon_strategies`, `run_multi_agent_council`, `import_financial_ledger`, `calibrate_post_launch_forecast`, `audit_marketing_and_voice`, and `generate_investor_deliverables`.
 
 ---
 
@@ -180,9 +203,12 @@ Exposes four MCP tools: `evaluate_business_viability`, `backtest_business_archet
 ```bash
 node tests/run_tests.mjs              # Full unit, MCP, CLI, link & frontmatter tests
 node scripts/viability_math.mjs --self-test
-node scripts/backtest_archetypes.mjs  # 5-year sustainability table across all 6 archetypes
+node scripts/backtest_archetypes.mjs  # 5-year sustainability table across benchmarks
 node scripts/strategy_backtest.mjs     # Backtest Tata/Ambani/Adani/Zoho/Costco/Bezos/Spanx + ad tactics
-node scripts/demo_showcase.mjs         # Live CLI walkthrough across all 5 books & 4 real case studies
+node scripts/council_runner.mjs --demo # 4-persona Multi-Agent Council Runner
+node scripts/import_ledger.mjs --sample stripe --evaluate
+node scripts/forecast_ledger.mjs --demo
+node scripts/demo_showcase.mjs         # Live CLI walkthrough across case studies
 node scripts/reddit_pain_miner.mjs --query "saas compliance" --offline-sample
 node scripts/marketing_audit.mjs --archetype saas --max-cac 120 --headline "Cut COI Admin 80%" --guarantee "60-day refund" --cta "Start Trial" --has-schema
 node scripts/market_pulse.mjs --offline-sample
@@ -190,22 +216,4 @@ python scripts/corporate_finance_dcf.py --self-test
 node scripts/eval_harness.mjs          # Automated benchmark verification
 ```
 
----
-
-## Before Pushing to GitHub (3-Step Publish Checklist)
-
-1. **Set your Git author identity** (already set locally in `d:\REPO`, or customize globally):
-   ```bash
-   git config user.name "Tanishkumar's business skill"
-   git config user.email "Agravattanishkumar@gmail.com"
-   ```
-2. **Create a Public `tanishkumars-business-skill` repo** under `agravattanishkumar-sys` on GitHub (and enable **GitHub Actions -> Pages** in repository settings to host the Web Simulator live).
-3. **Push, enable GitHub Pages & optionally publish to npm**:
-   ```bash
-   git remote add origin https://github.com/agravattanishkumar-sys/tanishkumars-business-skill.git
-   git branch -M main
-   git push -u origin main
-   npx skills add agravattanishkumar-sys/tanishkumars-business-skill
-   # Optional: publish CLI/MCP package to npm
-   npm publish --access public
-   ```
+See [CHANGELOG.md](./CHANGELOG.md) for release history and [LAUNCH_KIT.md](./LAUNCH_KIT.md) for Official MCP Registry submission (`mcp-publisher`), Anthropic Plugin Portal steps, and Awesome-list entries.

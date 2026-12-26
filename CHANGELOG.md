@@ -1,0 +1,14 @@
+# Changelog
+
+All notable changes to `tanishkumars-business-skill` (`business-validator`) are documented here.
+
+## [1.0.0] - 2026-12-26
+
+### Added
+- **Multi-Agent Council Runner (`scripts/council_runner.mjs` / `--council`)**: Runs 4 independent specialist reviewers (Unit-Economics CFO, Municipal/Permit Auditor, Mom-Test Skeptic, Strategy & Supply Red Team) with disagreement reconciliation and parallel subagent prompts.
+- **Offline Real-Ledger CSV Importer (`scripts/import_ledger.mjs` / `--ledger`)**: Parses Stripe, Shopify, Razorpay/UPI, Tally, and bank CSVs offline with local email/phone PII hashing.
+- **Post-Launch Forecast Ledger & Calibration (`scripts/forecast_ledger.mjs` / `--record-forecast`, `--review`)**: Tracks Day-0 predictions against real Month-N actuals to measure calibration accuracy, flag optimism bias, and recompute survival verdicts.
+- **Self-Contained Interactive HTML Investor Report (`investor-dashboard.html`)**: Zero-dependency HTML report with live sensitivity sliders, Tornado bars, 12-month vintage decay, Profit First caps, and day-1 permits.
+- **4-Tab Live-Formula Excel Workbook (`scripts/xlsx_builder.mjs` / `--xlsx`)**: Pure OpenXML `.xlsx` generator (`Assumptions`, `60-Mo Cashflow`, `Profit First & LER`, `Tornado & Scenarios`) with formula-injection guards.
+- **Full 9-Tool MCP Parity & Official `server.json`**: Updated `scripts/mcp_server.mjs` and added `server.json` for Official MCP Registry, Glama, Smithery, and PulseMCP indexing.
+- **Turnkey 7-File Bundle (`--bundle`), Brand-Voice Calibrator & `doc-coauthoring` Blind-Spot Gate**: Automated one-command institutional diligence bundle plus CI workflows (`test.yml`, `pages.yml`, `release.yml`).

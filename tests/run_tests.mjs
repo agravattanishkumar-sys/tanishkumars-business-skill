@@ -11,11 +11,20 @@ import {
   csvCell,
   generate60MonthCsv,
   generateExecutiveReportMarkdown,
+  generateInteractiveInvestorHtml,
   generatePitchOutlineMarkdown,
   generateSmokeTestLandingHtml,
   lintReportForBlindSpots,
 } from "../scripts/export_deliverables.mjs";
 import { generateFinancialWorkbookXlsx } from "../scripts/xlsx_builder.mjs";
+import { runCouncilEvaluation } from "../scripts/council_runner.mjs";
+import { deriveValidatorInputsFromLedger } from "../scripts/import_ledger.mjs";
+import {
+  calibrateForecastActuals,
+  createSnapshotFromEvaluation,
+  reviewForecastInLedger,
+  saveSnapshotToLedger,
+} from "../scripts/forecast_ledger.mjs";
 import { handleJsonRpc } from "../scripts/mcp_server.mjs";
 import { createWebServer } from "../bin/business-validator.mjs";
 import { runBookDemoShowcase } from "../scripts/demo_showcase.mjs";
@@ -540,7 +549,7 @@ test("MCP JSON-RPC server, benchmarks dataset, CLI & eval harness work", () => {
   assert.equal(initResp.result.serverInfo.name, "business-validator-mcp");
 
   const listResp = handleJsonRpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-  assert.equal(listResp.result.tools.length, 4);
+  assert.equal(listResp.result.tools.length, 9);
 
   const stratToolResp = handleJsonRpc({
     jsonrpc: "2.0",
@@ -1489,7 +1498,7 @@ test("SAFE/DCF, tax cliffs, scenario conditions, Reddit miner, Marketing audit, 
     });
     assert.equal(rpcRes.status, 200);
     const rpcJson = await rpcRes.json();
-    assert.equal(rpcJson.result.tools.length, 4);
+    assert.equal(rpcJson.result.tools.length, 9);
   } finally {
     await new Promise((resolve) => mcpHttp.close(resolve));
   }
@@ -1646,6 +1655,7 @@ test("Institutional report upgrades (Tornado, Concentration, Cohort, +3% APR, DP
     );
     for (const f of [
       "validation-report.md",
+      "investor-dashboard.html",
       "cashflow-60mo.csv",
       "financial-model-4tabs.xlsx",
       "pitch-memo-10slides.md",
@@ -1754,6 +1764,182 @@ test("4-Tab formula Excel (.xlsx), Brand-Voice calibrator & Clean-Reader Blind-S
   const html = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
   const js = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
   assert.ok(html.includes('id="exportXlsxBtn"') && js.includes("generateFinancialWorkbookXlsx"));
+});
+
+// 27. Multi-Agent Council, Offline CSV Ledger, Post-Launch Forecast Calibration, Interactive HTML & 9-Tool MCP Parity
+test("Council runner, PII-stripped CSV importer, post-launch forecast calibration, interactive HTML & 9 MCP tools pass", () => {
+  // 1) Multi-Agent Council Runner (4 specialist personas + disagreement reconciliation)
+  const councilRes = runCouncilEvaluation(
+    {
+      archetype: "local",
+      region: "india",
+      price: 200,
+      directCost: 70,
+      fixedMonthly: 90000,
+      cac: 80,
+      organicShare: 0.4,
+      capital: 800000,
+      targetMonthlyUnits: 1400,
+      proofLevel: "guessed",
+    },
+    { idea: "Neighborhood Brew Cafe", location: "Bengaluru, India", buyer: "Tech Park Commuters" }
+  );
+  assert.equal(councilRes.members.length, 4);
+  assert.equal(councilRes.subagentDispatchPrompts.length, 4);
+  assert.ok(councilRes.members.some((m) => m.role === "Municipal & Regulatory Auditor" && m.findings.some((f) => f.includes("FSSAI"))));
+
+  // 2) Offline Real-Ledger CSV Importer with local PII stripping
+  const ledgerSample = [
+    "date,type,amount,fee,customer_email,notes",
+    "2026-01-05,sale,100,3,founder@acme.com,Pro Tier",
+    "2026-01-12,ad_spend,-200,0,ads_platform,Paid Search",
+    "2026-01-20,fixed_cost,-500,0,landlord,+919876543210 rent",
+    "2026-02-05,sale,100,3,founder@acme.com,Pro Tier Renewal",
+    "2026-02-14,refund,-100,0,buyer2@example.org,Refund",
+  ].join("\n");
+  const ledgerOut = deriveValidatorInputsFromLedger(ledgerSample, { archetype: "saas", region: "us_canada" });
+  assert.equal(ledgerOut.piiAudit.rawIdentifiersRemoved, true);
+  assert.ok(ledgerOut.piiAudit.emailsRedacted >= 2);
+  assert.ok(ledgerOut.piiAudit.phonesRedacted >= 1);
+  assert.equal(ledgerOut.derivedInput.price, 100);
+  assert.equal(ledgerOut.derivedInput.proofLevel, "paying");
+  assert.ok(!JSON.stringify(ledgerOut).includes("founder@acme.com"));
+
+  // 3) Post-Launch Forecast Ledger & Calibration (--record & --review round-trip)
+  const tmpLedger = path.join(REPO_ROOT, `.tmp-ledger-${Date.now()}.json`);
+  try {
+    const snap = saveSnapshotToLedger(
+      {
+        archetype: "saas",
+        price: 79,
+        directCost: 6,
+        fixedMonthly: 1800,
+        cac: 150,
+        organicShare: 0.3,
+        monthlyChurn: 0.05,
+        capital: 18000,
+        targetMonthlyUnits: 60,
+      },
+      { idea: "Compliance SaaS", location: "Austin, TX" },
+      tmpLedger
+    );
+    const review = reviewForecastInLedger(tmpLedger, snap.forecastId, {
+      actualMonth: 3,
+      actualUnits: 35,
+      actualRevenue: 2765,
+      actualCac: 230,
+      actualFixedMonthly: 2300,
+      notes: "Paid search CPC drifted above estimate",
+    });
+    assert.ok(review.calibrationAccuracyScore < 100);
+    assert.ok(review.biasFlags.some((b) => b.startsWith("REVENUE_SHORTFALL")));
+    assert.ok(review.biasFlags.some((b) => b.startsWith("CAC_INFLATION")));
+    assert.equal(review.postLaunchStatus, "DRIFT_WARNING");
+  } finally {
+    fs.rmSync(tmpLedger, { force: true });
+  }
+
+  // 4) Self-Contained Interactive HTML Investor Report + XSS escaping + CLI demo
+  const invRes = evaluateViability({
+    archetype: "saas",
+    region: "us_canada",
+    price: 79,
+    directCost: 6,
+    fixedMonthly: 1800,
+    cac: 150,
+    organicShare: 0.3,
+    monthlyChurn: 0.05,
+    capital: 18000,
+    targetMonthlyUnits: 60,
+  });
+  const invHtml = generateInteractiveInvestorHtml({
+    meta: { idea: '<script>alert("xss")</script>SaaS', location: "Austin, TX", buyer: "Managers" },
+    input: { archetype: "saas", price: 79, directCost: 6, fixedMonthly: 1800, cac: 150, organicShare: 0.3, capital: 18000, targetMonthlyUnits: 60 },
+    res: invRes,
+  });
+  assert.ok(invHtml.includes('id="slPrice"') && invHtml.includes('id="kpiStress"'));
+  assert.ok(!invHtml.includes('<script>alert("xss")</script>'));
+  assert.ok(invHtml.includes("&lt;script&gt;alert"));
+
+  const invTmp = path.join(REPO_ROOT, `.tmp-investor-${Date.now()}.html`);
+  try {
+    execFileSync(
+      process.execPath,
+      [path.join(REPO_ROOT, "bin", "business-validator.mjs"), "--demo", "--investor-html", invTmp],
+      { encoding: "utf8" }
+    );
+    assert.ok(fs.readFileSync(invTmp, "utf8").includes("Interactive Investor Due-Diligence Dashboard"));
+  } finally {
+    fs.rmSync(invTmp, { force: true });
+  }
+
+  // 5) MCP JSON-RPC calls for the 5 newly exposed tools
+  const councilMcp = handleJsonRpc({
+    jsonrpc: "2.0",
+    id: 301,
+    method: "tools/call",
+    params: { name: "run_multi_agent_council", arguments: { price: 79, archetype: "saas", targetMonthlyUnits: 60, capital: 18000 } },
+  });
+  assert.equal(councilMcp.result.isError, false);
+  assert.equal(JSON.parse(councilMcp.result.content[0].text).members.length, 4);
+
+  const ledgerMcp = handleJsonRpc({
+    jsonrpc: "2.0",
+    id: 302,
+    method: "tools/call",
+    params: { name: "import_financial_ledger", arguments: { csvText: ledgerSample, evaluate: true } },
+  });
+  assert.equal(ledgerMcp.result.isError, false);
+  assert.ok(JSON.parse(ledgerMcp.result.content[0].text).viabilityEvaluation);
+
+  const calMcp = handleJsonRpc({
+    jsonrpc: "2.0",
+    id: 303,
+    method: "tools/call",
+    params: {
+      name: "calibrate_post_launch_forecast",
+      arguments: {
+        baselineInput: { archetype: "saas", price: 79, directCost: 6, fixedMonthly: 1800, cac: 150, organicShare: 0.3, monthlyChurn: 0.05, capital: 18000, targetMonthlyUnits: 60 },
+        actualMonth: 3,
+        actualUnits: 60,
+        actualRevenue: 4740,
+        actualCac: 105,
+      },
+    },
+  });
+  assert.equal(calMcp.result.isError, false);
+  assert.equal(JSON.parse(calMcp.result.content[0].text).postLaunchStatus, "ON_TRACK");
+
+  const mktMcp = handleJsonRpc({
+    jsonrpc: "2.0",
+    id: 304,
+    method: "tools/call",
+    params: { name: "audit_marketing_and_voice", arguments: { archetype: "saas", maxAllowableCac: 120, headline: "Cut Admin 80%" } },
+  });
+  assert.equal(mktMcp.result.isError, false);
+  assert.ok(JSON.parse(mktMcp.result.content[0].text).copyAuditScore >= 0);
+
+  const invMcp = handleJsonRpc({
+    jsonrpc: "2.0",
+    id: 305,
+    method: "tools/call",
+    params: { name: "generate_investor_deliverables", arguments: { price: 79, directCost: 6, fixedMonthly: 1800, capital: 18000, targetMonthlyUnits: 60 } },
+  });
+  assert.equal(invMcp.result.isError, false);
+  assert.ok(JSON.parse(invMcp.result.content[0].text).interactiveInvestorHtml.includes('id="slPrice"'));
+
+  // 6) GitHub discovery, certification manifest & launch readiness checks
+  const serverJson = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "server.json"), "utf8"));
+  assert.equal(serverJson.packages[0].identifier, "tanishkumars-business-skill");
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, ".github", "workflows", "release.yml")));
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "CHANGELOG.md")));
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "LAUNCH_KIT.md")));
+  const readmeText = fs.readFileSync(path.join(REPO_ROOT, "README.md"), "utf8");
+  assert.ok(!readmeText.includes("Before Pushing to GitHub"), "README must be launch-ready with no WIP checklist");
+  assert.ok(readmeText.includes("LAUNCH_KIT.md"));
+  const webHtml2 = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
+  const webJs2 = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
+  assert.ok(webHtml2.includes('id="exportInvestorHtmlBtn"') && webJs2.includes("generateInteractiveInvestorHtml"));
 });
 
 console.log(`\nAll ${passed} test suites passed!`);

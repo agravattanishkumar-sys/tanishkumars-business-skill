@@ -36,6 +36,8 @@ const PLUGIN_ITEMS = [
   "assets",
   "bin",
   "package.json",
+  "server.json",
+  "CHANGELOG.md",
   "web",
   "SECURITY.md",
   "CONTRIBUTING.md",

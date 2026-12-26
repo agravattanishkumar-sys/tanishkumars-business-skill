@@ -27,6 +27,9 @@ jobs:
           node --check scripts/strategy_backtest.mjs
           node --check scripts/export_deliverables.mjs
           node --check scripts/xlsx_builder.mjs
+          node --check scripts/council_runner.mjs
+          node --check scripts/import_ledger.mjs
+          node --check scripts/forecast_ledger.mjs
           node --check scripts/mcp_server.mjs
           node --check scripts/mcp_http_bridge.mjs
           node --check scripts/demo_showcase.mjs
@@ -56,6 +59,9 @@ jobs:
       - name: Run Python DCF & zero-server script smoke checks
         run: |
           python3 scripts/corporate_finance_dcf.py --self-test
+          node scripts/council_runner.mjs --demo --json > /dev/null
+          node scripts/import_ledger.mjs --sample stripe --evaluate > /dev/null
+          node scripts/forecast_ledger.mjs --demo > /dev/null
           node scripts/reddit_pain_miner.mjs --offline-sample > /dev/null
           node scripts/market_pulse.mjs --offline-sample > /dev/null
           node scripts/marketing_audit.mjs --archetype saas --max-cac 120 --headline "Cut Compliance Admin 80%" --guarantee "60-day refund" --cta "Start Trial" --has-schema > /dev/null

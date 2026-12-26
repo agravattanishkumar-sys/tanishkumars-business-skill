@@ -21,10 +21,14 @@ import { backtestStrategies } from "../scripts/strategy_backtest.mjs";
 import {
   buildFullBundlePayloads,
   generate60MonthCsv,
+  generateInteractiveInvestorHtml,
   generatePitchOutlineMarkdown,
   generateSmokeTestLandingHtml,
 } from "../scripts/export_deliverables.mjs";
 import { generateFinancialWorkbookXlsx } from "../scripts/xlsx_builder.mjs";
+import { runCouncilEvaluation } from "../scripts/council_runner.mjs";
+import { deriveValidatorInputsFromLedger } from "../scripts/import_ledger.mjs";
+import { reviewForecastInLedger, saveSnapshotToLedger } from "../scripts/forecast_ledger.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -54,10 +58,15 @@ Options:
   --out <file.md>             Save a Markdown validation report in interactive mode
   --csv <file.csv>            Export 60-month cashflow & P&L CSV in interactive mode (or with --demo)
   --xlsx <file.xlsx>          Export 4-tab live-formula Excel (.xlsx) workbook
+  --investor-html <file.html> Export standalone interactive HTML Investor Report
   --pitch-outline <file.md>   Export 10-slide investor/bank pitch memo
   --smoke-test <file.html>    Generate a ready-to-host HTML smoke-test waitlist page
-  --bundle <dir>              One-command turnkey folder export (report + Tornado + CSV + 4-Tab XLSX + pitch + HTML + state)
-  --demo                      Use built-in sample scenario with --csv / --xlsx / --pitch-outline / --smoke-test / --bundle
+  --bundle <dir>              One-command 7-file turnkey export (report + Interactive HTML + CSV + 4-Tab XLSX + pitch + smoke + state)
+  --council                   Run 4-persona Multi-Agent Council Runner (--demo or interactive flags)
+  --ledger <file.csv>         Import real Stripe/Shopify/Razorpay/bank CSV locally (PII-stripped) & evaluate
+  --record-forecast           Save Day-0 forecast snapshot into .business-validator-ledger.json
+  --review                    Compare post-launch Month-N actuals against saved forecast ledger
+  --demo                      Use built-in sample scenario with exports or --council
   --backtest                  Run the 5-year sustainability backtest across all archetypes
   --strategies                Backtest tycoon playbooks & ad tactics on sample business
   --web                       Launch the local interactive Web Simulator (default port 4173)
@@ -352,6 +361,24 @@ async function runInteractiveWizard(opts = {}) {
       fs.writeFileSync(path.resolve(process.cwd(), opts.xlsx), generateFinancialWorkbookXlsx(inputObj));
       console.log(`Saved 4-tab formula Excel workbook to ${opts.xlsx}`);
     }
+    if (opts.investorHtml) {
+      fs.writeFileSync(
+        path.resolve(process.cwd(), opts.investorHtml),
+        generateInteractiveInvestorHtml({
+          meta: { idea, location, region, archetype, buyer },
+          input: inputObj,
+          res,
+          stratOut,
+          regionalData,
+        }),
+        "utf8"
+      );
+      console.log(`Saved interactive HTML investor report to ${opts.investorHtml}`);
+    }
+    if (opts.recordForecast) {
+      const snap = saveSnapshotToLedger(inputObj, { idea, location, region, archetype });
+      console.log(`Recorded baseline forecast snapshot ${snap.forecastId} to .business-validator-ledger.json`);
+    }
     if (opts.bundle) {
       const targetDir = path.resolve(process.cwd(), opts.bundle);
       fs.mkdirSync(targetDir, { recursive: true });
@@ -367,7 +394,7 @@ async function runInteractiveWizard(opts = {}) {
         if (typeof content === "string") fs.writeFileSync(dest, content, "utf8");
         else fs.writeFileSync(dest, content);
       }
-      console.log(`Saved full 6-file validation bundle to ${opts.bundle}`);
+      console.log(`Saved full 7-file validation bundle to ${opts.bundle}`);
     }
     if (res.simulatorShareUrl) {
       console.log(`\nShareable Live Web Simulator Link:\n  ${res.simulatorShareUrl}`);
@@ -433,12 +460,66 @@ if (isMain) {
     };
     const csvPath = getFlag("--csv");
     const xlsxPath = getFlag("--xlsx");
+    const investorHtmlPath = getFlag("--investor-html");
     const pitchPath = getFlag("--pitch-outline");
     const smokePath = getFlag("--smoke-test");
     const outPath = getFlag("--out");
     const bundleDir = getFlag("--bundle");
+    const ledgerCsvPath = getFlag("--ledger");
 
-    if (argv.includes("--demo") && (csvPath || xlsxPath || pitchPath || smokePath || bundleDir)) {
+    if (argv.includes("--council")) {
+      const councilOut = runCouncilEvaluation(
+        {
+          archetype: getFlag("--archetype") || "saas",
+          region: getFlag("--region") || "us_canada",
+          price: Number(getFlag("--price") || 79),
+          directCost: Number(getFlag("--direct-cost") || 6),
+          fixedMonthly: Number(getFlag("--fixed-monthly") || 1800),
+          cac: Number(getFlag("--cac") || 150),
+          organicShare: Number(getFlag("--organic-share") || 0.3),
+          monthlyChurn: Number(getFlag("--monthly-churn") || 0.05),
+          capital: Number(getFlag("--capital") || 18000),
+          targetMonthlyUnits: Number(getFlag("--target-monthly-units") || 60),
+          proofLevel: getFlag("--proof-level") || "interviewed",
+        },
+        {
+          idea: getFlag("--idea") || "Venture Evaluation",
+          location: getFlag("--location") || "Austin, TX",
+        }
+      );
+      console.log(JSON.stringify(councilOut, null, 2));
+      process.exit(0);
+    }
+
+    if (ledgerCsvPath) {
+      const rawCsv = fs.readFileSync(path.resolve(process.cwd(), ledgerCsvPath), "utf8");
+      const parsed = deriveValidatorInputsFromLedger(rawCsv, {
+        archetype: getFlag("--archetype") || "general",
+        region: getFlag("--region") || "us_canada",
+        capital: getFlag("--capital") ? Number(getFlag("--capital")) : undefined,
+      });
+      console.log(JSON.stringify({ ...parsed, viabilityEvaluation: evaluateViability(parsed.derivedInput) }, null, 2));
+      process.exit(0);
+    }
+
+    if (argv.includes("--review")) {
+      const cal = reviewForecastInLedger(
+        getFlag("--ledger-json") || undefined,
+        getFlag("--forecast-id") || undefined,
+        {
+          actualMonth: Number(getFlag("--actual-month") || 3),
+          actualUnits: getFlag("--actual-units") ? Number(getFlag("--actual-units")) : undefined,
+          actualRevenue: getFlag("--actual-revenue") ? Number(getFlag("--actual-revenue")) : undefined,
+          actualCac: getFlag("--actual-cac") ? Number(getFlag("--actual-cac")) : undefined,
+          actualFixedMonthly: getFlag("--actual-fixed-monthly") ? Number(getFlag("--actual-fixed-monthly")) : undefined,
+          notes: getFlag("--notes") || "",
+        }
+      );
+      console.log(JSON.stringify(cal, null, 2));
+      process.exit(0);
+    }
+
+    if (argv.includes("--demo") && (csvPath || xlsxPath || investorHtmlPath || pitchPath || smokePath || bundleDir)) {
       const demoInput = {
         archetype: "saas",
         price: 79,
@@ -462,6 +543,20 @@ if (isMain) {
       if (xlsxPath) {
         fs.writeFileSync(path.resolve(process.cwd(), xlsxPath), generateFinancialWorkbookXlsx(demoInput));
         console.log(`Saved demo 4-tab Excel workbook to ${xlsxPath}`);
+      }
+      if (investorHtmlPath) {
+        fs.writeFileSync(
+          path.resolve(process.cwd(), investorHtmlPath),
+          generateInteractiveInvestorHtml({
+            meta: { idea: "B2B Compliance Tracker", location: "Texas, US", region: "us_canada", archetype: "saas", buyer: "Commercial Property Managers" },
+            input: demoInput,
+            res,
+            stratOut,
+            regionalData,
+          }),
+          "utf8"
+        );
+        console.log(`Saved demo interactive HTML investor report to ${investorHtmlPath}`);
       }
       if (pitchPath) {
         fs.writeFileSync(
@@ -512,9 +607,11 @@ if (isMain) {
       out: outPath,
       csv: csvPath,
       xlsx: xlsxPath,
+      investorHtml: investorHtmlPath,
       pitchOutline: pitchPath,
       smokeTest: smokePath,
       bundle: bundleDir,
+      recordForecast: argv.includes("--record-forecast"),
     }).catch((err) => {
       console.error(`Error: ${err.message}`);
       process.exit(1);

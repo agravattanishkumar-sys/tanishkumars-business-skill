@@ -1,0 +1,20 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.agravattanishkumar-sys/business-validator-mcp",
+  "description": "Zero-dependency cross-agent business validator, multi-agent council runner, CSV ledger importer, 5-year cashflow & DCF stress-tester, and investor report MCP server.",
+  "repository": {
+    "url": "https://github.com/agravattanishkumar-sys/tanishkumars-business-skill",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "tanishkumars-business-skill",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

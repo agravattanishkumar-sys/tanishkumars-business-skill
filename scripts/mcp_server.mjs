@@ -15,6 +15,12 @@ import { fileURLToPath } from "node:url";
 import { evaluateViability } from "./viability_math.mjs";
 import { runBacktest } from "./backtest_archetypes.mjs";
 import { backtestStrategies } from "./strategy_backtest.mjs";
+import { runCouncilEvaluation } from "./council_runner.mjs";
+import { deriveValidatorInputsFromLedger } from "./import_ledger.mjs";
+import { calibrateForecastActuals, createSnapshotFromEvaluation } from "./forecast_ledger.mjs";
+import { auditMarketingAndCopy } from "./marketing_audit.mjs";
+import { analyzeRedditPosts } from "./reddit_pain_miner.mjs";
+import { generateExecutiveReportMarkdown, generateInteractiveInvestorHtml, lintReportForBlindSpots } from "./export_deliverables.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BENCHMARKS_PATH = path.resolve(__dirname, "..", "data", "benchmarks.json");
@@ -190,6 +196,111 @@ const TOOLS = [
       },
     },
   },
+  {
+    name: "run_multi_agent_council",
+    description:
+      "Execute the 4-persona Multi-Agent Council evaluation (Unit-Economics CFO, Municipal/Permit Auditor, Mom-Test Skeptic, Strategy Red Team) and return consensus verdict plus subagent dispatch prompts.",
+    inputSchema: {
+      type: "object",
+      required: ["price"],
+      properties: {
+        idea: { type: "string", description: "Short name of the business venture" },
+        location: { type: "string", description: "Target city and country" },
+        region: { type: "string", enum: ["india", "us_canada", "uk_eu", "sea", "latam", "mena"] },
+        archetype: { type: "string", enum: ["saas", "d2c", "local", "agency", "marketplace", "content", "general"] },
+        price: { type: "number" },
+        directCost: { type: "number" },
+        fixedMonthly: { type: "number" },
+        cac: { type: "number" },
+        capital: { type: "number" },
+        targetMonthlyUnits: { type: "number" },
+        proofLevel: { type: "string", enum: ["guessed", "interviewed", "preorders", "paying"] },
+      },
+    },
+  },
+  {
+    name: "import_financial_ledger",
+    description:
+      "Parse Stripe, Shopify, Razorpay, UPI, or bank transaction CSV text locally with PII redaction (emails/phones hashed), deriving hard unit-economics inputs and optional viability stress-test.",
+    inputSchema: {
+      type: "object",
+      required: ["csvText"],
+      properties: {
+        csvText: { type: "string", description: "Raw CSV ledger text with header and transaction rows" },
+        archetype: { type: "string", enum: ["saas", "d2c", "local", "agency", "marketplace", "content", "general"] },
+        region: { type: "string", enum: ["india", "us_canada", "uk_eu", "sea", "latam", "mena"] },
+        capital: { type: "number" },
+        evaluate: { type: "boolean", description: "If true, immediately run evaluateViability on derived metrics" },
+      },
+    },
+  },
+  {
+    name: "calibrate_post_launch_forecast",
+    description:
+      "Compare Day-0 baseline predictions against real Month-N actuals (units, revenue, CAC, fixed burn, churn) to compute calibration accuracy, optimism bias flags, and post-launch re-verdict.",
+    inputSchema: {
+      type: "object",
+      required: ["baselineInput"],
+      properties: {
+        baselineInput: { type: "object", description: "Original input parameters passed to evaluate_business_viability" },
+        actualMonth: { type: "number", description: "Operating month number being reviewed (default 3)" },
+        actualUnits: { type: "number" },
+        actualRevenue: { type: "number" },
+        actualCac: { type: "number" },
+        actualFixedMonthly: { type: "number" },
+        actualMonthlyChurn: { type: "number" },
+        notes: { type: "string" },
+      },
+    },
+  },
+  {
+    name: "audit_marketing_and_voice",
+    description:
+      "Grade landing page offer & SEO/AEO/GEO readiness (0-100), calibrate Brand-Voice cadence from writing samples, strip AI clichés, and generate CAC-matched hooks and outreach templates.",
+    inputSchema: {
+      type: "object",
+      required: ["archetype"],
+      properties: {
+        archetype: { type: "string", enum: ["saas", "d2c", "local", "agency", "marketplace", "content", "general"] },
+        maxAllowableCac: { type: "number" },
+        headline: { type: "string" },
+        guarantee: { type: "string" },
+        mechanismText: { type: "string" },
+        ctaText: { type: "string" },
+        targetBuyer: { type: "string" },
+        dreamOutcome: { type: "string" },
+        hasSchemaMarkup: { type: "boolean" },
+        voiceSamples: { type: "array", items: { type: "string" } },
+      },
+    },
+  },
+  {
+    name: "generate_investor_deliverables",
+    description:
+      "Generate executive due-diligence Markdown report with Second-Pass Clean-Reader Blind-Spot score and standalone Interactive HTML Investor Dashboard payload.",
+    inputSchema: {
+      type: "object",
+      required: ["price"],
+      properties: {
+        idea: { type: "string" },
+        location: { type: "string" },
+        region: { type: "string", enum: ["india", "us_canada", "uk_eu", "sea", "latam", "mena"] },
+        archetype: { type: "string", enum: ["saas", "d2c", "local", "agency", "marketplace", "content", "general"] },
+        price: { type: "number" },
+        directCost: { type: "number" },
+        fixedMonthly: { type: "number" },
+        cac: { type: "number" },
+        capital: { type: "number" },
+        targetMonthlyUnits: { type: "number" },
+        painPosts: {
+          type: "array",
+          description: "Optional social/review posts to analyze for failure precedents alongside investor deliverables",
+          items: { type: "object" },
+        },
+        query: { type: "string" },
+      },
+    },
+  },
 ];
 
 function sanitizeArgs(raw) {
@@ -215,6 +326,44 @@ function handleToolCall(name, rawArgs = {}) {
   }
   if (name === "backtest_tycoon_strategies") {
     return backtestStrategies(args);
+  }
+  if (name === "run_multi_agent_council") {
+    return runCouncilEvaluation(args, { idea: args.idea, location: args.location });
+  }
+  if (name === "import_financial_ledger") {
+    const parsed = deriveValidatorInputsFromLedger(args.csvText, {
+      archetype: args.archetype,
+      region: args.region,
+      capital: args.capital,
+    });
+    return args.evaluate ? { ...parsed, viabilityEvaluation: evaluateViability(parsed.derivedInput) } : parsed;
+  }
+  if (name === "calibrate_post_launch_forecast") {
+    const snap = createSnapshotFromEvaluation(args.baselineInput);
+    return calibrateForecastActuals(snap, {
+      actualMonth: args.actualMonth,
+      actualUnits: args.actualUnits,
+      actualRevenue: args.actualRevenue,
+      actualCac: args.actualCac,
+      actualFixedMonthly: args.actualFixedMonthly,
+      actualMonthlyChurn: args.actualMonthlyChurn,
+      notes: args.notes,
+    });
+  }
+  if (name === "audit_marketing_and_voice") {
+    return auditMarketingAndCopy(args);
+  }
+  if (name === "generate_investor_deliverables") {
+    const res = evaluateViability(args);
+    const stratOut = backtestStrategies(args);
+    const db = loadBenchmarks();
+    const regionalData = args.region && args.archetype ? db?.regions?.[args.region]?.archetypes?.[args.archetype] ?? null : null;
+    const meta = { idea: args.idea || "Venture", location: args.location || args.region || "Global", region: args.region, archetype: args.archetype };
+    const reportMarkdown = generateExecutiveReportMarkdown(meta, res, stratOut, regionalData);
+    const blindSpotAudit = lintReportForBlindSpots(reportMarkdown, res);
+    const interactiveInvestorHtml = generateInteractiveInvestorHtml({ meta, input: args, res, stratOut, regionalData });
+    const painSignals = Array.isArray(args.painPosts) ? analyzeRedditPosts(args.painPosts, args.query || meta.idea) : null;
+    return { blindSpotAudit, reportMarkdown, interactiveInvestorHtml, painSignals };
   }
   if (name === "get_industry_benchmarks") {
     const db = loadBenchmarks();
