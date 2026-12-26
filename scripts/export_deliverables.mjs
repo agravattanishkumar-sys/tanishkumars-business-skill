@@ -855,7 +855,7 @@ export function generateInteractiveInvestorHtml({ meta = {}, input = {}, res = {
 `;
 }
 
-export function generateVerdictCardSvg({ meta = {}, res = {}, stratOut = null } = {}) {
+export function generateVerdictCardSvg({ meta = {}, res = {}, baselineRes = null, stratOut = null } = {}) {
   const verdict = String(res?.guardrails?.recommendedDirectiveCap || "PIVOT");
   const color = verdict === "GO_ELIGIBLE" ? "#22c55e" : verdict === "PIVOT" ? "#f59e0b" : "#ef4444";
   const idea = escapeHtml(String(meta.idea || `${(res?.inputs?.archetype || "Venture").toUpperCase()} Stress Test`).slice(0, 52));
@@ -866,6 +866,50 @@ export function generateVerdictCardSvg({ meta = {}, res = {}, stratOut = null } 
   const council = computeCouncilMatrix(res, stratOut, null, meta);
   const burnMult = res?.vcEfficiencyMetrics?.burnMultiple ?? 0;
   const evCash = res?.referenceClassAndEv?.expectedValueYear5Cash ?? "N/A";
+
+  if (baselineRes?.metrics && baselineRes?.guardrails) {
+    const aVerdict = String(baselineRes.guardrails.recommendedDirectiveCap || "PIVOT");
+    const aMargin = baselineRes.metrics.contributionMarginPct ?? 0;
+    const bMargin = m.contributionMarginPct ?? 0;
+    const aNet = baselineRes.metrics.monthlyNetAtTarget ?? 0;
+    const bNet = m.monthlyNetAtTarget ?? 0;
+    const aStressYrs = baselineRes.sustainability5Years?.stressCase?.yearsSurvived ?? 0;
+    const bStressYrs = res?.sustainability5Years?.stressCase?.yearsSurvived ?? 0;
+    const netDelta = Math.round((bNet - aNet) * 100) / 100;
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#131c31"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" rx="24" fill="url(#bg)"/>
+  <rect x="28" y="28" width="1144" height="574" rx="18" fill="none" stroke="#24324d" stroke-width="2"/>
+  <text x="64" y="88" fill="#38bdf8" font-family="system-ui, sans-serif" font-size="22" font-weight="700">SCENARIO A vs. SCENARIO B · BEFORE / AFTER TURNAROUND CARD</text>
+  <text x="64" y="144" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="40" font-weight="800">${idea}</text>
+  <text x="64" y="186" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="22">Market: ${loc} · Verdict Shift: ${escapeHtml(aVerdict)} &#x2192; ${escapeHtml(verdict)}</text>
+
+  <g font-family="system-ui, sans-serif">
+    <rect x="64" y="224" width="516" height="286" rx="16" fill="#0f172a" stroke="#475569"/>
+    <text x="92" y="268" fill="#94a3b8" font-size="20" font-weight="700">SCENARIO A (PINNED BASELINE)</text>
+    <text x="92" y="318" fill="#f8fafc" font-size="30" font-weight="800">Directive: ${escapeHtml(aVerdict)}</text>
+    <text x="92" y="366" fill="#cbd5e1" font-size="22">Contribution Margin: ${escapeHtml(String(aMargin))}%</text>
+    <text x="92" y="410" fill="#cbd5e1" font-size="22">Monthly Net: ${escapeHtml(String(aNet))}</text>
+    <text x="92" y="454" fill="#cbd5e1" font-size="22">Stress 5-Yr Survival: ${escapeHtml(String(aStressYrs))} yrs</text>
+
+    <rect x="620" y="224" width="516" height="286" rx="16" fill="#0f172a" stroke="${color}" stroke-width="2.5"/>
+    <text x="648" y="268" fill="${color}" font-size="20" font-weight="700">SCENARIO B (CURRENT / TURNAROUND)</text>
+    <text x="648" y="318" fill="${color}" font-size="30" font-weight="800">Directive: ${escapeHtml(verdict)}</text>
+    <text x="648" y="366" fill="#f8fafc" font-size="22">Contribution Margin: ${escapeHtml(String(bMargin))}%</text>
+    <text x="648" y="410" fill="#f8fafc" font-size="22">Monthly Net: ${escapeHtml(String(bNet))} (${netDelta >= 0 ? "+" : ""}${escapeHtml(String(netDelta))})</text>
+    <text x="648" y="454" fill="#f8fafc" font-size="22">Stress 5-Yr Survival: ${escapeHtml(String(bStressYrs))} yrs</text>
+  </g>
+
+  <text x="64" y="566" fill="#64748b" font-family="system-ui, sans-serif" font-size="18">github.com/agravattanishkumar-sys/tanishkumars-business-skill · Open MIT Agent Skill &amp; MCP Server</text>
+</svg>
+`;
+  }
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">

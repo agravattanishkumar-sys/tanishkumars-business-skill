@@ -65,6 +65,7 @@ const VALID_FLAGS = new Set([
   "payable-days",
   "top-customer-pct",
   "single-supplier-risk",
+  "use-inflation-year3-stress",
   "strategy-pitch",
   "tiers",
   "self-test",
@@ -123,6 +124,15 @@ const REGION_TAX_CLIFFS = {
     suggestedCorpTaxRate: 0.09,
     note: "UAE 5% VAT starts at AED 375k turnover; 9% Corporate Tax applies on taxable profits above AED 375k.",
   },
+};
+
+const REGION_MACRO_YEAR3 = {
+  india: { annualCpiPct: 5.5, annualAdCpmPct: 12 },
+  us_canada: { annualCpiPct: 3.1, annualAdCpmPct: 10 },
+  uk_eu: { annualCpiPct: 2.9, annualAdCpmPct: 9 },
+  sea: { annualCpiPct: 3.8, annualAdCpmPct: 11 },
+  latam: { annualCpiPct: 5.2, annualAdCpmPct: 13 },
+  mena: { annualCpiPct: 2.6, annualAdCpmPct: 10 },
 };
 
 const WEATHER_SENSITIVITY_DROP = {
@@ -2121,6 +2131,18 @@ export function evaluateViability(input) {
   const payableDays = toNum(input.payableDays, 0);
   const topCustomerPct = toNum(input.topCustomerPct, 0);
   const singleSupplierRisk = toBool(input.singleSupplierRisk, false);
+  const useInflationYear3Stress = toBool(input.useInflationYear3Stress, false);
+  const macroRegion = REGION_MACRO_YEAR3[region] || { annualCpiPct: 4.0, annualAdCpmPct: 10.0 };
+  const year3CpiMultiplier = useInflationYear3Stress
+    ? round(Math.pow(1 + macroRegion.annualCpiPct / 100, 3), 3)
+    : 1;
+  const year3AdCpmMultiplier = useInflationYear3Stress
+    ? round(Math.pow(1 + macroRegion.annualAdCpmPct / 100, 3), 3)
+    : 1;
+  const effectiveStressInflation =
+    useInflationYear3Stress && annualFixedInflation === 0
+      ? round(macroRegion.annualCpiPct / 100, 4)
+      : annualFixedInflation;
 
   if (payableDays < 0 || payableDays > 180) {
     throw new Error("--payable-days must be between 0 and 180");
@@ -2302,6 +2324,13 @@ export function evaluateViability(input) {
   const stressRepeat =
     monthlyChurn > 0 ? repeatPurchases : Math.max(1, repeatPurchases * 0.75);
 
+  const stressFixedMonthly = useInflationYear3Stress
+    ? round(effectiveFixedMonthly * year3CpiMultiplier, 2)
+    : effectiveFixedMonthly;
+  const stressCacInput = useInflationYear3Stress
+    ? round(cac * 1.5 * year3AdCpmMultiplier, 2)
+    : cac * 1.5;
+
   const stressCase = computeCase({
     price,
     discountRate,
@@ -2311,9 +2340,9 @@ export function evaluateViability(input) {
     gatewayFee,
     badDebtRate,
     directCost: directCost * 1.15,
-    fixedMonthly: effectiveFixedMonthly,
+    fixedMonthly: stressFixedMonthly,
     monthlyEmi,
-    cac: cac * 1.5,
+    cac: stressCacInput,
     organicShare,
     monthlyChurn: stressChurn,
     repeatPurchases: stressRepeat,
@@ -2483,7 +2512,7 @@ export function evaluateViability(input) {
     directCost: directCost * 1.15,
     blendedCac: stressCase.blendedCac,
     expectedPeriods: stressCase.expectedCustomerPeriods,
-    fixedMonthly: effectiveFixedMonthly,
+    fixedMonthly: stressFixedMonthly,
     monthlyEmi,
     loanTermMonths,
     workingCapital,
@@ -2495,7 +2524,7 @@ export function evaluateViability(input) {
     staffStepUnits,
     staffStepCost,
     seasonality,
-    annualFixedInflation,
+    annualFixedInflation: effectiveStressInflation,
     includeMonthlySeries: Boolean(input.include60MonthSeries),
   });
 
@@ -3223,6 +3252,17 @@ export function evaluateViability(input) {
     cohortRetentionGrid,
     debtAndWorkingCapital,
     evidenceReport,
+    macroInflationStress: {
+      enabled: useInflationYear3Stress,
+      region,
+      annualCpiPct: macroRegion.annualCpiPct,
+      annualAdCpmPct: macroRegion.annualAdCpmPct,
+      year3CpiMultiplier,
+      year3AdCpmMultiplier,
+      appliedStressFixedMonthly: stressFixedMonthly,
+      appliedStressCac: stressCacInput,
+      effectiveAnnualFixedInflation: effectiveStressInflation,
+    },
     vcEfficiencyMetrics,
     referenceClassAndEv,
     leakyBucketWaterfall,
@@ -3460,6 +3500,7 @@ if (isMain) {
       payableDays: args["payable-days"] ?? 0,
       topCustomerPct: args["top-customer-pct"] ?? 0,
       singleSupplierRisk: args["single-supplier-risk"] ?? false,
+      useInflationYear3Stress: args["year3-macro-stress"] ?? args["use-inflation-year3-stress"] ?? false,
       strategyPitch: args["strategy-pitch"] ?? "",
       tiers: args.tiers ?? null,
     });

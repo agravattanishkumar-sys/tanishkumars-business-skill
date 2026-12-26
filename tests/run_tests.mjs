@@ -2166,4 +2166,49 @@ test("Verdict Card SVG, Benchmark Refresher & 50-Book Reading Track Selector pas
   assert.ok(webJs.includes("generateVerdictCardSvg") && webJs.includes("fiftyBooksTrackBox"));
 });
 
+// 31. Year-3 Macro Inflation Stress Toggle, Scenario A/B Verdict Card, PNG Export & Assets Preview
+test("Year-3 CPI+Ad-CPM Stress toggle, Scenario A/B comparison SVG, PNG export & demo card pass", () => {
+  const baseInput = {
+    archetype: "local",
+    region: "india",
+    price: 200,
+    directCost: 70,
+    fixedMonthly: 60000,
+    cac: 80,
+    organicShare: 0.3,
+    repeat: 4,
+    capital: 500000,
+    targetMonthlyUnits: 900,
+    proofLevel: "paying",
+  };
+  const normalStress = evaluateViability(baseInput);
+  const macroStress = evaluateViability({ ...baseInput, useInflationYear3Stress: true });
+
+  assert.equal(normalStress.macroInflationStress.enabled, false);
+  assert.equal(macroStress.macroInflationStress.enabled, true);
+  assert.ok(macroStress.macroInflationStress.year3CpiMultiplier > 1.15);
+  assert.ok(macroStress.macroInflationStress.year3AdCpmMultiplier > 1.35);
+  assert.ok(
+    macroStress.scenarios.stressCase.monthlyNetAtTarget <
+      normalStress.scenarios.stressCase.monthlyNetAtTarget
+  );
+
+  // Side-by-Side Scenario A vs. Scenario B Comparison SVG Card
+  const compSvg = generateVerdictCardSvg({
+    meta: { idea: "Cafe Pivot", location: "Bengaluru, India" },
+    baselineRes: evaluateViability({ ...baseInput, price: 120, fixedMonthly: 95000 }),
+    res: normalStress,
+  });
+  assert.ok(compSvg.includes("SCENARIO A vs. SCENARIO B"));
+  assert.ok(compSvg.includes("SCENARIO A (PINNED BASELINE)"));
+  assert.ok(compSvg.includes("SCENARIO B (CURRENT / TURNAROUND)"));
+
+  // Web UI PNG exporter & Year-3 Inflation Stress checkbox + README asset check
+  const webHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
+  const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
+  assert.ok(webHtml.includes('id="exportVerdictPngBtn"') && webHtml.includes('id="useInflationYear3Stress"'));
+  assert.ok(webJs.includes("exportVerdictPngBtn") && webJs.includes("useInflationYear3Stress"));
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "assets", "demo-verdict-card.svg")));
+});
+
 console.log(`\nAll ${passed} test suites passed!`);

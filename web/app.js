@@ -267,6 +267,7 @@ function readInput() {
     payableDays: Number(el("payableDays").value),
     topCustomerPct: Number(el("topCustomerPct").value),
     singleSupplierRisk: el("singleSupplierRisk").checked,
+    useInflationYear3Stress: el("useInflationYear3Stress").checked,
     strategyPitch: el("strategyPitch").value,
     seasonality: el("seasonality").value,
     tiers,
@@ -278,7 +279,7 @@ function syncUrlHash() {
   for (const field of [...FIELDS, "region"]) {
     params.set(field, el(field).value);
   }
-  for (const cb of ["pledgingProperty", "cofounderEqualSplit", "cofounderVesting"]) {
+  for (const cb of ["pledgingProperty", "cofounderEqualSplit", "cofounderVesting", "useInflationYear3Stress"]) {
     if (el(cb).checked) params.set(cb, "true");
   }
   history.replaceState(null, "", `#${params.toString()}`);
@@ -292,7 +293,7 @@ function hydrateFromHash() {
       el(field).value = params.get(field);
     }
   }
-  for (const cb of ["pledgingProperty", "cofounderEqualSplit", "cofounderVesting"]) {
+  for (const cb of ["pledgingProperty", "cofounderEqualSplit", "cofounderVesting", "useInflationYear3Stress"]) {
     if (params.has(cb)) {
       el(cb).checked = params.get(cb) === "true";
     }
@@ -938,9 +939,44 @@ el("exportVerdictCardBtn").addEventListener("click", () => {
   const svg = generateVerdictCardSvg({
     meta: { idea: `${input.archetype.toUpperCase()} Venture`, location: region },
     res,
+    baselineRes: pinnedScenarioA,
     stratOut,
   });
   downloadTextFile(svg, `verdict-card-${input.archetype}.svg`, "image/svg+xml");
+});
+
+el("exportVerdictPngBtn").addEventListener("click", () => {
+  if (!lastResult) return;
+  const { input, res } = lastResult;
+  const region = el("region").value;
+  const stratOut = backtestStrategies({ ...input, focusCategory: el("bookTrackFocus")?.value || "auto" });
+  const svg = generateVerdictCardSvg({
+    meta: { idea: `${input.archetype.toUpperCase()} Venture`, location: region },
+    res,
+    baselineRes: pinnedScenarioA,
+    stratOut,
+  });
+  const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+  const svgUrl = URL.createObjectURL(svgBlob);
+  const img = new Image();
+  img.onload = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1200;
+    canvas.height = 630;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, 1200, 630);
+    URL.revokeObjectURL(svgUrl);
+    canvas.toBlob((pngBlob) => {
+      if (!pngBlob) return;
+      const pngUrl = URL.createObjectURL(pngBlob);
+      const a = document.createElement("a");
+      a.href = pngUrl;
+      a.download = `verdict-card-${input.archetype}.png`;
+      a.click();
+      URL.revokeObjectURL(pngUrl);
+    }, "image/png");
+  };
+  img.src = svgUrl;
 });
 
 el("exportPitchBtn").addEventListener("click", () => {
@@ -998,6 +1034,7 @@ for (const field of [
   "cofounderEqualSplit",
   "cofounderVesting",
   "singleSupplierRisk",
+  "useInflationYear3Stress",
   "t1Price",
   "t1Cost",
   "t1Share",

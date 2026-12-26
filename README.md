@@ -11,6 +11,8 @@ A **zero-dependency**, cross-agent business due-diligence suite built on the ope
 
 ![Business Validator Preview](./assets/demo-preview.svg)
 
+![Sample Verdict Scorecard](./assets/demo-verdict-card.svg)
+
 ## Quick Start (4 Ways to Run)
 
 1. **Install as a Cross-Agent Skill (Codex, Claude Code, Antigravity):**

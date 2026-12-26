@@ -109,6 +109,7 @@ const TOOLS = [
         payableDays: { type: "number" },
         topCustomerPct: { type: "number" },
         singleSupplierRisk: { type: "boolean" },
+        useInflationYear3Stress: { type: "boolean", description: "Apply Year-3 regional CPI overhead & Ad-CPM CAC multipliers to Stress Case" },
         region: {
           type: "string",
           enum: ["india", "us_canada", "uk_eu", "sea", "latam", "mena"],
@@ -382,7 +383,7 @@ function handleToolCall(name, rawArgs = {}) {
     const blindSpotAudit = lintReportForBlindSpots(reportMarkdown, res);
     const interactiveInvestorHtml = generateInteractiveInvestorHtml({ meta, input: args, res, stratOut, regionalData });
     const bundleStartHereHtml = generateBundleStartHereHtml({ meta, res });
-    const verdictCardSvg = generateVerdictCardSvg({ meta, res, stratOut });
+    const verdictCardSvg = generateVerdictCardSvg({ meta, res, baselineRes: args.baselineEvaluation || null, stratOut });
     const painSignals = Array.isArray(args.painPosts) ? analyzeRedditPosts(args.painPosts, args.query || meta.idea) : null;
     return { councilMatrix, blindSpotAudit, reportMarkdown, interactiveInvestorHtml, verdictCardSvg, bundleStartHereHtml, painSignals };
   }
