@@ -13,7 +13,9 @@ import {
   generateExecutiveReportMarkdown,
   generatePitchOutlineMarkdown,
   generateSmokeTestLandingHtml,
+  lintReportForBlindSpots,
 } from "../scripts/export_deliverables.mjs";
+import { generateFinancialWorkbookXlsx } from "../scripts/xlsx_builder.mjs";
 import { handleJsonRpc } from "../scripts/mcp_server.mjs";
 import { createWebServer } from "../bin/business-validator.mjs";
 import { runBookDemoShowcase } from "../scripts/demo_showcase.mjs";
@@ -1645,6 +1647,7 @@ test("Institutional report upgrades (Tornado, Concentration, Cohort, +3% APR, DP
     for (const f of [
       "validation-report.md",
       "cashflow-60mo.csv",
+      "financial-model-4tabs.xlsx",
       "pitch-memo-10slides.md",
       "smoke-test-pilot.html",
       "founder-state.json",
@@ -1660,6 +1663,97 @@ test("Institutional report upgrades (Tornado, Concentration, Cohort, +3% APR, DP
   const js = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
   assert.ok(html.includes('id="payableDays"') && html.includes('id="topCustomerPct"') && html.includes('id="tornadoCohortBox"'));
   assert.ok(js.includes("generateExecutiveReportMarkdown") && js.includes("tornadoCohortBox"));
+});
+
+// 26. 4-Tab Live-Formula Excel (.xlsx), Brand-Voice Calibrator & Clean-Reader Blind-Spot Gate
+test("4-Tab formula Excel (.xlsx), Brand-Voice calibrator & Clean-Reader Blind-Spot Gate pass", () => {
+  // Browser safety: xlsx_builder.mjs must have ZERO Node built-ins
+  const xlsxCode = fs.readFileSync(path.join(REPO_ROOT, "scripts", "xlsx_builder.mjs"), "utf8");
+  assert.ok(!/from\s+["']node:/.test(xlsxCode), "xlsx_builder.mjs must stay browser-safe");
+
+  const xlsxBytes = generateFinancialWorkbookXlsx({
+    archetype: "saas",
+    region: "us_canada",
+    price: 79,
+    directCost: 6,
+    fixedMonthly: 1800,
+    ownerDraw: 2000,
+    monthlyLabor: 0,
+    cac: 150,
+    organicShare: 0.3,
+    monthlyChurn: 0.05,
+    capital: 25000,
+    targetMonthlyUnits: 60,
+  });
+  assert.ok(xlsxBytes instanceof Uint8Array && xlsxBytes.length > 5000);
+  // Verify PKZIP signature & live Excel formulas inside stored OpenXML sheets
+  assert.equal(xlsxBytes[0], 0x50); // P
+  assert.equal(xlsxBytes[1], 0x4b); // K
+  const rawXml = Buffer.from(xlsxBytes).toString("utf8");
+  assert.ok(rawXml.includes("xl/workbook.xml") && rawXml.includes("xl/worksheets/sheet4.xml"));
+  assert.ok(rawXml.includes("<f>B5-B6</f>") && rawXml.includes("<f>SUM(C2:C61)</f>"));
+  assert.ok(rawXml.includes("Assumptions!$B$12+H2"));
+
+  // CLI --demo --xlsx works standalone
+  const xlsxTmp = path.join(REPO_ROOT, `.tmp-test-${Date.now()}.xlsx`);
+  try {
+    execFileSync(
+      process.execPath,
+      [path.join(REPO_ROOT, "bin", "business-validator.mjs"), "--demo", "--xlsx", xlsxTmp],
+      { encoding: "utf8" }
+    );
+    assert.ok(fs.existsSync(xlsxTmp) && fs.statSync(xlsxTmp).size > 5000);
+  } finally {
+    fs.rmSync(xlsxTmp, { force: true });
+  }
+
+  // Brand-Voice Calibrator (--voice-samples) & Anti-Slop Outreach Templates
+  const mktCalibrated = auditMarketingAndCopy({
+    archetype: "saas",
+    maxAllowableCac: 140,
+    mechanismText: "30-sec PDF certificate scanner",
+    voiceSamples: [
+      "Hey, quick honest question: still tracking certs by spreadsheet?",
+      "No fluff — we cut admin 80% in 7 days.",
+    ],
+    headline: "Cut Compliance Admin 80% in 7 Days",
+    guarantee: "Full 60-day refund",
+    targetBuyer: "property managers",
+    dreamOutcome: "pass audits in 5 minutes",
+  });
+  assert.equal(mktCalibrated.brandVoiceProfile.calibrated, true);
+  assert.equal(mktCalibrated.brandVoiceProfile.sampleCount, 2);
+  assert.ok(mktCalibrated.calibratedOutreachTemplates.coldEmailOrLinkedInDm.includes("property managers"));
+  assert.ok(!/synergy|delve|tapestry/i.test(mktCalibrated.calibratedOutreachTemplates.coldEmailOrLinkedInDm));
+
+  // doc-coauthoring Clean-Reader Blind-Spot Gate
+  const guessedLoanRes = evaluateViability({
+    archetype: "local",
+    region: "india",
+    price: 200,
+    directCost: 70,
+    fixedMonthly: 40000,
+    capital: 300000,
+    loanAmount: 200000,
+    loanApr: 12,
+    proofLevel: "guessed",
+    targetMonthlyUnits: 500,
+  });
+  const blindReport = generateExecutiveReportMarkdown(
+    { idea: "Cafe", location: "Pune", region: "india", archetype: "local" },
+    guessedLoanRes,
+    null,
+    null
+  );
+  assert.ok(blindReport.includes("Second-Pass Clean-Reader Blind-Spot Audit"));
+  const lintCheck = lintReportForBlindSpots("Random vague words", guessedLoanRes);
+  assert.equal(lintCheck.passed, false);
+  assert.ok(lintCheck.blindSpots.some((b) => b.startsWith("LOW_PROOF_CONFIDENCE")));
+  assert.ok(lintCheck.blindSpots.some((b) => b.startsWith("MISSING_LENDER_PERSONAL_FALLBACK")));
+
+  const html = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
+  const js = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
+  assert.ok(html.includes('id="exportXlsxBtn"') && js.includes("generateFinancialWorkbookXlsx"));
 });
 
 console.log(`\nAll ${passed} test suites passed!`);

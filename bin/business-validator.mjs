@@ -24,6 +24,7 @@ import {
   generatePitchOutlineMarkdown,
   generateSmokeTestLandingHtml,
 } from "../scripts/export_deliverables.mjs";
+import { generateFinancialWorkbookXlsx } from "../scripts/xlsx_builder.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -52,10 +53,11 @@ Usage:
 Options:
   --out <file.md>             Save a Markdown validation report in interactive mode
   --csv <file.csv>            Export 60-month cashflow & P&L CSV in interactive mode (or with --demo)
+  --xlsx <file.xlsx>          Export 4-tab live-formula Excel (.xlsx) workbook
   --pitch-outline <file.md>   Export 10-slide investor/bank pitch memo
   --smoke-test <file.html>    Generate a ready-to-host HTML smoke-test waitlist page
-  --bundle <dir>              One-command turnkey folder export (report + Tornado + 60-mo CSV + pitch + HTML + state)
-  --demo                      Use built-in sample scenario with --csv / --pitch-outline / --smoke-test / --bundle
+  --bundle <dir>              One-command turnkey folder export (report + Tornado + CSV + 4-Tab XLSX + pitch + HTML + state)
+  --demo                      Use built-in sample scenario with --csv / --xlsx / --pitch-outline / --smoke-test / --bundle
   --backtest                  Run the 5-year sustainability backtest across all archetypes
   --strategies                Backtest tycoon playbooks & ad tactics on sample business
   --web                       Launch the local interactive Web Simulator (default port 4173)
@@ -346,6 +348,10 @@ async function runInteractiveWizard(opts = {}) {
       fs.writeFileSync(path.resolve(process.cwd(), opts.smokeTest), html, "utf8");
       console.log(`Saved smoke-test HTML page to ${opts.smokeTest}`);
     }
+    if (opts.xlsx) {
+      fs.writeFileSync(path.resolve(process.cwd(), opts.xlsx), generateFinancialWorkbookXlsx(inputObj));
+      console.log(`Saved 4-tab formula Excel workbook to ${opts.xlsx}`);
+    }
     if (opts.bundle) {
       const targetDir = path.resolve(process.cwd(), opts.bundle);
       fs.mkdirSync(targetDir, { recursive: true });
@@ -357,9 +363,11 @@ async function runInteractiveWizard(opts = {}) {
         regionalData,
       });
       for (const [name, content] of Object.entries(payloads)) {
-        fs.writeFileSync(path.join(targetDir, name), content, "utf8");
+        const dest = path.join(targetDir, name);
+        if (typeof content === "string") fs.writeFileSync(dest, content, "utf8");
+        else fs.writeFileSync(dest, content);
       }
-      console.log(`Saved full 5-file validation bundle to ${opts.bundle}`);
+      console.log(`Saved full 6-file validation bundle to ${opts.bundle}`);
     }
     if (res.simulatorShareUrl) {
       console.log(`\nShareable Live Web Simulator Link:\n  ${res.simulatorShareUrl}`);
@@ -424,12 +432,13 @@ if (isMain) {
       return idx !== -1 ? argv[idx + 1] : null;
     };
     const csvPath = getFlag("--csv");
+    const xlsxPath = getFlag("--xlsx");
     const pitchPath = getFlag("--pitch-outline");
     const smokePath = getFlag("--smoke-test");
     const outPath = getFlag("--out");
     const bundleDir = getFlag("--bundle");
 
-    if (argv.includes("--demo") && (csvPath || pitchPath || smokePath || bundleDir)) {
+    if (argv.includes("--demo") && (csvPath || xlsxPath || pitchPath || smokePath || bundleDir)) {
       const demoInput = {
         archetype: "saas",
         price: 79,
@@ -449,6 +458,10 @@ if (isMain) {
       if (csvPath) {
         fs.writeFileSync(path.resolve(process.cwd(), csvPath), generate60MonthCsv(demoInput), "utf8");
         console.log(`Saved demo 60-month CSV to ${csvPath}`);
+      }
+      if (xlsxPath) {
+        fs.writeFileSync(path.resolve(process.cwd(), xlsxPath), generateFinancialWorkbookXlsx(demoInput));
+        console.log(`Saved demo 4-tab Excel workbook to ${xlsxPath}`);
       }
       if (pitchPath) {
         fs.writeFileSync(
@@ -486,7 +499,9 @@ if (isMain) {
           regionalData,
         });
         for (const [name, content] of Object.entries(payloads)) {
-          fs.writeFileSync(path.join(targetDir, name), content, "utf8");
+          const dest = path.join(targetDir, name);
+          if (typeof content === "string") fs.writeFileSync(dest, content, "utf8");
+          else fs.writeFileSync(dest, content);
         }
         console.log(`Saved demo turnkey bundle to ${bundleDir}`);
       }
@@ -496,6 +511,7 @@ if (isMain) {
     runInteractiveWizard({
       out: outPath,
       csv: csvPath,
+      xlsx: xlsxPath,
       pitchOutline: pitchPath,
       smokeTest: smokePath,
       bundle: bundleDir,

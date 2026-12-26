@@ -38,8 +38,9 @@ Keep reusable positioning (`targetBuyer`, `dreamOutcome`, `recommendedJsonLd`) i
 
 ---
 
-## 4. 0–100 Copy/Page Grader, 18-Hook Angles & SEO / AEO / GEO Readiness
+## 4. Brand-Voice Calibration, 0–100 Copy Grader & SEO / AEO / GEO Readiness
 
-Run `node scripts/marketing_audit.mjs --archetype <type> --max-cac <num> --headline "..." --guarantee "..." --cta "..." --has-schema`:
+Run `node scripts/marketing_audit.mjs --archetype <type> --max-cac <num> --voice-samples "sample1|sample2" --headline "..." --guarantee "..." --cta "..." --has-schema`:
+- **Founder Brand-Voice Calibration (`brandVoiceProfile` + `calibratedOutreachTemplates`):** Analyzes 2–3 real founder messages (sentence length, energy, directness) and strips AI clichés (*delve, synergy, elevate, game-changer*) to generate natural cold emails and WhatsApp follow-ups matching the user's real voice.
 - **Minimum Launch Standard:** Score `>= 80/100` (`STRONG`). Reject vague AI fluff (`synergy`, `world-class`, `revolutionize`).
 - **SEO + AEO + GEO Checklist:** Put exact prices, city/service radius, and FAQ answers in crawlable HTML + valid **JSON-LD Schema** (`LocalBusiness` / `Product` / `SoftwareApplication`) so traditional search (SEO) **and** AI Answer Engines like ChatGPT/Gemini/Perplexity (AEO/GEO) cite your business accurately.

@@ -26,6 +26,7 @@ jobs:
           node --check scripts/backtest_archetypes.mjs
           node --check scripts/strategy_backtest.mjs
           node --check scripts/export_deliverables.mjs
+          node --check scripts/xlsx_builder.mjs
           node --check scripts/mcp_server.mjs
           node --check scripts/mcp_http_bridge.mjs
           node --check scripts/demo_showcase.mjs

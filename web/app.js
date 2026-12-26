@@ -7,6 +7,7 @@ import {
   generatePitchOutlineMarkdown,
   generateSmokeTestLandingHtml,
 } from "../scripts/export_deliverables.mjs";
+import { generateFinancialWorkbookXlsx } from "../scripts/xlsx_builder.mjs";
 
 const FIELDS = [
   "archetype",
@@ -869,6 +870,21 @@ el("exportCsvBtn").addEventListener("click", () => {
   try {
     const csv = generate60MonthCsv(lastResult.input);
     downloadTextFile(csv, `cashflow-60mo-${lastResult.input.archetype}.csv`, "text/csv");
+  } catch (err) {
+    el("errorBanner").textContent = err.message;
+    el("errorBanner").hidden = false;
+  }
+});
+
+el("exportXlsxBtn").addEventListener("click", () => {
+  if (!lastResult) return;
+  try {
+    const xlsxBytes = generateFinancialWorkbookXlsx(lastResult.input);
+    downloadTextFile(
+      xlsxBytes,
+      `financial-model-4tabs-${lastResult.input.archetype}.xlsx`,
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
   } catch (err) {
     el("errorBanner").textContent = err.message;
     el("errorBanner").hidden = false;

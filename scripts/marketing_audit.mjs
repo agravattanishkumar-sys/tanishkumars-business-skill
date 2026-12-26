@@ -47,6 +47,40 @@ const CHANNEL_PATHS = {
   },
 };
 
+export function calibrateBrandVoice(samples = []) {
+  const clean = (Array.isArray(samples) ? samples : String(samples ?? "").split("|"))
+    .map((s) => String(s ?? "").replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+
+  if (clean.length === 0) {
+    return {
+      calibrated: false,
+      styleProfile: "Direct, plain-spoken founder voice (provide 2-3 sample messages to customize)",
+      avgWordsPerSentence: 12,
+      punctuationEnergy: "calm",
+      usesNumbersOrProof: true,
+      bannedAiClichés: ["delve", "synergy", "revolutionize", "game-changer", "elevate", "unlock potential", "tapestry"],
+    };
+  }
+
+  const joined = clean.join(" ");
+  const sentences = joined.split(/[.!?]+/).map((x) => x.trim()).filter(Boolean);
+  const words = joined.split(/\s+/).filter(Boolean);
+  const avgWords = sentences.length > 0 ? Math.round(words.length / sentences.length) : words.length;
+  const exclaims = (joined.match(/!/g) || []).length;
+  const hasCasual = /\b(hey|hi|quick|honest|look|fyi|no fluff|straight)\b/i.test(joined);
+
+  return {
+    calibrated: true,
+    sampleCount: clean.length,
+    styleProfile: `${avgWords <= 14 ? "Short punchy sentences" : "Detailed explanatory sentences"} (${avgWords} words/sentence), ${hasCasual ? "conversational directness" : "structured professional"}, ${exclaims > 1 ? "high-energy" : "calm grounded tone"}`,
+    avgWordsPerSentence: avgWords,
+    punctuationEnergy: exclaims > 1 ? "energetic" : "calm",
+    usesNumbersOrProof: /\d+|%|₹|\$/.test(joined),
+    bannedAiClichés: ["delve", "synergy", "revolutionize", "game-changer", "elevate", "unlock potential", "tapestry"],
+  };
+}
+
 export function auditMarketingAndCopy({
   archetype = "general",
   maxAllowableCac = 0,
@@ -55,6 +89,7 @@ export function auditMarketingAndCopy({
   marketSophistication = 2,
   mechanismText = "",
   hasTracking = false,
+  voiceSamples = [],
   headline = "",
   subheadline = "",
   cta = "",
@@ -177,10 +212,21 @@ export function auditMarketingAndCopy({
     },
   };
 
+  const brandVoiceProfile = calibrateBrandVoice(voiceSamples);
+  const calibratedOutreachTemplates = {
+    coldEmailOrLinkedInDm:
+      brandVoiceProfile.avgWordsPerSentence <= 14
+        ? `Quick question for ${targetBuyer}: are you still handling [old pain] manually?\n\nWe built ${mechanismText || "a faster 7-day setup"} so you get ${dreamOutcome}${guarantee ? ` (${guarantee})` : ""}. Worth a 5-min test?`
+        : `Hi — reaching out because many ${targetBuyer} lose hours every week on [old pain]. We put together ${mechanismText || "a repeatable workflow"} focused on ${dreamOutcome}, backed by ${guarantee || "a clear satisfaction policy"}. Happy to share a quick sample if helpful.`,
+    whatsappFollowUp: `Hey! Following up on ${headline || "our pilot"} — keeping it simple: ${dreamOutcome}${proofText ? ` (${proofText})` : ""}. Want me to hold 1 slot for you this week?`,
+  };
+
   return {
     copyAuditScore: score,
     grade,
     breakdown,
+    brandVoiceProfile,
+    calibratedOutreachTemplates,
     marketingPathPlan: {
       archetype,
       maxAllowableCacFor3xLtv: maxAllowableCac,
@@ -221,7 +267,7 @@ if (isMain) {
   const args = process.argv.slice(2);
   if (args.includes("--help") || args.includes("-h")) {
     console.log(
-      "Usage: node scripts/marketing_audit.mjs [--archetype saas] [--max-cac 120] [--target-monthly-units 100] [--sophistication 1..5] [--mechanism <text>] [--headline <text>] [--guarantee <text>] [--cta <text>] [--has-tracking] [--has-schema]"
+      "Usage: node scripts/marketing_audit.mjs [--archetype saas] [--max-cac 120] [--target-monthly-units 100] [--sophistication 1..5] [--mechanism <text>] [--voice-samples \"s1|s2\"] [--headline <text>] [--guarantee <text>] [--cta <text>] [--has-tracking] [--has-schema]"
     );
     process.exit(0);
   }
@@ -237,6 +283,7 @@ if (isMain) {
     marketSophistication: Number(get("--sophistication", "2")) || 2,
     mechanismText: get("--mechanism", ""),
     hasTracking: args.includes("--has-tracking"),
+    voiceSamples: get("--voice-samples", ""),
     headline: get("--headline", ""),
     subheadline: get("--subheadline", ""),
     cta: get("--cta", ""),

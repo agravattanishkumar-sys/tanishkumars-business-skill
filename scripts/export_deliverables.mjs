@@ -3,11 +3,13 @@
  * Zero Node built-in imports so web/index.html can import directly in the browser.
  * Generates:
  *   1. 60-Month Financial Model CSV (Excel / Google Sheets ready)
- *   2. 10-Slide Investor & Bank-Loan Pitch Outline (Markdown)
- *   3. Single-file HTML Smoke-Test Landing Page (7-day demand validation)
- *   4. Institutional Executive Report Markdown (Tornado, Cohorts, Pre-Mortem & Full Metrics)
+ *   2. 4-Tab Live-Formula Excel (.xlsx) Workbook
+ *   3. 10-Slide Investor & Bank-Loan Pitch Outline (Markdown)
+ *   4. Single-file HTML Smoke-Test Landing Page (7-day demand validation)
+ *   5. Institutional Executive Report Markdown + Clean-Reader Blind-Spot Gate
  */
 import { evaluateViability } from "./viability_math.mjs";
+import { generateFinancialWorkbookXlsx } from "./xlsx_builder.mjs";
 
 function escapeHtml(str) {
   return String(str ?? "")
@@ -149,6 +151,38 @@ ${(res.recommendations?.fixMyBusiness?.actions ?? []).map((a) => `- ${a}`).join(
 `;
 }
 
+export function lintReportForBlindSpots(markdownText, res) {
+  const blindSpots = [];
+  const txt = String(markdownText ?? "");
+
+  if ((res?.evidenceReport?.evidenceConfidencePct ?? 0) < 40) {
+    blindSpots.push(
+      `LOW_PROOF_CONFIDENCE (${res?.evidenceReport?.evidenceConfidencePct ?? 0}%): Key demand numbers are still estimates—run a 7-day pre-order test before signing leases/loans.`
+    );
+  }
+  if (
+    (res?.inputs?.loanAmount ?? 0) > 0 &&
+    res?.personalSurvival?.lossAbsorptionVerdict === "NOT_PROVIDED"
+  ) {
+    blindSpots.push(
+      "MISSING_LENDER_PERSONAL_FALLBACK: Business requests a loan without personal living-bill / property collateral stress check."
+    );
+  }
+  if (!/break-even|DSCR|contribution margin|Profit First/i.test(txt)) {
+    blindSpots.push("MISSING_UNIT_ECONOMICS_CONTEXT: Add break-even and cashflow safety explanations.");
+  }
+  if (!/Mandatory Permit|GST|FSSAI|Tax Cliff/i.test(txt)) {
+    blindSpots.push("MISSING_PERMIT_OR_TAX_SECTION: Include Day-1 permits and statutory tax threshold.");
+  }
+
+  const readerQualityScore = Math.max(0, 100 - blindSpots.length * 20);
+  return {
+    readerQualityScore,
+    passed: blindSpots.length === 0,
+    blindSpots,
+  };
+}
+
 export function generateExecutiveReportMarkdown(meta, res, stratOut, regionalData) {
   const tornadoRows = (res.sensitivityTornado?.drivers ?? [])
     .map((d) => `| ${d.variable} | ${d.shockedMonthlyValue} | ${d.deltaMonthlyImpact >= 0 ? "+" : ""}${d.deltaMonthlyImpact} |`)
@@ -157,7 +191,7 @@ export function generateExecutiveReportMarkdown(meta, res, stratOut, regionalDat
     .map((c) => `| Month ${c.month} | ${c.survivingPct}% | ${c.cohortRevenuePer100Signups} |`)
     .join("\n");
 
-  return `# Business Viability & Institutional Due-Diligence Report: ${meta.idea || "Venture"}
+  const draft = `# Business Viability & Institutional Due-Diligence Report: ${meta.idea || "Venture"}
 
 - **Verdict Cap:** \`${res.guardrails.recommendedDirectiveCap}\` | **Evidence Confidence:** ${res.evidenceReport?.evidenceConfidencePct ?? 25}% \`[Exact Math + ${res.evidence?.confidenceNote ?? "Estimate"}]\`
 - **Year-3 Failure Pre-Mortem:** ${res.evidenceReport?.year3FailureObituary ?? "N/A"}
@@ -175,12 +209,17 @@ ${cohortRows}
 
 ${generatePitchOutlineMarkdown(meta, res, stratOut, regionalData)}
 `;
+
+  const lint = lintReportForBlindSpots(draft, res);
+  const auditFooter = `\n## Second-Pass Clean-Reader Blind-Spot Audit (\`doc-coauthoring\` Gate)\n- **Reader Readiness Score:** ${lint.readerQualityScore}/100\n${lint.blindSpots.length ? lint.blindSpots.map((b) => `- **Flag:** ${b}`).join("\n") : "- **Status:** All required proof, loan, tax, and safety checks passed."}\n`;
+  return `${draft}${auditFooter}`;
 }
 
 export function buildFullBundlePayloads({ meta, input, res, stratOut, regionalData }) {
   return {
     "validation-report.md": generateExecutiveReportMarkdown(meta, res, stratOut, regionalData),
     "cashflow-60mo.csv": generate60MonthCsv(input),
+    "financial-model-4tabs.xlsx": generateFinancialWorkbookXlsx(input),
     "pitch-memo-10slides.md": generatePitchOutlineMarkdown(meta, res, stratOut, regionalData),
     "smoke-test-pilot.html": generateSmokeTestLandingHtml({
       title: meta.idea || "Early-Access Pilot",
