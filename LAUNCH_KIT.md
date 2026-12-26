@@ -50,7 +50,7 @@ Unlike Anthropic's official repo, these popular GitHub lists actively merge PRs:
 
 ### For `ComposioHQ/awesome-claude-skills` & `BehiSecc/awesome-claude-skills`
 ```markdown
-- [business-validator](https://github.com/agravattanishkumar-sys/tanishkumars-business-skill) — Zero-dependency business stress-tester with multi-agent council runner, offline Stripe/UPI CSV ledger importer, 4-tab live-formula Excel (.xlsx) & interactive HTML investor report exports, 5-year cashflow simulator, and 9-tool MCP server.
+- [business-validator](https://github.com/agravattanishkumar-sys/tanishkumars-business-skill) — Zero-dependency business stress-tester with multi-agent council runner, offline Stripe/UPI CSV ledger importer, 5-tab live-formula Excel (.xlsx) & interactive SVG HTML investor report exports, 5-year cashflow simulator, and 9-tool MCP server.
 ```
 
 ### For `punkpeye/awesome-mcp-servers` & `appcypher/awesome-mcp-servers`
@@ -64,7 +64,7 @@ Unlike Anthropic's official repo, these popular GitHub lists actively merge PRs:
 
 ### Hacker News (`Show HN`)
 - **Title:** `Show HN: Zero-dependency AI skill & 9-tool MCP server to stress-test business math (Excel + interactive HTML out)`
-- **Body:** Link directly to the Live Web Simulator (`https://agravattanishkumar-sys.github.io/tanishkumars-business-skill/web/`) and highlight how a D2C cold-brew scenario with 25% platform fees + thin margins gets capped at `KILL`, outputting a 4-tab live-formula `.xlsx` and standalone HTML slider dashboard with zero backend servers or npm dependencies.
+- **Body:** Link directly to the Live Web Simulator (`https://agravattanishkumar-sys.github.io/tanishkumars-business-skill/web/`) and highlight how a D2C cold-brew scenario with 25% platform fees + thin margins gets capped at `KILL`, outputting a 5-tab live-formula `.xlsx` and standalone interactive SVG HTML dashboard with zero backend servers or npm dependencies.
 
 ### Reddit (`r/ClaudeAI`, `r/startups`, `r/SideProject`)
 - Lead with concrete output proof (the Tornado sensitivity bars, Day-1 municipal permit catches, and Month-by-Month runway chart) and mention `npx skills add agravattanishkumar-sys/tanishkumars-business-skill` plus zero external telemetry (`SECURITY.md`).

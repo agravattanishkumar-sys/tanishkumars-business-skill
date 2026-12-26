@@ -883,7 +883,7 @@ el("exportXlsxBtn").addEventListener("click", () => {
     const xlsxBytes = generateFinancialWorkbookXlsx(lastResult.input);
     downloadTextFile(
       xlsxBytes,
-      `financial-model-4tabs-${lastResult.input.archetype}.xlsx`,
+      `financial-model-5tabs-${lastResult.input.archetype}.xlsx`,
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     );
   } catch (err) {
@@ -899,7 +899,14 @@ el("exportInvestorHtmlBtn").addEventListener("click", () => {
   const stratOut = backtestStrategies(input);
   const regionalData = benchmarksDb?.regions?.[region]?.archetypes?.[input.archetype] ?? null;
   const html = generateInteractiveInvestorHtml({
-    meta: { idea: `${input.archetype.toUpperCase()} Venture`, location: region, region, archetype: input.archetype },
+    meta: {
+      idea: `${input.archetype.toUpperCase()} Venture`,
+      location: region,
+      region,
+      archetype: input.archetype,
+      buyerWedges: benchmarksDb?.buyerWedgePlaybook?.[input.archetype] ?? [],
+      bestLocationZones: benchmarksDb?.bestLocationZones?.[input.archetype] ?? [],
+    },
     input,
     res,
     stratOut,
@@ -941,7 +948,14 @@ el("exportBtn").addEventListener("click", () => {
   const stratOut = backtestStrategies(input);
   const regionalData = benchmarksDb?.regions?.[region]?.archetypes?.[input.archetype] ?? null;
   const md = generateExecutiveReportMarkdown(
-    { idea: `${input.archetype.toUpperCase()} Venture`, location: region, region, archetype: input.archetype },
+    {
+      idea: `${input.archetype.toUpperCase()} Venture`,
+      location: region,
+      region,
+      archetype: input.archetype,
+      buyerWedges: benchmarksDb?.buyerWedgePlaybook?.[input.archetype] ?? [],
+      bestLocationZones: benchmarksDb?.bestLocationZones?.[input.archetype] ?? [],
+    },
     res,
     stratOut,
     regionalData

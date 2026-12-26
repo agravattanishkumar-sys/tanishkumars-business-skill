@@ -10,6 +10,7 @@ import { backtestStrategies, matchAdvertisingTactics } from "../scripts/strategy
 import {
   csvCell,
   generate60MonthCsv,
+  generateBundleStartHereHtml,
   generateExecutiveReportMarkdown,
   generateInteractiveInvestorHtml,
   generatePitchOutlineMarkdown,
@@ -1654,10 +1655,11 @@ test("Institutional report upgrades (Tornado, Concentration, Cohort, +3% APR, DP
       { encoding: "utf8" }
     );
     for (const f of [
+      "00-START-HERE.html",
       "validation-report.md",
       "investor-dashboard.html",
       "cashflow-60mo.csv",
-      "financial-model-4tabs.xlsx",
+      "financial-model-5tabs.xlsx",
       "pitch-memo-10slides.md",
       "smoke-test-pilot.html",
       "founder-state.json",
@@ -1700,8 +1702,10 @@ test("4-Tab formula Excel (.xlsx), Brand-Voice calibrator & Clean-Reader Blind-S
   assert.equal(xlsxBytes[0], 0x50); // P
   assert.equal(xlsxBytes[1], 0x4b); // K
   const rawXml = Buffer.from(xlsxBytes).toString("utf8");
-  assert.ok(rawXml.includes("xl/workbook.xml") && rawXml.includes("xl/worksheets/sheet4.xml"));
+  assert.ok(rawXml.includes("xl/workbook.xml") && rawXml.includes("xl/worksheets/sheet5.xml"));
   assert.ok(rawXml.includes("<f>B5-B6</f>") && rawXml.includes("<f>SUM(C2:C61)</f>"));
+  assert.ok(rawXml.includes("IF(B5&gt;0,ROUND((B4/B5)*100,1),0)"));
+  assert.ok(rawXml.includes("IF(B11&gt;0,ROUND(((C11-B11)/B11)*100,1),0)"));
   assert.ok(rawXml.includes("Assumptions!$B$12+H2"));
 
   // CLI --demo --xlsx works standalone
@@ -1940,6 +1944,74 @@ test("Council runner, PII-stripped CSV importer, post-launch forecast calibratio
   const webHtml2 = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
   const webJs2 = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
   assert.ok(webHtml2.includes('id="exportInvestorHtmlBtn"') && webJs2.includes("generateInteractiveInvestorHtml"));
+});
+
+// 28. Full 8-Point Report Upgrade (In Simple Words, SVG Charts, Presets, Print PDF, Council, Turnaround, Benchmarks, 5-Tab XLSX & Bundle Index)
+test("Full 8-point report upgrade across Markdown, SVG HTML, 5-Tab XLSX, MCP & Web UI passes", () => {
+  const db = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "data", "benchmarks.json"), "utf8"));
+  const regData = db.regions.india.archetypes.local;
+  const input = {
+    archetype: "local",
+    region: "india",
+    price: 200,
+    directCost: 70,
+    fixedMonthly: 90000,
+    cac: 80,
+    organicShare: 0.4,
+    repeat: 4,
+    capital: 800000,
+    loanAmount: 200000,
+    loanApr: 12,
+    loanTermMonths: 36,
+    raiseAmount: 500000,
+    valuationCap: 5000000,
+    targetMonthlyUnits: 1400,
+    proofLevel: "paying",
+  };
+  const res = evaluateViability(input);
+  const stratOut = backtestStrategies(input);
+  const meta = {
+    idea: "Bengaluru Office Bowl Kitchen",
+    location: "Bengaluru, India",
+    region: "india",
+    archetype: "local",
+    buyer: "Tech Park Lunch Teams",
+    provenanceLabel: "[Verified CSV Ledger]",
+    buyerWedges: db.buyerWedgePlaybook.local,
+    bestLocationZones: db.bestLocationZones.local,
+  };
+
+  const md = generateExecutiveReportMarkdown(meta, res, stratOut, regData);
+  assert.ok(md.includes("## In Simple Words (Plain-English Executive Summary)"));
+  assert.ok(md.includes("4-Persona Multi-Agent Council Vote"));
+  assert.ok(md.includes("Turn `KILL` / `PIVOT` Into `GO`"));
+  assert.ok(md.includes("Your Numbers vs. Regional Industry Baselines"));
+  assert.ok(md.includes("High-Profit Location Arbitrage & Target Buyer Wedges"));
+  assert.ok(md.includes("[Verified CSV Ledger]"));
+
+  const html = generateInteractiveInvestorHtml({ meta, input, res, stratOut, regionalData: regData });
+  assert.ok(html.includes('id="cashCurveSvg"') && html.includes('id="waterfallSvg"') && html.includes('id="tornadoSvg"'));
+  assert.ok(html.includes('id="presetRecessionBtn"') && html.includes('id="presetFixBtn"') && html.includes('id="copyJsonBtn"'));
+  assert.ok(html.includes("@media print"));
+  assert.ok(html.includes("4-Persona Multi-Agent Council Vote"));
+  assert.ok(html.includes("In Simple Words:"));
+
+  const startHere = generateBundleStartHereHtml({ meta, res });
+  assert.ok(startHere.includes("financial-model-5tabs.xlsx") && startHere.includes("investor-dashboard.html"));
+
+  const invMcp2 = handleJsonRpc({
+    jsonrpc: "2.0",
+    id: 401,
+    method: "tools/call",
+    params: { name: "generate_investor_deliverables", arguments: { ...input, idea: meta.idea, location: meta.location } },
+  });
+  const mcpObj = JSON.parse(invMcp2.result.content[0].text);
+  assert.equal(mcpObj.councilMatrix.members.length, 4);
+  assert.ok(mcpObj.bundleStartHereHtml.includes("Turnkey Diligence Bundle"));
+
+  const webHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
+  const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
+  assert.ok(webHtml.includes("Download 5-Tab Excel (.xlsx)") && webJs.includes("financial-model-5tabs-"));
 });
 
 console.log(`\nAll ${passed} test suites passed!`);

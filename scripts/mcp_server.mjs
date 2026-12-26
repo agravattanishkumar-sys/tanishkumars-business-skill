@@ -20,7 +20,13 @@ import { deriveValidatorInputsFromLedger } from "./import_ledger.mjs";
 import { calibrateForecastActuals, createSnapshotFromEvaluation } from "./forecast_ledger.mjs";
 import { auditMarketingAndCopy } from "./marketing_audit.mjs";
 import { analyzeRedditPosts } from "./reddit_pain_miner.mjs";
-import { generateExecutiveReportMarkdown, generateInteractiveInvestorHtml, lintReportForBlindSpots } from "./export_deliverables.mjs";
+import {
+  computeCouncilMatrix,
+  generateBundleStartHereHtml,
+  generateExecutiveReportMarkdown,
+  generateInteractiveInvestorHtml,
+  lintReportForBlindSpots,
+} from "./export_deliverables.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BENCHMARKS_PATH = path.resolve(__dirname, "..", "data", "benchmarks.json");
@@ -358,12 +364,21 @@ function handleToolCall(name, rawArgs = {}) {
     const stratOut = backtestStrategies(args);
     const db = loadBenchmarks();
     const regionalData = args.region && args.archetype ? db?.regions?.[args.region]?.archetypes?.[args.archetype] ?? null : null;
-    const meta = { idea: args.idea || "Venture", location: args.location || args.region || "Global", region: args.region, archetype: args.archetype };
+    const meta = {
+      idea: args.idea || "Venture",
+      location: args.location || args.region || "Global",
+      region: args.region,
+      archetype: args.archetype,
+      buyerWedges: args.archetype && db?.buyerWedgePlaybook ? db.buyerWedgePlaybook[args.archetype] ?? [] : [],
+      bestLocationZones: args.archetype && db?.bestLocationZones ? db.bestLocationZones[args.archetype] ?? [] : [],
+    };
+    const councilMatrix = computeCouncilMatrix(res, stratOut, regionalData, meta);
     const reportMarkdown = generateExecutiveReportMarkdown(meta, res, stratOut, regionalData);
     const blindSpotAudit = lintReportForBlindSpots(reportMarkdown, res);
     const interactiveInvestorHtml = generateInteractiveInvestorHtml({ meta, input: args, res, stratOut, regionalData });
+    const bundleStartHereHtml = generateBundleStartHereHtml({ meta, res });
     const painSignals = Array.isArray(args.painPosts) ? analyzeRedditPosts(args.painPosts, args.query || meta.idea) : null;
-    return { blindSpotAudit, reportMarkdown, interactiveInvestorHtml, painSignals };
+    return { councilMatrix, blindSpotAudit, reportMarkdown, interactiveInvestorHtml, bundleStartHereHtml, painSignals };
   }
   if (name === "get_industry_benchmarks") {
     const db = loadBenchmarks();

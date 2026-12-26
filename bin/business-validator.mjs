@@ -57,11 +57,11 @@ Usage:
 Options:
   --out <file.md>             Save a Markdown validation report in interactive mode
   --csv <file.csv>            Export 60-month cashflow & P&L CSV in interactive mode (or with --demo)
-  --xlsx <file.xlsx>          Export 4-tab live-formula Excel (.xlsx) workbook
+  --xlsx <file.xlsx>          Export 5-tab live-formula Excel (.xlsx) workbook
   --investor-html <file.html> Export standalone interactive HTML Investor Report
   --pitch-outline <file.md>   Export 10-slide investor/bank pitch memo
   --smoke-test <file.html>    Generate a ready-to-host HTML smoke-test waitlist page
-  --bundle <dir>              One-command 7-file turnkey export (report + Interactive HTML + CSV + 4-Tab XLSX + pitch + smoke + state)
+  --bundle <dir>              One-command 8-file turnkey export (00-START-HERE + report + Interactive HTML + CSV + 5-Tab XLSX + pitch + smoke + state)
   --council                   Run 4-persona Multi-Agent Council Runner (--demo or interactive flags)
   --ledger <file.csv>         Import real Stripe/Shopify/Razorpay/bank CSV locally (PII-stripped) & evaluate
   --record-forecast           Save Day-0 forecast snapshot into .business-validator-ledger.json
@@ -359,13 +359,22 @@ async function runInteractiveWizard(opts = {}) {
     }
     if (opts.xlsx) {
       fs.writeFileSync(path.resolve(process.cwd(), opts.xlsx), generateFinancialWorkbookXlsx(inputObj));
-      console.log(`Saved 4-tab formula Excel workbook to ${opts.xlsx}`);
+      console.log(`Saved 5-tab formula Excel workbook to ${opts.xlsx}`);
     }
+    const richMeta = {
+      idea,
+      location,
+      region,
+      archetype,
+      buyer,
+      buyerWedges,
+      bestLocationZones: db.bestLocationZones?.[archetype] ?? [],
+    };
     if (opts.investorHtml) {
       fs.writeFileSync(
         path.resolve(process.cwd(), opts.investorHtml),
         generateInteractiveInvestorHtml({
-          meta: { idea, location, region, archetype, buyer },
+          meta: richMeta,
           input: inputObj,
           res,
           stratOut,
@@ -383,7 +392,7 @@ async function runInteractiveWizard(opts = {}) {
       const targetDir = path.resolve(process.cwd(), opts.bundle);
       fs.mkdirSync(targetDir, { recursive: true });
       const payloads = buildFullBundlePayloads({
-        meta: { idea, location, region, archetype, buyer },
+        meta: richMeta,
         input: inputObj,
         res,
         stratOut,
@@ -394,7 +403,7 @@ async function runInteractiveWizard(opts = {}) {
         if (typeof content === "string") fs.writeFileSync(dest, content, "utf8");
         else fs.writeFileSync(dest, content);
       }
-      console.log(`Saved full 7-file validation bundle to ${opts.bundle}`);
+      console.log(`Saved full 8-file validation bundle to ${opts.bundle}`);
     }
     if (res.simulatorShareUrl) {
       console.log(`\nShareable Live Web Simulator Link:\n  ${res.simulatorShareUrl}`);
@@ -536,19 +545,28 @@ if (isMain) {
       const stratOut = backtestStrategies(demoInput);
       const db = loadBenchmarks();
       const regionalData = db.regions.us_canada.archetypes.saas;
+      const demoMeta = {
+        idea: "B2B Compliance Tracker",
+        location: "Texas, US",
+        region: "us_canada",
+        archetype: "saas",
+        buyer: "Commercial Property Managers",
+        buyerWedges: db.buyerWedgePlaybook?.saas ?? [],
+        bestLocationZones: db.bestLocationZones?.saas ?? [],
+      };
       if (csvPath) {
         fs.writeFileSync(path.resolve(process.cwd(), csvPath), generate60MonthCsv(demoInput), "utf8");
         console.log(`Saved demo 60-month CSV to ${csvPath}`);
       }
       if (xlsxPath) {
         fs.writeFileSync(path.resolve(process.cwd(), xlsxPath), generateFinancialWorkbookXlsx(demoInput));
-        console.log(`Saved demo 4-tab Excel workbook to ${xlsxPath}`);
+        console.log(`Saved demo 5-tab Excel workbook to ${xlsxPath}`);
       }
       if (investorHtmlPath) {
         fs.writeFileSync(
           path.resolve(process.cwd(), investorHtmlPath),
           generateInteractiveInvestorHtml({
-            meta: { idea: "B2B Compliance Tracker", location: "Texas, US", region: "us_canada", archetype: "saas", buyer: "Commercial Property Managers" },
+            meta: demoMeta,
             input: demoInput,
             res,
             stratOut,
@@ -562,7 +580,7 @@ if (isMain) {
         fs.writeFileSync(
           path.resolve(process.cwd(), pitchPath),
           generatePitchOutlineMarkdown(
-            { idea: "B2B Compliance Tracker", location: "Texas, US", region: "us_canada", archetype: "saas", buyer: "Commercial Property Managers" },
+            demoMeta,
             res,
             stratOut,
             regionalData
@@ -587,7 +605,7 @@ if (isMain) {
         const targetDir = path.resolve(process.cwd(), bundleDir);
         fs.mkdirSync(targetDir, { recursive: true });
         const payloads = buildFullBundlePayloads({
-          meta: { idea: "B2B Compliance Tracker", location: "Texas, US", region: "us_canada", archetype: "saas", buyer: "Commercial Property Managers" },
+          meta: demoMeta,
           input: demoInput,
           res,
           stratOut,

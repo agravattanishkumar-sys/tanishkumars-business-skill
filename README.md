@@ -5,7 +5,7 @@
 [![Release Bundles](https://github.com/agravattanishkumar-sys/tanishkumars-business-skill/actions/workflows/release.yml/badge.svg)](https://github.com/agravattanishkumar-sys/tanishkumars-business-skill/actions/workflows/release.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-A **zero-dependency**, cross-agent business due-diligence suite built on the open [Agent Skills (`SKILL.md`)](https://agentskills.io) standard—combining a **9-Tool MCP Server**, **4-Persona Multi-Agent Council Runner**, **Offline Stripe/UPI CSV Ledger Importer**, **Post-Launch Forecast Calibration Ledger**, **4-Tab Live-Formula Excel (`.xlsx`) Generator**, **Interactive HTML Investor Dashboard**, and **5-Year Simulator** for **OpenAI Codex**, **Claude Code**, **Gemini CLI**, **Cursor**, and **Google Antigravity**.
+A **zero-dependency**, cross-agent business due-diligence suite built on the open [Agent Skills (`SKILL.md`)](https://agentskills.io) standard—combining a **9-Tool MCP Server**, **4-Persona Multi-Agent Council Runner**, **Offline Stripe/UPI CSV Ledger Importer**, **Post-Launch Forecast Calibration Ledger**, **5-Tab Live-Formula Excel (`.xlsx`) Generator**, **Interactive HTML Investor Dashboard (with live SVG charts)**, and **5-Year Simulator** for **OpenAI Codex**, **Claude Code**, **Gemini CLI**, **Cursor**, and **Google Antigravity**.
 
 **[Try Live Web Simulator (GitHub Pages)](https://agravattanishkumar-sys.github.io/tanishkumars-business-skill/web/)** · **[Real Case Studies](./examples/case-studies.md)** · **[Certification & Launch Guide](./LAUNCH_KIT.md)**
 
@@ -18,7 +18,7 @@ A **zero-dependency**, cross-agent business due-diligence suite built on the ope
    npx skills add agravattanishkumar-sys/tanishkumars-business-skill
    ```
    Then ask: *"Test my business idea in [City]: I want to sell X for ₹/$Y using [this strategy]."*
-2. **Export the Full 7-File Diligence Bundle in One Command (`.xlsx`, Interactive HTML, CSV, Pitch, Report):**
+2. **Export the Full 8-File Diligence Bundle in One Command (`00-START-HERE.html`, 5-Tab `.xlsx`, Interactive HTML + SVG Charts, CSV, Pitch, Report):**
    ```bash
    node bin/business-validator.mjs --demo --bundle ./my-validation-bundle
    ```
@@ -61,7 +61,7 @@ flowchart LR
    - Models **Base Case**, **Stress Case** (`CAC +50%`, `direct cost +15%`, `retention -25%`), and **Severe Case**.
    - Computes **Loan EMI & Stress DSCR**, **Capital Allocation** across capex/ads/runway/permits/buffer, **12-Month Ramp Cashflow**, and **5-Year Sustainability (`yearsSurvived`)**.
    - Enforces deterministic `KILL` / `PIVOT` / `GO_ELIGIBLE` guardrails.
-5. **Adversarial Panel, Council Runner & Forecast Calibration (Phase 5)**: Challenges the business with a 4-persona council (`--council`), detects optimism drift against Month-N actuals (`--review`), outputs a 4-tab live-formula `.xlsx` + interactive HTML investor report, and generates Mom Test scripts.
+5. **Adversarial Panel, Council Runner & Forecast Calibration (Phase 5)**: Challenges the business with a 4-persona council (`--council`), detects optimism drift against Month-N actuals (`--review`), outputs an 8-file diligence bundle (5-tab live-formula `.xlsx`, interactive SVG HTML investor report, plain-English `"In Simple Words"` executive memo, and Mom Test scripts).
 
 ---
 
@@ -162,14 +162,14 @@ node bin/business-validator.mjs --web
 
 Includes 9 archetype presets, 6 regional permit/benchmark profiles, 2-tier combo pricing mixer, receivable-lag & seasonality modeling, **"Fix My Business" Auto-Solver**, **Scenario A vs. B** comparison, **shareable URL hash links**, and Markdown report export.
 
-### 2. Interactive CLI Wizard, Council, CSV Importer & Turnkey 7-File Bundle
-Run a guided terminal interview, import real Stripe/Shopify/Razorpay/UPI CSVs locally (PII-stripped), run the 4-persona council, calibrate post-launch actuals, or generate the complete 7-file diligence pack:
+### 2. Interactive CLI Wizard, Council, CSV Importer & Turnkey 8-File Bundle
+Run a guided terminal interview, import real Stripe/Shopify/Razorpay/UPI CSVs locally (PII-stripped), run the 4-persona council, calibrate post-launch actuals, or generate the complete 8-file diligence pack (`00-START-HERE.html`, `validation-report.md`, `investor-dashboard.html`, `financial-model-5tabs.xlsx`, `cashflow-60mo.csv`, `pitch-memo-10slides.md`, `smoke-test-pilot.html`, `founder-state.json`):
 
 ```bash
 # Guided interview + exports
-node bin/business-validator.mjs --out my-report.md --xlsx model-4tabs.xlsx --investor-html investor.html --csv cashflow-60mo.csv
+node bin/business-validator.mjs --out my-report.md --xlsx model-5tabs.xlsx --investor-html investor.html --csv cashflow-60mo.csv
 
-# One-command 7-file turnkey bundle (Markdown + Interactive Investor HTML + 4-Tab Excel + CSV + Pitch + Smoke HTML + State)
+# One-command 8-file turnkey bundle
 node bin/business-validator.mjs --demo --bundle ./my-validation-bundle
 
 # Multi-Agent Council Runner, Offline CSV Ledger Importer & Post-Launch Calibration

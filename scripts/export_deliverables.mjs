@@ -2,11 +2,13 @@
  * Browser-safe & Node-safe deliverable exporters for business-validator-skill.
  * Zero Node built-in imports so web/index.html can import directly in the browser.
  * Generates:
- *   1. 60-Month Financial Model CSV (Excel / Google Sheets ready)
- *   2. 4-Tab Live-Formula Excel (.xlsx) Workbook
- *   3. 10-Slide Investor & Bank-Loan Pitch Outline (Markdown)
- *   4. Single-file HTML Smoke-Test Landing Page (7-day demand validation)
- *   5. Institutional Executive Report Markdown + Clean-Reader Blind-Spot Gate
+ *   0. 00-START-HERE.html Turnkey Diligence Bundle Index
+ *   1. Executive Report Markdown (In Simple Words, Council, Turnaround, Benchmarks, Blind-Spot Gate)
+ *   2. Interactive Investor HTML Dashboard (3 Live SVG Charts, Presets, Print PDF, Copy JSON)
+ *   3. 60-Month Financial Model CSV (Excel / Google Sheets ready)
+ *   4. 5-Tab Live-Formula Excel (.xlsx) Workbook
+ *   5. 10-Slide Investor & Bank-Loan Pitch Outline (Markdown)
+ *   6. Single-file HTML Smoke-Test Landing Page (7-day demand validation)
  */
 import { evaluateViability } from "./viability_math.mjs";
 import { generateFinancialWorkbookXlsx } from "./xlsx_builder.mjs";
@@ -183,20 +185,283 @@ export function lintReportForBlindSpots(markdownText, res) {
   };
 }
 
-export function generateExecutiveReportMarkdown(meta, res, stratOut, regionalData) {
+export function resolveEvidenceBadge(res, meta = {}) {
+  if (meta?.provenanceLabel) return meta.provenanceLabel;
+  const proof = res?.inputs?.proofLevel || "guessed";
+  if (proof === "paying") return "[Paying Pilot / Verified]";
+  if (proof === "preorders") return "[Pre-Orders / Paid Deposit]";
+  if (proof === "interviewed") return "[Customer Interviews]";
+  return "[Unverified Guess — High Risk]";
+}
+
+/**
+ * Pure browser-safe & Node-safe 4-Persona Multi-Agent Council evaluator.
+ */
+export function computeCouncilMatrix(res, stratOut = null, regionalData = null, meta = {}) {
+  const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));
+  const inp = res?.inputs || {};
+  const m = res?.metrics || {};
+  const region = inp.region || meta.region || "us_canada";
+  const archetype = inp.archetype || meta.archetype || "general";
+  const location = meta.location || meta.city || region;
+  const idea = meta.idea || `${archetype.toUpperCase()} Venture`;
+
+  // 1. Unit-Economics CFO
+  let cfoScore = 80;
+  const cfoFindings = [];
+  if ((m.contributionMargin ?? 0) <= 0) {
+    cfoScore -= 60;
+    cfoFindings.push("Negative contribution margin per sale; every unit loses money.");
+  } else if ((m.contributionMarginPct ?? 0) < 35) {
+    cfoScore -= 20;
+    cfoFindings.push(`Thin contribution margin (${m.contributionMarginPct}%).`);
+  }
+  if (m.ltvToCac !== null && m.ltvToCac !== undefined && m.ltvToCac < 3) {
+    cfoScore -= 25;
+    cfoFindings.push(`LTV:CAC is ${m.ltvToCac}x (< 3x safety threshold).`);
+  }
+  if (res?.scenarios?.stressCase?.monthlyNetAtTarget !== null && res?.scenarios?.stressCase?.monthlyNetAtTarget !== undefined && res.scenarios.stressCase.monthlyNetAtTarget < 0) {
+    cfoScore -= 20;
+    cfoFindings.push(`Downside stress net cashflow turns negative (${res.scenarios.stressCase.monthlyNetAtTarget}/mo).`);
+  }
+  if ((res?.debtAndWorkingCapital?.cashConversionCycleDays ?? 0) > 45) {
+    cfoScore -= 10;
+    cfoFindings.push(`Slow cash conversion cycle (${res.debtAndWorkingCapital.cashConversionCycleDays} days).`);
+  }
+  if (cfoFindings.length === 0) {
+    cfoFindings.push("Base and stress unit economics remain cash-positive with strong LTV:CAC.");
+  }
+  cfoScore = clamp(cfoScore);
+
+  // 2. Local Catch & Municipal / Regulatory Auditor
+  let muniScore = 78;
+  const muniFindings = [];
+  const day1Permits = regionalData?.mandatoryDay1Permits ?? [];
+  if (day1Permits.length > 0) {
+    muniFindings.push(`Mandatory Day-1 municipal/statutory permits (${day1Permits.length}): ${day1Permits.slice(0, 3).join("; ")}.`);
+  } else {
+    muniFindings.push("No pre-mapped Day-1 permit dataset for this archetype—verify city zoning, trade license, and tax registration manually.");
+    muniScore -= 8;
+  }
+  if (res?.taxAndCompliance?.crossesTaxCliff || res?.taxAndCompliance?.approachingTaxCliff) {
+    muniScore -= 15;
+    muniFindings.push(`Revenue triggers statutory tax cliff (${res.taxAndCompliance.indirectTaxRule || "GST/VAT registration required"}).`);
+  }
+  if (res?.personalSurvival?.lossAbsorptionVerdict === "AT_RISK" || inp.pledgingProperty) {
+    muniScore -= 25;
+    muniFindings.push("Personal household bills or pledged property face severe loss exposure.");
+  }
+  if (regionalData?.silentCatches?.[0]) {
+    muniFindings.push(`Regional catch: ${regionalData.silentCatches[0]}`);
+  }
+  muniScore = clamp(muniScore);
+
+  // 3. Skeptical Customer & Mom-Test Panelist
+  let customerScore = 72;
+  const customerFindings = [];
+  const proof = inp.proofLevel || "guessed";
+  if (proof === "guessed") {
+    customerScore -= 30;
+    customerFindings.push("Demand is unverified ('guessed'); zero paying/pre-order evidence.");
+  } else if (proof === "interviewed") {
+    customerScore -= 12;
+    customerFindings.push("Qualitative interviews only; requires pre-orders or deposits before capex.");
+  } else if (proof === "paying") {
+    customerScore += 15;
+    customerFindings.push("Real paying customer proof reduces cold-start demand risk.");
+  }
+  if ((m.organicShare ?? 0) < 0.2 && (m.blendedCac ?? 0) > 0) {
+    customerScore -= 12;
+    customerFindings.push("Heavy paid-ad dependency (<20% organic traffic) risks auction inflation.");
+  }
+  if ((res?.operationsAndRetention?.habitStrengthScore ?? 50) < 45) {
+    customerScore -= 10;
+    customerFindings.push("Low habit frequency increases churn unless retention triggers are built in.");
+  }
+  if (customerFindings.length === 0) {
+    customerFindings.push("Customer urgency and organic acquisition mix look healthy.");
+  }
+  customerScore = clamp(customerScore);
+
+  // 4. Strategy, Moat & Supply-Chain Red Team
+  let redTeamScore = 75;
+  const redFindings = [];
+  const activeMoats = stratOut?.strategyArchitecture?.sevenPowers?.activeCount ?? 0;
+  if (activeMoats === 0) {
+    redTeamScore -= 22;
+    redFindings.push("Zero durable 7-Powers moats declared; vulnerable to 90-day incumbent cloning.");
+  } else {
+    redFindings.push(`Active moat pillars detected: ${activeMoats} (raises incumbent switching friction).`);
+  }
+  if ((res?.warnings || []).some((w) => w.startsWith("CUSTOMER_CONCENTRATION_RISK"))) {
+    redTeamScore -= 18;
+    redFindings.push("High single-customer concentration risk could collapse revenue abruptly.");
+  }
+  if ((res?.warnings || []).some((w) => w.startsWith("SINGLE_SUPPLIER_DEPENDENCY"))) {
+    redTeamScore -= 15;
+    redFindings.push("Single-supplier lock-in threatens fulfillment continuity.");
+  }
+  if ((stratOut?.strategyArchitecture?.rumeltKernel?.badStrategyFlags ?? []).length > 0) {
+    redTeamScore -= 15;
+    redFindings.push(`Strategy kernel weakness: ${stratOut.strategyArchitecture.rumeltKernel.badStrategyFlags[0]}`);
+  }
+  if (redFindings.length === 0) {
+    redFindings.push("Supply chain, concentration, and strategic positioning clear red-team checks.");
+  }
+  redTeamScore = clamp(redTeamScore);
+
+  const voteFor = (s) => (s >= 70 ? "GO" : s >= 45 ? "PIVOT" : "KILL");
+  const members = [
+    { role: "Unit-Economics CFO", score: cfoScore, vote: voteFor(cfoScore), findings: cfoFindings },
+    { role: "Municipal & Regulatory Auditor", score: muniScore, vote: voteFor(muniScore), findings: muniFindings },
+    { role: "Customer Skeptic & Mom-Test Panelist", score: customerScore, vote: voteFor(customerScore), findings: customerFindings },
+    { role: "Strategy & Supply Red Team", score: redTeamScore, vote: voteFor(redTeamScore), findings: redFindings },
+  ];
+
+  const councilScore = Math.round(members.reduce((a, x) => a + x.score, 0) / members.length);
+  const votes = members.map((x) => x.vote);
+  const killVotes = votes.filter((v) => v === "KILL").length;
+  const pivotVotes = votes.filter((v) => v === "PIVOT").length;
+
+  let consensusVerdict = res?.guardrails?.recommendedDirectiveCap || "PIVOT";
+  if (killVotes > 0 && consensusVerdict === "GO_ELIGIBLE") {
+    consensusVerdict = "PIVOT";
+  }
+
+  const disagreements = [];
+  if (new Set(votes).size > 1) {
+    const bulls = members.filter((x) => x.vote === "GO").map((x) => x.role);
+    const bears = members.filter((x) => x.vote !== "GO").map((x) => `${x.role} (${x.vote})`);
+    disagreements.push({
+      summary: `Split council: ${bulls.join(", ") || "None"} optimistic vs. ${bears.join(", ")} cautious.`,
+      tieBreakRule: "Hard cashflow/municipal guardrails override marketing optimism until resolved.",
+    });
+  }
+
+  return {
+    idea,
+    location,
+    region,
+    archetype,
+    councilScore,
+    consensusVerdict,
+    hardGuardrailCap: res?.guardrails?.recommendedDirectiveCap || "PIVOT",
+    voteTally: { GO: votes.filter((v) => v === "GO").length, PIVOT: pivotVotes, KILL: killVotes },
+    members,
+    disagreements,
+  };
+}
+
+function buildInSimpleWordsLines(res) {
+  const m = res?.metrics || {};
+  const runway = m.runwayMonthsAtTarget ?? m.zeroRevenueRunwayMonths ?? "N/A";
+  const personal = res?.personalSurvival?.lossAbsorptionVerdict || "NOT_PROVIDED";
+  const safety =
+    m.dscrAtTarget !== null && m.dscrAtTarget !== undefined
+      ? `${m.dscrAtTarget}x debt cushion (>=1.25x is safe)`
+      : "Zero business debt";
+  return [
+    `**Profit kept per sale:** ${m.contributionMargin ?? 0} (${m.contributionMarginPct ?? 0}% of revenue kept after direct costs & fees)`,
+    `**Sales needed per month to pay bills:** ${m.breakEvenUnitsPerMonth ?? "N/A"} units/month`,
+    `**Monthly profit after bills at target sales:** ${m.monthlyNetAtTarget ?? "N/A"} (Worst-case Stress: ${res?.scenarios?.stressCase?.monthlyNetAtTarget ?? "N/A"})`,
+    `**Months before cash runs out if stalled:** ${runway} months | **Loan safety margin:** ${safety}`,
+    `**Personal survival check if the business fails:** ${personal}`,
+  ];
+}
+
+function buildBenchmarkComparisonRows(res, regionalData) {
+  if (!regionalData) return [];
+  const m = res?.metrics || {};
+  const inp = res?.inputs || {};
+  const rows = [];
+  if (Array.isArray(regionalData.typicalGrossMarginPct)) {
+    const [lo, hi] = regionalData.typicalGrossMarginPct;
+    const status = m.contributionMarginPct >= lo ? "Matches/Beats Baseline" : `Below ${lo}% Norm`;
+    rows.push({ metric: "Contribution Margin %", yours: `${m.contributionMarginPct}%`, benchmark: `${lo}%–${hi}%`, status });
+  }
+  const churnNorm = regionalData.monthlyChurnPct;
+  if (Array.isArray(churnNorm) && (inp.monthlyChurn ?? 0) > 0) {
+    const yoursChurn = Math.round(inp.monthlyChurn * 1000) / 10;
+    rows.push({
+      metric: "Monthly Churn %",
+      yours: `${yoursChurn}%`,
+      benchmark: `${churnNorm[0]}%–${churnNorm[1]}%`,
+      status: yoursChurn <= churnNorm[1] ? "Within Safe Band" : "Higher Than Norm",
+    });
+  }
+  const feeNorm = regionalData.aggregatorCommissionPct || regionalData.marketplaceCommissionPct || regionalData.typicalTakeRatePct;
+  if (Array.isArray(feeNorm)) {
+    const yoursFee = Math.round((inp.platformFee ?? 0) * 1000) / 10;
+    rows.push({
+      metric: "Platform / App Fee %",
+      yours: `${yoursFee}%`,
+      benchmark: `${feeNorm[0]}%–${feeNorm[1]}%`,
+      status: yoursFee < feeNorm[0] ? "Verify App Commission Not Under-Estimated" : "Realistic",
+    });
+  }
+  if (Array.isArray(regionalData.codRtoReturnPct)) {
+    const yoursRef = Math.round((inp.refundRate ?? 0) * 1000) / 10;
+    rows.push({
+      metric: "Refund / COD RTO %",
+      yours: `${yoursRef}%`,
+      benchmark: `${regionalData.codRtoReturnPct[0]}%–${regionalData.codRtoReturnPct[1]}%`,
+      status: yoursRef < regionalData.codRtoReturnPct[0] ? "Warning: Check COD RTO Cushion" : "Realistic",
+    });
+  }
+  return rows;
+}
+
+export function generateExecutiveReportMarkdown(meta = {}, res = {}, stratOut = null, regionalData = null) {
+  const badge = resolveEvidenceBadge(res, meta);
+  const simpleWords = buildInSimpleWordsLines(res);
+  const council = computeCouncilMatrix(res, stratOut, regionalData, meta);
+  const fix = res?.recommendations?.fixMyBusiness || {};
+  const benchRows = buildBenchmarkComparisonRows(res, regionalData);
+  const buyerWedges = meta?.buyerWedges ?? [];
+  const bestZones = meta?.bestLocationZones ?? [];
+
   const tornadoRows = (res.sensitivityTornado?.drivers ?? [])
     .map((d) => `| ${d.variable} | ${d.shockedMonthlyValue} | ${d.deltaMonthlyImpact >= 0 ? "+" : ""}${d.deltaMonthlyImpact} |`)
     .join("\n");
   const cohortRows = (res.cohortRetentionGrid ?? [])
     .map((c) => `| Month ${c.month} | ${c.survivingPct}% | ${c.cohortRevenuePer100Signups} |`)
     .join("\n");
+  const councilRows = council.members
+    .map((m) => `| ${m.role} | ${m.score}/100 | **${m.vote}** | ${m.findings[0] || "N/A"} |`)
+    .join("\n");
 
   const draft = `# Business Viability & Institutional Due-Diligence Report: ${meta.idea || "Venture"}
 
-- **Verdict Cap:** \`${res.guardrails.recommendedDirectiveCap}\` | **Evidence Confidence:** ${res.evidenceReport?.evidenceConfidencePct ?? 25}% \`[Exact Math + ${res.evidence?.confidenceNote ?? "Estimate"}]\`
+- **Verdict Cap:** \`${res.guardrails.recommendedDirectiveCap}\` | **Evidence Confidence:** ${res.evidenceReport?.evidenceConfidencePct ?? 25}% \`${badge}\`
 - **Year-3 Failure Pre-Mortem:** ${res.evidenceReport?.year3FailureObituary ?? "N/A"}
 - **Live Interactive Link:** ${res.simulatorShareUrl}
 
+## In Simple Words (Plain-English Executive Summary)
+${simpleWords.map((line) => `- ${line}`).join("\n")}
+
+## 4-Persona Multi-Agent Council Vote (${council.councilScore}/100 — Consensus: \`${council.consensusVerdict}\`)
+| Council Persona | Score | Vote | Primary Finding |
+| :--- | :---: | :---: | :--- |
+${councilRows}
+${council.disagreements.length ? `\n- **Conflict Resolution:** ${council.disagreements[0].summary} *(${council.disagreements[0].tieBreakRule})*` : ""}
+
+## Turn \`KILL\` / \`PIVOT\` Into \`GO\` (Before vs. After Turnaround Bridge)
+| Key Operating Lever | Current Plan \`${badge}\` | Fix-My-Business Target |
+| :--- | :---: | :---: |
+| Selling Price / AOV | ${res.inputs?.price ?? 0} | **${fix.targetPriceForGo ?? res.inputs?.price ?? 0}** (${fix.priceIncreasePct ? `+${fix.priceIncreasePct}%` : "No change"}) |
+| Blended CAC | ${res.metrics?.blendedCac ?? 0} | **<= ${fix.maxBlendedCacForGo ?? 0}** |
+| Organic Acquisition Share % | ${Math.round((res.inputs?.organicShare ?? 0) * 100)}% | **${fix.organicShareNeededPct ?? 0}%** |
+| Minimum Starting Capital | ${res.capitalAllocation?.totalStartingFunds ?? 0} | **${res.capitalAllocation?.recommendedMinimumCapital ?? 0}** (Gap: ${res.capitalAllocation?.capitalGap ?? 0}) |
+| Stress Monthly Net Cashflow | ${res.scenarios?.stressCase?.monthlyNetAtTarget ?? "N/A"} | Target Positive + Stress DSCR >= 1.25x |
+
+${benchRows.length ? `## Your Numbers vs. Regional Industry Baselines
+| Metric | Your Input | Regional Benchmark | Reality Check |
+| :--- | :---: | :---: | :--- |
+${benchRows.map((r) => `| ${r.metric} | ${r.yours} \`${badge}\` | ${r.benchmark} | ${r.status} |`).join("\n")}
+` : ""}${buyerWedges.length || bestZones.length ? `## High-Profit Location Arbitrage & Target Buyer Wedges
+${bestZones.map((z) => `- **High-Profit Zone:** ${z}`).join("\n")}
+${buyerWedges.map((w) => `- **High-WTP Buyer Wedge:** ${w}`).join("\n")}
+` : ""}
 ## Deterministic Tornado Sensitivity (${res.sensitivityTornado?.metricMeasured ?? "Monthly Net"})
 | Single Variable Shock | Resulting Value | Net Impact Delta |
 | :--- | :---: | :---: |
@@ -219,20 +484,35 @@ export function generateInteractiveInvestorHtml({ meta = {}, input = {}, res = {
   const safeIdea = escapeHtml(meta.idea || `${(input.archetype || "Venture").toUpperCase()} Investor Report`);
   const safeLoc = escapeHtml(meta.location || input.region || "Global");
   const safeBuyer = escapeHtml(meta.buyer || "Target Customer Wedge");
+  const badge = resolveEvidenceBadge(res, meta);
   const verdict = escapeHtml(res?.guardrails?.recommendedDirectiveCap || "PIVOT");
   const confidence = Number(res?.evidenceReport?.evidenceConfidencePct ?? 25);
+  const council = computeCouncilMatrix(res, stratOut, regionalData, meta);
+  const fix = res?.recommendations?.fixMyBusiness || {};
+  const benchRows = buildBenchmarkComparisonRows(res, regionalData);
 
   const safeJson = (obj) => JSON.stringify(obj ?? {}).replace(/</g, "\\u003c");
-  const tornadoBars = (res?.sensitivityTornado?.drivers ?? [])
-    .map(
-      (d) =>
-        `<div class="bar-row"><span>${escapeHtml(d.variable)}</span><strong>${d.deltaMonthlyImpact >= 0 ? "+" : ""}${Math.round(d.deltaMonthlyImpact)}/mo</strong></div>`
-    )
+  const tornadoDrivers = (res?.sensitivityTornado?.drivers ?? []).slice(0, 6);
+  const maxAbsTornado = Math.max(1, ...tornadoDrivers.map((d) => Math.abs(d.deltaMonthlyImpact || 0)));
+  const tornadoSvgRows = tornadoDrivers
+    .map((d, idx) => {
+      const y = idx * 34 + 10;
+      const pct = Math.min(100, Math.round((Math.abs(d.deltaMonthlyImpact) / maxAbsTornado) * 180));
+      const color = d.deltaMonthlyImpact >= 0 ? "#22c55e" : "#ef4444";
+      return `<text x="4" y="${y + 16}" fill="#cbd5e1" font-size="11">${escapeHtml(String(d.variable).slice(0, 28))}</text><rect x="210" y="${y + 4}" width="${pct}" height="16" rx="4" fill="${color}" /><text x="${216 + pct}" y="${y + 16}" fill="#f1f5f9" font-size="11">${d.deltaMonthlyImpact >= 0 ? "+" : ""}${Math.round(d.deltaMonthlyImpact)}/mo</text>`;
+    })
     .join("");
+
   const cohortRows = (res?.cohortRetentionGrid ?? [])
     .map(
       (c) =>
         `<tr><td>Month ${c.month}</td><td>${c.survivingPct}%</td><td>${c.cohortRevenuePer100Signups}</td></tr>`
+    )
+    .join("");
+  const councilRowsHtml = council.members
+    .map(
+      (m) =>
+        `<tr><td>${escapeHtml(m.role)}</td><td>${m.score}/100</td><td><strong>${escapeHtml(m.vote)}</strong></td><td>${escapeHtml(m.findings[0] || "")}</td></tr>`
     )
     .join("");
   const permitList = (regionalData?.mandatoryDay1Permits ?? [])
@@ -261,6 +541,8 @@ export function generateInteractiveInvestorHtml({ meta = {}, input = {}, res = {
     loanTermMonths: Number(input.loanTermMonths || 36),
     upfrontCapex: Number(input.upfrontCapex || 0),
     targetMonthlyUnits: Number(input.targetMonthlyUnits || 50),
+    targetPriceForGo: Number(fix.targetPriceForGo || input.price || 50),
+    maxBlendedCacForGo: Number(fix.maxBlendedCacForGo ?? input.cac ?? 0),
   });
 
   return `<!doctype html>
@@ -273,21 +555,31 @@ export function generateInteractiveInvestorHtml({ meta = {}, input = {}, res = {
       :root { --bg: #0b1120; --card: #131c31; --border: #24324d; --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --good: #22c55e; --warn: #f59e0b; --bad: #ef4444; }
       * { box-sizing: border-box; }
       body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; padding: 1.5rem; }
-      .wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 1.25rem; }
+      .wrap { max-width: 1140px; margin: 0 auto; display: grid; gap: 1.25rem; }
       .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; }
       .hero { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
       .badge { padding: 0.35rem 0.85rem; border-radius: 999px; font-weight: 700; font-size: 0.9rem; border: 1px solid currentColor; }
-      .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.85rem; }
+      .toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+      .btn { background: #1e293b; color: var(--text); border: 1px solid var(--border); padding: 0.45rem 0.85rem; border-radius: 8px; cursor: pointer; font-size: 0.84rem; font-weight: 600; }
+      .btn:hover { border-color: var(--accent); color: var(--accent); }
+      .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 0.85rem; }
       .kpi { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 0.85rem; }
-      .kpi small { color: var(--muted); display: block; font-size: 0.78rem; }
-      .kpi strong { font-size: 1.25rem; color: var(--accent); }
-      .sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
-      .slider-item label { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 0.3rem; }
+      .kpi small { color: var(--muted); display: block; font-size: 0.76rem; }
+      .kpi strong { font-size: 1.2rem; color: var(--accent); }
+      .sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; }
+      .slider-item label { display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 0.3rem; }
       input[type="range"] { width: 100%; accent-color: var(--accent); }
-      .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; }
-      table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+      .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; }
+      table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
       th, td { text-align: left; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--border); }
-      .bar-row { display: flex; justify-content: space-between; padding: 0.4rem 0; border-bottom: 1px dashed var(--border); font-size: 0.9rem; }
+      svg { width: 100%; height: auto; background: #0f172a; border: 1px solid var(--border); border-radius: 8px; }
+      .simple-box { background: #0f172a; border-left: 4px solid var(--accent); padding: 0.9rem 1rem; border-radius: 8px; font-size: 0.92rem; }
+      @media print {
+        body { background: #fff; color: #0f172a; padding: 0.4rem; }
+        .card, .kpi, .simple-box, svg { background: #fff !important; color: #0f172a !important; border-color: #cbd5e1 !important; }
+        .toolbar, .sliders { display: none !important; }
+        .card { break-inside: avoid; }
+      }
     </style>
   </head>
   <body>
@@ -295,59 +587,91 @@ export function generateInteractiveInvestorHtml({ meta = {}, input = {}, res = {
       <section class="card hero">
         <div>
           <h1 style="margin:0 0 0.25rem;">${safeIdea} — Interactive Investor Due-Diligence Dashboard</h1>
-          <div style="color:var(--muted);font-size:0.92rem;">Location: ${safeLoc} · Target Buyer: ${safeBuyer} · Evidence Confidence: ${confidence}% · Recommended Playbook: ${topStrategy}</div>
+          <div style="color:var(--muted);font-size:0.9rem;">Location: ${safeLoc} · Target Buyer: ${safeBuyer} · Proof: ${escapeHtml(badge)} (${confidence}%) · Playbook: ${topStrategy}</div>
         </div>
         <span id="liveBadge" class="badge" style="color:var(--accent)">${verdict}</span>
       </section>
 
+      <section class="card simple-box">
+        <strong>In Simple Words:</strong>
+        ${buildInSimpleWordsLines(res).map((l) => escapeHtml(l.replace(/\*\*/g, ""))).join(" · ")}
+      </section>
+
       <section class="card">
-        <h2 style="margin-top:0;">Live Sensitivity Sandbox (Zero Backend — Adjust Assumptions)</h2>
-        <div class="sliders">
-          <div class="slider-item">
-            <label>Price per Unit <strong id="valPrice"></strong></label>
-            <input id="slPrice" type="range" />
-          </div>
-          <div class="slider-item">
-            <label>Monthly Sales Volume <strong id="valUnits"></strong></label>
-            <input id="slUnits" type="range" />
-          </div>
-          <div class="slider-item">
-            <label>Paid CAC <strong id="valCac"></strong></label>
-            <input id="slCac" type="range" />
-          </div>
-          <div class="slider-item">
-            <label>Fixed Monthly Burn <strong id="valFixed"></strong></label>
-            <input id="slFixed" type="range" />
-          </div>
-          <div class="slider-item">
-            <label>Loan APR % <strong id="valApr"></strong></label>
-            <input id="slApr" type="range" />
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+          <h2 style="margin:0;">Live Sensitivity Sandbox (Zero Backend)</h2>
+          <div class="toolbar">
+            <button id="presetBaseBtn" class="btn" type="button">Reset Base</button>
+            <button id="presetRecessionBtn" class="btn" type="button">Recession (-30% Vol)</button>
+            <button id="presetAdsBtn" class="btn" type="button">Paid Ads Spike (+50% CAC)</button>
+            <button id="presetAprBtn" class="btn" type="button">+3% Rate Hike</button>
+            <button id="presetFixBtn" class="btn" type="button">Fix-My-Business Target</button>
+            <button id="copyJsonBtn" class="btn" type="button">Copy Adjusted JSON</button>
+            <button onclick="window.print()" class="btn" type="button">Print Boardroom PDF</button>
           </div>
         </div>
+        <div class="sliders" style="margin-top:1rem;">
+          <div class="slider-item"><label>Price per Unit <strong id="valPrice"></strong></label><input id="slPrice" type="range" /></div>
+          <div class="slider-item"><label>Monthly Sales Volume <strong id="valUnits"></strong></label><input id="slUnits" type="range" /></div>
+          <div class="slider-item"><label>Paid CAC <strong id="valCac"></strong></label><input id="slCac" type="range" /></div>
+          <div class="slider-item"><label>Fixed Monthly Burn <strong id="valFixed"></strong></label><input id="slFixed" type="range" /></div>
+          <div class="slider-item"><label>Loan APR % <strong id="valApr"></strong></label><input id="slApr" type="range" /></div>
+        </div>
         <div class="kpi-grid" style="margin-top:1rem;">
-          <div class="kpi"><small>Contribution Margin / Unit</small><strong id="kpiMargin">-</strong></div>
-          <div class="kpi"><small>Break-Even Units / Mo</small><strong id="kpiBreakEven">-</strong></div>
+          <div class="kpi"><small>Profit Kept / Sale</small><strong id="kpiMargin">-</strong></div>
+          <div class="kpi"><small>Sales Needed / Mo</small><strong id="kpiBreakEven">-</strong></div>
           <div class="kpi"><small>Base Monthly Net</small><strong id="kpiNet">-</strong></div>
           <div class="kpi"><small>Stress Net (CAC+50%, Cost+15%)</small><strong id="kpiStress">-</strong></div>
-          <div class="kpi"><small>Stress Debt Coverage (DSCR)</small><strong id="kpiDscr">-</strong></div>
-          <div class="kpi"><small>Pre-Mortem Year-3 Risk</small><strong style="font-size:0.88rem;color:var(--warn)">${escapeHtml(res?.evidenceReport?.evidenceConfidencePct ?? 25)}% Proof</strong></div>
+          <div class="kpi"><small>Stress Debt Cushion (DSCR)</small><strong id="kpiDscr">-</strong></div>
+          <div class="kpi"><small>Council Score</small><strong style="color:var(--accent)">${council.councilScore}/100 (${escapeHtml(council.consensusVerdict)})</strong></div>
+        </div>
+      </section>
+
+      <section class="two-col">
+        <div class="card">
+          <h3 style="margin-top:0;">Live 36-Month Cash Curve (Base vs. Stress)</h3>
+          <svg id="cashCurveSvg" viewBox="0 0 520 190"></svg>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;">Live Unit-Economics Waterfall</h3>
+          <svg id="waterfallSvg" viewBox="0 0 520 190"></svg>
         </div>
       </section>
 
       <section class="two-col">
         <div class="card">
           <h3 style="margin-top:0;">Deterministic Tornado Sensitivity</h3>
-          ${tornadoBars || "<p>Run viability math to populate sensitivity bars.</p>"}
+          <svg id="tornadoSvg" viewBox="0 0 520 ${Math.max(120, tornadoDrivers.length * 36 + 12)}">${tornadoSvgRows || '<text x="16" y="40" fill="#94a3b8">No drivers available</text>'}</svg>
         </div>
         <div class="card">
-          <h3 style="margin-top:0;">12-Month Vintage Retention Decay</h3>
-          <table><thead><tr><th>Horizon</th><th>Surviving %</th><th>Rev / 100 Signups</th></tr></thead><tbody>${cohortRows}</tbody></table>
+          <h3 style="margin-top:0;">4-Persona Multi-Agent Council Vote</h3>
+          <table><thead><tr><th>Persona</th><th>Score</th><th>Vote</th><th>Finding</th></tr></thead><tbody>${councilRowsHtml}</tbody></table>
         </div>
       </section>
 
       <section class="two-col">
         <div class="card">
-          <h3 style="margin-top:0;">Profit First & Cash Cycle</h3>
+          <h3 style="margin-top:0;">Turn KILL/PIVOT Into GO (Before vs. After)</h3>
+          <table>
+            <thead><tr><th>Lever</th><th>Current</th><th>Target for GO</th></tr></thead>
+            <tbody>
+              <tr><td>Selling Price</td><td>${res.inputs?.price ?? 0}</td><td><strong>${fix.targetPriceForGo ?? res.inputs?.price ?? 0}</strong></td></tr>
+              <tr><td>Blended CAC</td><td>${res.metrics?.blendedCac ?? 0}</td><td><strong>&lt;= ${fix.maxBlendedCacForGo ?? 0}</strong></td></tr>
+              <tr><td>Organic Share %</td><td>${Math.round((res.inputs?.organicShare ?? 0) * 100)}%</td><td><strong>${fix.organicShareNeededPct ?? 0}%</strong></td></tr>
+              <tr><td>Minimum Capital</td><td>${res.capitalAllocation?.totalStartingFunds ?? 0}</td><td><strong>${res.capitalAllocation?.recommendedMinimumCapital ?? 0}</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;">12-Month Vintage Retention & Benchmarks</h3>
+          <table><thead><tr><th>Horizon</th><th>Surviving %</th><th>Rev / 100 Signups</th></tr></thead><tbody>${cohortRows}</tbody></table>
+          ${benchRows.length ? `<table style="margin-top:0.75rem;"><thead><tr><th>Metric</th><th>Yours</th><th>Regional Baseline</th></tr></thead><tbody>${benchRows.map((b) => `<tr><td>${escapeHtml(b.metric)}</td><td>${escapeHtml(b.yours)}</td><td>${escapeHtml(b.benchmark)}</td></tr>`).join("")}</tbody></table>` : ""}
+        </div>
+      </section>
+
+      <section class="two-col">
+        <div class="card">
+          <h3 style="margin-top:0;">Profit First, Cash Cycle & Pre-Mortem</h3>
           <p><strong>Real Revenue %:</strong> ${res?.profitFirst?.targetCaps?.realRevenuePct ?? 100}% · <strong>Cash Conversion Cycle:</strong> ${res?.debtAndWorkingCapital?.cashConversionCycleDays ?? 0} days</p>
           <p><strong>Year-3 Failure Obituary:</strong> ${escapeHtml(res?.evidenceReport?.year3FailureObituary || "Add real customer proof before committing leases or fixed debt.")}</p>
         </div>
@@ -376,6 +700,54 @@ export function generateInteractiveInvestorHtml({ meta = {}, input = {}, res = {
         const r = apr / 100 / 12;
         if (r === 0) return principal / months;
         return (principal * r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1);
+      }
+
+      function renderCashSvg(baseNet, stressNet) {
+        const startCash = Math.max(0, BASE.capital - BASE.upfrontCapex);
+        const ptsBase = [];
+        const ptsStress = [];
+        let cb = startCash;
+        let cs = startCash;
+        for (let m = 0; m <= 36; m += 3) {
+          ptsBase.push(cb);
+          ptsStress.push(cs);
+          cb += baseNet * 3;
+          cs += stressNet * 3;
+        }
+        const all = [...ptsBase, ...ptsStress, 0];
+        const minV = Math.min(...all);
+        const maxV = Math.max(...all, 1);
+        const yMap = (v) => 165 - ((v - minV) / Math.max(1, maxV - minV)) * 140;
+        const toPath = (arr) => arr.map((v, i) => (i === 0 ? "M" : "L") + (20 + i * 38) + "," + yMap(v).toFixed(1)).join(" ");
+        const y0 = yMap(0).toFixed(1);
+        document.getElementById("cashCurveSvg").innerHTML =
+          '<line x1="20" y1="' + y0 + '" x2="495" y2="' + y0 + '" stroke="#475569" stroke-dasharray="4 4" />' +
+          '<path d="' + toPath(ptsBase) + '" fill="none" stroke="#38bdf8" stroke-width="2.5" />' +
+          '<path d="' + toPath(ptsStress) + '" fill="none" stroke="#f59e0b" stroke-width="2" />' +
+          '<text x="24" y="18" fill="#38bdf8" font-size="11">Base M36: ' + fmt(ptsBase[ptsBase.length - 1]) + '</text>' +
+          '<text x="230" y="18" fill="#f59e0b" font-size="11">Stress M36: ' + fmt(ptsStress[ptsStress.length - 1]) + '</text>' +
+          '<text x="455" y="' + (Number(y0) - 4) + '" fill="#94a3b8" font-size="10">$0 Line</text>';
+      }
+
+      function renderWaterfallSvg(price, realized, directCost, blendedCac, margin) {
+        const netKept = margin - blendedCac;
+        const rows = [
+          { label: "Selling Price", val: price, col: "#38bdf8" },
+          { label: "Realized After Fees", val: realized, col: "#0ea5e9" },
+          { label: "Direct Cost (COGS)", val: directCost, col: "#f59e0b" },
+          { label: "Blended CAC", val: blendedCac, col: "#fb7185" },
+          { label: "Net Kept 1st Order", val: netKept, col: netKept >= 0 ? "#22c55e" : "#ef4444" },
+        ];
+        const maxV = Math.max(1, price, Math.abs(netKept));
+        document.getElementById("waterfallSvg").innerHTML = rows
+          .map((r, i) => {
+            const y = 16 + i * 33;
+            const w = Math.max(4, Math.min(240, (Math.abs(r.val) / maxV) * 240));
+            return '<text x="10" y="' + (y + 15) + '" fill="#cbd5e1" font-size="11">' + r.label + '</text>' +
+              '<rect x="175" y="' + (y + 3) + '" width="' + w.toFixed(1) + '" height="16" rx="4" fill="' + r.col + '" />' +
+              '<text x="' + (182 + w).toFixed(1) + '" y="' + (y + 15) + '" fill="#f1f5f9" font-size="11">' + fmt(r.val) + '</text>';
+          })
+          .join("");
       }
 
       function recalc() {
@@ -409,6 +781,9 @@ export function generateInteractiveInvestorHtml({ meta = {}, input = {}, res = {
         document.getElementById("kpiStress").textContent = fmt(stressNet);
         document.getElementById("kpiDscr").textContent = dscr === null ? "No Loan" : dscr.toFixed(2) + "x";
 
+        renderCashSvg(baseNet, stressNet);
+        renderWaterfallSvg(price, realized, BASE.directCost, blendedCac, margin);
+
         const badge = document.getElementById("liveBadge");
         if (margin <= 0 || (stressNet < 0 && netUnitAfterCac < 0)) {
           badge.textContent = "KILL / UNPROFITABLE";
@@ -422,6 +797,16 @@ export function generateInteractiveInvestorHtml({ meta = {}, input = {}, res = {
         }
       }
 
+      document.getElementById("presetBaseBtn").addEventListener("click", () => { sPrice.value = BASE.price; sUnits.value = BASE.targetMonthlyUnits; sCac.value = BASE.cac; sFixed.value = BASE.fixedMonthly; sApr.value = BASE.loanApr; recalc(); });
+      document.getElementById("presetRecessionBtn").addEventListener("click", () => { sUnits.value = Math.max(1, Math.round(BASE.targetMonthlyUnits * 0.7)); recalc(); });
+      document.getElementById("presetAdsBtn").addEventListener("click", () => { sCac.value = Math.round(BASE.cac * 1.5); recalc(); });
+      document.getElementById("presetAprBtn").addEventListener("click", () => { sApr.value = Math.min(36, BASE.loanApr + 3); recalc(); });
+      document.getElementById("presetFixBtn").addEventListener("click", () => { sPrice.value = BASE.targetPriceForGo; sCac.value = Math.round(BASE.maxBlendedCacForGo); recalc(); });
+      document.getElementById("copyJsonBtn").addEventListener("click", async () => {
+        const out = JSON.stringify({ price: Number(sPrice.value), targetMonthlyUnits: Number(sUnits.value), cac: Number(sCac.value), fixedMonthly: Number(sFixed.value), loanApr: Number(sApr.value) }, null, 2);
+        try { await navigator.clipboard.writeText(out); document.getElementById("copyJsonBtn").textContent = "Copied!"; } catch { document.getElementById("copyJsonBtn").textContent = "Selected Above"; }
+      });
+
       [sPrice, sUnits, sCac, sFixed, sApr].forEach((el) => el.addEventListener("input", recalc));
       recalc();
     </script>
@@ -430,12 +815,59 @@ export function generateInteractiveInvestorHtml({ meta = {}, input = {}, res = {
 `;
 }
 
+export function generateBundleStartHereHtml({ meta = {}, res = {} } = {}) {
+  const safeIdea = escapeHtml(meta.idea || "Business Validation Bundle");
+  const verdict = escapeHtml(res?.guardrails?.recommendedDirectiveCap || "PIVOT");
+  const conf = Number(res?.evidenceReport?.evidenceConfidencePct ?? 25);
+  const files = [
+    ["investor-dashboard.html", "Interactive Investor Dashboard", "Live sliders, 3 SVG charts, 4-persona council vote, turnaround bridge, and Print-to-PDF boardroom view."],
+    ["validation-report.md", "Executive Due-Diligence Report", "Full Markdown report with In Simple Words box, Council votes, benchmarks, Tornado matrix, and Clean-Reader audit."],
+    ["financial-model-5tabs.xlsx", "5-Tab Live-Formula Excel Workbook", "Assumptions, 60-month cashflow, Profit First 10th/25th transfers, Tornado shocks, and DCF/SAFE/Actuals tracker."],
+    ["cashflow-60mo.csv", "60-Month Cashflow CSV", "Month-by-month revenue, costs, tax, EMI, and ending cash ready for Google Sheets or accounting import."],
+    ["pitch-memo-10slides.md", "10-Slide Investor & Bank Memo", "Structured pitch deck outline with stress DSCR, capital allocation, tax cliffs, and 14-day pilot milestones."],
+    ["smoke-test-pilot.html", "7-Day Demand Smoke-Test Page", "Standalone landing page template ready to deploy for real pre-order validation before spending capex."],
+    ["founder-state.json", "Machine-Readable Baseline State", "Saved baseline inputs and confidence score for post-launch Month-N calibration (--review)."],
+  ];
+
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Start Here — ${safeIdea}</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f1f5f9; padding: 2rem; line-height: 1.5; }
+      .wrap { max-width: 900px; margin: 0 auto; }
+      .header { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+      .item { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 1.1rem; display: block; text-decoration: none; color: inherit; }
+      .item:hover { border-color: #38bdf8; }
+      .item strong { color: #38bdf8; display: block; margin-bottom: 0.3rem; }
+      .meta { color: #94a3b8; font-size: 0.88rem; }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <section class="header">
+        <h1 style="margin:0 0 0.4rem;">${safeIdea} — Turnkey Diligence Bundle</h1>
+        <p class="meta" style="margin:0;">Verdict Guardrail: <strong>${verdict}</strong> · Evidence Confidence: <strong>${conf}%</strong> · Recommended First Stop: Open <strong>investor-dashboard.html</strong> or <strong>financial-model-5tabs.xlsx</strong>.</p>
+      </section>
+      <section class="grid">
+        ${files.map(([href, label, desc]) => `<a class="item" href="./${href}"><strong>${escapeHtml(label)}</strong><div class="meta">${escapeHtml(desc)}</div></a>`).join("\n        ")}
+      </section>
+    </main>
+  </body>
+</html>
+`;
+}
+
 export function buildFullBundlePayloads({ meta, input, res, stratOut, regionalData }) {
   return {
+    "00-START-HERE.html": generateBundleStartHereHtml({ meta, res }),
     "validation-report.md": generateExecutiveReportMarkdown(meta, res, stratOut, regionalData),
     "investor-dashboard.html": generateInteractiveInvestorHtml({ meta, input, res, stratOut, regionalData }),
     "cashflow-60mo.csv": generate60MonthCsv(input),
-    "financial-model-4tabs.xlsx": generateFinancialWorkbookXlsx(input),
+    "financial-model-5tabs.xlsx": generateFinancialWorkbookXlsx(input),
     "pitch-memo-10slides.md": generatePitchOutlineMarkdown(meta, res, stratOut, regionalData),
     "smoke-test-pilot.html": generateSmokeTestLandingHtml({
       title: meta.idea || "Early-Access Pilot",

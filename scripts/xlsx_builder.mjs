@@ -1,10 +1,11 @@
 /**
- * Zero-dependency, browser-safe & Node-safe 4-Tab Formula Excel (.xlsx) Builder.
- * Produces a valid PKZIP 2.0 OpenXML spreadsheet with live Excel formulas across 4 tabs:
+ * Zero-dependency, browser-safe & Node-safe 5-Tab Formula Excel (.xlsx) Builder.
+ * Produces a valid PKZIP 2.0 OpenXML spreadsheet with live Excel formulas across 5 tabs:
  *   1. Assumptions (editable model inputs + live Unit Margin / Break-Even formulas)
  *   2. 60-Mo Cashflow (60 monthly rows with live revenue/margin/cash formulas linked to Tab 1)
  *   3. Profit First & LER (Real Revenue, 10th/25th transfers, Max Safe OpEx & LER formulas)
  *   4. Tornado & Scenarios (Sensitivity drivers, Market Boom/Recession/Weather & +3% APR DSCR)
+ *   5. DCF, SAFE & Actuals (5-yr DCF WACC sensitivity, SAFE dilution & Forecast-vs-Actual tracker)
  */
 import { evaluateViability } from "./viability_math.mjs";
 
@@ -177,7 +178,7 @@ export function generateFinancialWorkbookXlsx(input) {
   const res = evaluateViability({ ...input, include60MonthSeries: true });
   const rows60 = res.sustainability5Years?.baseCase?.monthly;
   if (!rows60 || rows60.length === 0) {
-    throw new Error("Target Monthly Units must be > 0 to build the 4-Tab Excel (.xlsx) workbook.");
+    throw new Error("Target Monthly Units must be > 0 to build the 5-Tab Excel (.xlsx) workbook.");
   }
 
   const m = res.metrics;
@@ -185,7 +186,7 @@ export function generateFinancialWorkbookXlsx(input) {
 
   // Sheet 1: Assumptions (style s:1 bold header, s:2 highlight editable yellow input)
   const sheet1Rows = [
-    [{ v: "Business Validator 4-Tab Live Model", s: 1 }, { v: "Editable Value", s: 1 }, { v: "Notes", s: 1 }],
+    [{ v: "Business Validator 5-Tab Live Model", s: 1 }, { v: "Editable Value", s: 1 }, { v: "Notes", s: 1 }],
     ["Archetype", inp.archetype, "saas | d2c | local | agency | marketplace | content"],
     ["Region", inp.region, "india | us_canada | uk_eu | sea | latam | mena"],
     ["Selling Price / Unit", { v: inp.price, s: 2 }, "Edit here to update linked formulas"],
@@ -295,6 +296,26 @@ export function generateFinancialWorkbookXlsx(input) {
     ["Year-3 Failure Pre-Mortem", res.evidenceReport.evidenceConfidencePct ?? 0, res.evidenceReport.year3FailureObituary],
   ];
 
+  // Sheet 5: DCF, SAFE Dilution & Post-Launch Forecast vs. Actuals Tracker
+  const ed = res.equityAndDcf || {};
+  const predRev = round2((m.realizedRevenuePerUnit ?? 0) * (inp.targetMonthlyUnits ?? 0));
+  const sheet5Rows = [
+    [{ v: "Valuation (DCF), SAFE Cap & Post-Launch Actuals", s: 1 }, { v: "Forecast / Base", s: 1 }, { v: "Actual / Formula", s: 1 }, { v: "Notes / Variance", s: 1 }],
+    ["13-Week Trough Cash (Liquidity Low)", ed.week13LowestCash ?? 0, `Month ${ed.week13LowestMonth ?? 0}`, "Cash reserve check before Day 90"],
+    ["5-Year DCF Enterprise Value", ed.enterpriseValueDcf ?? 0, ed.terminalExitValue ?? 0, `WACC ${ed.waccPct ?? 15}% | Exit ${ed.exitMultiple ?? 4}x`],
+    ["SAFE Equity Raise Amount", { v: ed.raiseAmount ?? 0, s: 2 }, "", "Edit raise amount"],
+    ["SAFE Post-Money Valuation Cap", { v: ed.valuationCap ?? 0, s: 2 }, "", "Edit valuation cap"],
+    ["SAFE Investor Dilution % (Live)", { f: "IF(B5>0,ROUND((B4/B5)*100,1),0)", v: ed.safeDilutionPct ?? 0, s: 1 }, "", "Auto-computed raise / cap"],
+    ["Option Pool %", { v: ed.optionPoolPct ?? 0, s: 2 }, "", "Employee equity pool"],
+    ["Founder Ownership Post-Round % (Live)", { f: "MAX(0,100-B6-B7)", v: ed.founderOwnershipAfterRoundPct ?? 100, s: 1 }, ed.founderValueWithSafeRaise ?? 0, "Founder % and estimated Year-5 share value"],
+    ["", "", "", ""],
+    [{ v: "Post-Launch Forecast vs. Actual Calibration", s: 1 }, { v: "Day-0 Forecast", s: 1 }, { v: "Type Actual Here", s: 1 }, { v: "Drift Variance % (Live)", s: 1 }],
+    ["Monthly Paid/Total Units", inp.targetMonthlyUnits ?? 0, { v: inp.targetMonthlyUnits ?? 0, s: 2 }, { f: "IF(B11>0,ROUND(((C11-B11)/B11)*100,1),0)", v: 0 }],
+    ["Monthly Collected Revenue", predRev, { v: predRev, s: 2 }, { f: "IF(B12>0,ROUND(((C12-B12)/B12)*100,1),0)", v: 0 }],
+    ["Blended CAC", m.blendedCac ?? 0, { v: m.blendedCac ?? 0, s: 2 }, { f: "IF(B13>0,ROUND(((C13-B13)/B13)*100,1),0)", v: 0 }],
+    ["Fixed Monthly Burn", inp.fixedMonthly ?? 0, { v: inp.fixedMonthly ?? 0, s: 2 }, { f: "IF(B14>0,ROUND(((C14-B14)/B14)*100,1),0)", v: 0 }],
+  ];
+
   const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
   <fonts count="2">
@@ -325,6 +346,7 @@ export function generateFinancialWorkbookXlsx(input) {
   <Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
   <Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
   <Override PartName="/xl/worksheets/sheet4.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/worksheets/sheet5.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
 </Types>`;
 
   const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -339,6 +361,7 @@ export function generateFinancialWorkbookXlsx(input) {
     <sheet name="60-Mo Cashflow" sheetId="2" r:id="rId2"/>
     <sheet name="Profit First &amp; LER" sheetId="3" r:id="rId3"/>
     <sheet name="Tornado &amp; Scenarios" sheetId="4" r:id="rId4"/>
+    <sheet name="DCF, SAFE &amp; Actuals" sheetId="5" r:id="rId5"/>
   </sheets>
 </workbook>`;
 
@@ -348,7 +371,8 @@ export function generateFinancialWorkbookXlsx(input) {
   <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>
   <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/>
   <Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet4.xml"/>
-  <Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+  <Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet5.xml"/>
+  <Relationship Id="rId6" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
 </Relationships>`;
 
   return buildZipStore([
@@ -361,6 +385,7 @@ export function generateFinancialWorkbookXlsx(input) {
     { name: "xl/worksheets/sheet2.xml", content: buildSheetXml(sheet2Rows) },
     { name: "xl/worksheets/sheet3.xml", content: buildSheetXml(sheet3Rows) },
     { name: "xl/worksheets/sheet4.xml", content: buildSheetXml(sheet4Rows) },
+    { name: "xl/worksheets/sheet5.xml", content: buildSheetXml(sheet5Rows) },
   ]);
 }
 
