@@ -1,6 +1,6 @@
 {
   "name": "tanishkumars-business-skill",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Cross-agent business stress-tester, deep catch-finder, 5-year sustainability simulator, MCP server, and interactive web calculator.",
   "author": "Tanishkumar <Agravattanishkumar@gmail.com>",
   "type": "module",
@@ -18,6 +18,7 @@
     "eval": "node scripts/eval_harness.mjs",
     "accuracy": "node scripts/benchmark_accuracy.mjs",
     "refresh-benchmarks": "node scripts/refresh_benchmarks.mjs --dry-run",
+    "verify-manifests": "node scripts/verify_manifests.mjs",
     "demo": "node scripts/demo_showcase.mjs",
     "reddit": "node scripts/reddit_pain_miner.mjs",
     "pulse": "node scripts/market_pulse.mjs",
@@ -50,6 +51,21 @@
   "bugs": {
     "url": "https://github.com/agravattanishkumar-sys/tanishkumars-business-skill/issues"
   },
+  "files": [
+    "SKILL.md",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "server.json",
+    "bin/",
+    "scripts/",
+    "data/",
+    "references/",
+    "web/",
+    "assets/",
+    "examples/"
+  ],
   "engines": {
     "node": ">=18.0.0"
   },

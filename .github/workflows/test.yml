@@ -32,6 +32,7 @@ jobs:
           node --check scripts/forecast_ledger.mjs
           node --check scripts/benchmark_accuracy.mjs
           node --check scripts/refresh_benchmarks.mjs
+          node --check scripts/verify_manifests.mjs
           node --check scripts/mcp_server.mjs
           node --check scripts/mcp_http_bridge.mjs
           node --check scripts/demo_showcase.mjs
@@ -55,10 +56,11 @@ jobs:
       - name: Run tycoon strategy & advertising backtest
         run: node scripts/strategy_backtest.mjs
 
-      - name: Run benchmark eval harness
+      - name: Run benchmark eval & manifest verification harnesses
         run: |
           node scripts/eval_harness.mjs
           node scripts/benchmark_accuracy.mjs
+          node scripts/verify_manifests.mjs
 
       - name: Run Python DCF & zero-server script smoke checks
         run: |

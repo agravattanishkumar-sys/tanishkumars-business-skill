@@ -1047,7 +1047,61 @@ for (const field of [
   el(field).addEventListener("change", recalculate);
 }
 
+function initOnboardingWizard() {
+  const wizardEl = el("onboardingWizard");
+  if (!wizardEl) return;
+  try {
+    if (localStorage.getItem("bv_hide_wizard") === "1") {
+      wizardEl.hidden = true;
+    }
+  } catch {}
+
+  el("dismissWizardBtn")?.addEventListener("click", () => {
+    wizardEl.hidden = true;
+    try {
+      localStorage.setItem("bv_hide_wizard", "1");
+    } catch {}
+  });
+
+  el("wizRunBtn")?.addEventListener("click", () => {
+    const arch = el("wizArchetype").value;
+    const preset = ARCHETYPE_BENCHMARKS[arch];
+    if (preset) applyPreset(preset);
+    el("archetype").value = arch;
+    el("region").value = el("wizRegion").value;
+    el("price").value = el("wizPrice").value;
+    el("targetMonthlyUnits").value = el("wizUnits").value;
+    recalculate();
+    el("directiveBadge")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+
+  el("wizFailDemoBtn")?.addEventListener("click", () => {
+    const d2c = ARCHETYPE_BENCHMARKS.d2c;
+    if (d2c) applyPreset(d2c);
+    el("region").value = "us_canada";
+    el("proofLevel").value = "guessed";
+    recalculate();
+    el("directiveBadge")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+
+  el("wizGoDemoBtn")?.addEventListener("click", () => {
+    const saas = ARCHETYPE_BENCHMARKS.saas;
+    if (saas) applyPreset(saas);
+    el("region").value = "us_canada";
+    el("proofLevel").value = "paying";
+    el("price").value = 79;
+    el("directCost").value = 6;
+    el("fixedMonthly").value = 1800;
+    el("cac").value = 150;
+    el("capital").value = 25000;
+    el("targetMonthlyUnits").value = 60;
+    recalculate();
+    el("directiveBadge")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+}
+
 renderPresets();
+initOnboardingWizard();
 hydrateFromHash();
 fetch("../data/benchmarks.json")
   .then((r) => r.json())

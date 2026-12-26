@@ -53,6 +53,42 @@ body {
   background: #131c31;
 }
 
+.wizard-bar {
+  padding: 0.9rem 1.75rem;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(90deg, #0f172a 0%, #172554 100%);
+}
+
+.wizard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.wizard-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.65rem;
+  align-items: end;
+}
+
+.wizard-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.wizard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  grid-column: span 2;
+}
+
 .presets-label {
   font-size: 0.85rem;
   color: var(--muted);

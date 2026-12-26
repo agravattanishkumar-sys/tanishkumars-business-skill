@@ -33,6 +33,7 @@ import { createWebServer } from "../bin/business-validator.mjs";
 import { runBookDemoShowcase } from "../scripts/demo_showcase.mjs";
 import { buildReleaseZips, syncLocalSkillDir } from "../scripts/package_skill.mjs";
 import { runCalibrationBenchmark } from "../scripts/benchmark_accuracy.mjs";
+import { verifyRepoManifests } from "../scripts/verify_manifests.mjs";
 import { analyzeRedditPosts } from "../scripts/reddit_pain_miner.mjs";
 import { formatPredictionMarkets } from "../scripts/market_pulse.mjs";
 import { auditMarketingAndCopy } from "../scripts/marketing_audit.mjs";
@@ -2210,5 +2211,40 @@ test("Year-3 CPI+Ad-CPM Stress toggle, Scenario A/B comparison SVG, PNG export &
   assert.ok(webJs.includes("exportVerdictPngBtn") && webJs.includes("useInflationYear3Stress"));
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "assets", "demo-verdict-card.svg")));
 });
+
+// 32. Cross-Manifest Verifier, Onboarding Wizard DOM & Live Web Simulator E2E Check
+test("Cross-manifest audit & Guided Onboarding Wizard DOM wiring pass", () => {
+  const manifestRes = verifyRepoManifests();
+  assert.equal(manifestRes.passed, true);
+  assert.ok(manifestRes.filesWhitelisted >= 10);
+
+  const webHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
+  const webCss = fs.readFileSync(path.join(REPO_ROOT, "web", "styles.css"), "utf8");
+  const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
+  assert.ok(webHtml.includes('id="onboardingWizard"') && webHtml.includes('id="wizRunBtn"') && webHtml.includes('id="dismissWizardBtn"'));
+  assert.ok(webCss.includes(".wizard-bar"));
+  assert.ok(webJs.includes("initOnboardingWizard") && webJs.includes("wizFailDemoBtn") && webJs.includes("wizGoDemoBtn"));
+});
+
+const srv32 = createWebServer();
+await new Promise((resolve) => srv32.listen(0, "127.0.0.1", resolve));
+try {
+  const { port } = srv32.address();
+  const base = `http://127.0.0.1:${port}`;
+  const htmlRes = await fetch(`${base}/web/index.html`);
+  assert.equal(htmlRes.status, 200);
+  const htmlBody = await htmlRes.text();
+  assert.ok(htmlBody.includes('id="onboardingWizard"'));
+
+  const cardRes = await fetch(`${base}/assets/demo-verdict-card.svg`);
+  assert.equal(cardRes.status, 200);
+  const cardBody = await cardRes.text();
+  assert.ok(cardBody.includes("<svg"));
+
+  const xlsxRes = await fetch(`${base}/scripts/xlsx_builder.mjs`);
+  assert.equal(xlsxRes.status, 200);
+} finally {
+  await new Promise((resolve) => srv32.close(resolve));
+}
 
 console.log(`\nAll ${passed} test suites passed!`);

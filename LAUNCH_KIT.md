@@ -68,3 +68,34 @@ Unlike Anthropic's official repo, these popular GitHub lists actively merge PRs:
 
 ### Reddit (`r/ClaudeAI`, `r/startups`, `r/SideProject`)
 - Lead with concrete output proof (the Tornado sensitivity bars, Day-1 municipal permit catches, and Month-by-Month runway chart) and mention `npx skills add agravattanishkumar-sys/tanishkumars-business-skill` plus zero external telemetry (`SECURITY.md`).
+
+---
+
+## Step 5: How to Keep Updating Your Repo & Publishing New Versions
+
+Whenever you make new changes or add new features in `d:\REPO`:
+
+1. **Test, Audit Manifests & Sync Local Skill + ZIPs in One Command:**
+   ```bash
+   npm test
+   npm run verify-manifests
+   npm run accuracy
+   npm run eval
+   npm run sync-local
+   ```
+2. **Push Changes to GitHub `main`:**
+   ```bash
+   git -C d:\REPO add -A
+   git -C d:\REPO commit -m "feat: describe your upgrade"
+   git -C d:\REPO push origin main
+   ```
+3. **Cut a New Versioned GitHub Release + Publish to npm & MCP Registry:**
+   - Bump `"version"` consistently in `package.json`, `server.json`, `.claude-plugin/plugin.json`, and `gemini-extension.json` (verified by `npm run verify-manifests`).
+   - Run:
+     ```bash
+     git -C d:\REPO tag -a v1.0.1 -m "v1.0.1 release"
+     git -C d:\REPO push origin v1.0.1
+     npm publish --access public
+     mcp-publisher validate && mcp-publisher publish
+     ```
+   - GitHub Actions (`.github/workflows/release.yml`) automatically attaches fresh `business-validator-skill.zip` and `business-validator-plugin.zip` files to every `v*` tag release!

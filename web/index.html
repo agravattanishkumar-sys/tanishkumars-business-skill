@@ -57,6 +57,53 @@
       </div>
     </header>
 
+    <section id="onboardingWizard" class="wizard-bar">
+      <div class="wizard-header">
+        <div>
+          <strong>3-Click Quick Stress-Test Guide</strong>
+          <span class="subtitle">New here? Test any business in 10 seconds without typing 40 fields.</span>
+        </div>
+        <button id="dismissWizardBtn" class="btn" type="button">Hide Guide</button>
+      </div>
+      <div class="wizard-controls">
+        <label>
+          1. Business Type
+          <select id="wizArchetype">
+            <option value="saas">SaaS / Software</option>
+            <option value="d2c">D2C / E-Commerce</option>
+            <option value="local">Local Store / Cafe / Kitchen</option>
+            <option value="agency">Agency / Service</option>
+            <option value="marketplace">Marketplace</option>
+            <option value="content">Content / Newsletter</option>
+          </select>
+        </label>
+        <label>
+          Region
+          <select id="wizRegion">
+            <option value="us_canada">US / Canada</option>
+            <option value="india">India</option>
+            <option value="uk_eu">UK / EU</option>
+            <option value="sea">Southeast Asia</option>
+            <option value="latam">Latin America</option>
+            <option value="mena">UAE / MENA</option>
+          </select>
+        </label>
+        <label>
+          2. Price / Order
+          <input id="wizPrice" type="number" min="1" value="79" />
+        </label>
+        <label>
+          Target Monthly Sales
+          <input id="wizUnits" type="number" min="1" value="60" />
+        </label>
+        <div class="wizard-actions">
+          <button id="wizRunBtn" class="btn btn-primary" type="button">3. Stress-Test &amp; View Verdict</button>
+          <button id="wizFailDemoBtn" class="btn" type="button">Try Bad D2C Trap (KILL)</button>
+          <button id="wizGoDemoBtn" class="btn" type="button">Try Lean SaaS (GO)</button>
+        </div>
+      </div>
+    </section>
+
     <section class="presets-bar">
       <span class="presets-label">Load Archetype Preset:</span>
       <div id="presetButtons" class="preset-buttons"></div>

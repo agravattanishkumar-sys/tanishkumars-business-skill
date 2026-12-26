@@ -2,6 +2,14 @@
 
 All notable changes to `tanishkumars-business-skill` (`business-validator`) are documented here.
 
+## [1.0.1] - 2026-12-26
+
+### Added
+- **Year-3 CPI & Ad-CPM Inflation Stress Toggle (`--year3-macro-stress` / `useInflationYear3Stress`)**: Applies regional 3-year CPI overhead and Ad-CPM CAC multipliers into Stress Case and 5-year simulations.
+- **Side-by-Side Scenario A vs. B Verdict Card (SVG + Browser PNG Export)**: Compares pinned Scenario A vs. Scenario B turnaround directly on a `1200x630` share card (`verdict-card.svg` + in-browser HTML5 Canvas `.png` download).
+- **3-Click Guided Onboarding Wizard (`#onboardingWizard`)**: Helps first-time Web Simulator visitors run a stress test in 10 seconds with one-click KILL & GO sample scenarios.
+- **Cross-Manifest Audit & Publish Whitelist (`scripts/verify_manifests.mjs`)**: Verifies version parity across `package.json`, `server.json`, `.claude-plugin/plugin.json`, `gemini-extension.json`, `.mcp.json`, and `npm pack --dry-run` (60 whitelisted files).
+
 ## [1.0.0] - 2026-12-26
 
 ### Added
