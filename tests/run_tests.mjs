@@ -1372,7 +1372,7 @@ test("Security hardening (CWE-1236, XSS, MCP prototype, bounds) & SKILL blueprin
     assert.ok(fs.existsSync(path.join(syncTmp, "scripts", "viability_math.mjs")));
     assert.ok(!fs.existsSync(path.join(syncTmp, "README.md")));
   } finally {
-    fs.rmSync(syncTmp, { recursive: true, force: true });
+    fs.rmSync(syncTmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
 
