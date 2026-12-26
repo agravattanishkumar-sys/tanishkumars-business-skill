@@ -24,6 +24,7 @@ import {
   generateInteractiveInvestorHtml,
   generatePitchOutlineMarkdown,
   generateSmokeTestLandingHtml,
+  generateVerdictCardSvg,
 } from "../scripts/export_deliverables.mjs";
 import { generateFinancialWorkbookXlsx } from "../scripts/xlsx_builder.mjs";
 import { runCouncilEvaluation } from "../scripts/council_runner.mjs";
@@ -59,9 +60,10 @@ Options:
   --csv <file.csv>            Export 60-month cashflow & P&L CSV in interactive mode (or with --demo)
   --xlsx <file.xlsx>          Export 5-tab live-formula Excel (.xlsx) workbook
   --investor-html <file.html> Export standalone interactive HTML Investor Report
+  --verdict-card <file.svg>   Export shareable 1200x630 Verdict Scorecard SVG
   --pitch-outline <file.md>   Export 10-slide investor/bank pitch memo
   --smoke-test <file.html>    Generate a ready-to-host HTML smoke-test waitlist page
-  --bundle <dir>              One-command 8-file turnkey export (00-START-HERE + report + Interactive HTML + CSV + 5-Tab XLSX + pitch + smoke + state)
+  --bundle <dir>              One-command 9-file turnkey export (00-START-HERE + verdict-card + report + Interactive HTML + CSV + 5-Tab XLSX + pitch + smoke + state)
   --council                   Run 4-persona Multi-Agent Council Runner (--demo or interactive flags)
   --ledger <file.csv>         Import real Stripe/Shopify/Razorpay/bank CSV locally (PII-stripped) & evaluate
   --record-forecast           Save Day-0 forecast snapshot into .business-validator-ledger.json
@@ -384,6 +386,14 @@ async function runInteractiveWizard(opts = {}) {
       );
       console.log(`Saved interactive HTML investor report to ${opts.investorHtml}`);
     }
+    if (opts.verdictCard) {
+      fs.writeFileSync(
+        path.resolve(process.cwd(), opts.verdictCard),
+        generateVerdictCardSvg({ meta: richMeta, res, stratOut }),
+        "utf8"
+      );
+      console.log(`Saved shareable Verdict Card SVG to ${opts.verdictCard}`);
+    }
     if (opts.recordForecast) {
       const snap = saveSnapshotToLedger(inputObj, { idea, location, region, archetype });
       console.log(`Recorded baseline forecast snapshot ${snap.forecastId} to .business-validator-ledger.json`);
@@ -403,7 +413,7 @@ async function runInteractiveWizard(opts = {}) {
         if (typeof content === "string") fs.writeFileSync(dest, content, "utf8");
         else fs.writeFileSync(dest, content);
       }
-      console.log(`Saved full 8-file validation bundle to ${opts.bundle}`);
+      console.log(`Saved full 9-file validation bundle to ${opts.bundle}`);
     }
     if (res.simulatorShareUrl) {
       console.log(`\nShareable Live Web Simulator Link:\n  ${res.simulatorShareUrl}`);
@@ -470,6 +480,7 @@ if (isMain) {
     const csvPath = getFlag("--csv");
     const xlsxPath = getFlag("--xlsx");
     const investorHtmlPath = getFlag("--investor-html");
+    const verdictCardPath = getFlag("--verdict-card");
     const pitchPath = getFlag("--pitch-outline");
     const smokePath = getFlag("--smoke-test");
     const outPath = getFlag("--out");
@@ -528,7 +539,7 @@ if (isMain) {
       process.exit(0);
     }
 
-    if (argv.includes("--demo") && (csvPath || xlsxPath || investorHtmlPath || pitchPath || smokePath || bundleDir)) {
+    if (argv.includes("--demo") && (csvPath || xlsxPath || investorHtmlPath || verdictCardPath || pitchPath || smokePath || bundleDir)) {
       const demoInput = {
         archetype: "saas",
         price: 79,
@@ -575,6 +586,14 @@ if (isMain) {
           "utf8"
         );
         console.log(`Saved demo interactive HTML investor report to ${investorHtmlPath}`);
+      }
+      if (verdictCardPath) {
+        fs.writeFileSync(
+          path.resolve(process.cwd(), verdictCardPath),
+          generateVerdictCardSvg({ meta: demoMeta, res, stratOut }),
+          "utf8"
+        );
+        console.log(`Saved demo Verdict Card SVG to ${verdictCardPath}`);
       }
       if (pitchPath) {
         fs.writeFileSync(
@@ -626,6 +645,7 @@ if (isMain) {
       csv: csvPath,
       xlsx: xlsxPath,
       investorHtml: investorHtmlPath,
+      verdictCard: verdictCardPath,
       pitchOutline: pitchPath,
       smokeTest: smokePath,
       bundle: bundleDir,

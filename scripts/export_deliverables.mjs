@@ -855,12 +855,71 @@ export function generateInteractiveInvestorHtml({ meta = {}, input = {}, res = {
 `;
 }
 
+export function generateVerdictCardSvg({ meta = {}, res = {}, stratOut = null } = {}) {
+  const verdict = String(res?.guardrails?.recommendedDirectiveCap || "PIVOT");
+  const color = verdict === "GO_ELIGIBLE" ? "#22c55e" : verdict === "PIVOT" ? "#f59e0b" : "#ef4444";
+  const idea = escapeHtml(String(meta.idea || `${(res?.inputs?.archetype || "Venture").toUpperCase()} Stress Test`).slice(0, 52));
+  const loc = escapeHtml(String(meta.location || res?.inputs?.region || "Global").slice(0, 40));
+  const m = res?.metrics || {};
+  const baseYrs = res?.sustainability5Years?.baseCase?.yearsSurvived ?? "N/A";
+  const stressYrs = res?.sustainability5Years?.stressCase?.yearsSurvived ?? "N/A";
+  const council = computeCouncilMatrix(res, stratOut, null, meta);
+  const burnMult = res?.vcEfficiencyMetrics?.burnMultiple ?? 0;
+  const evCash = res?.referenceClassAndEv?.expectedValueYear5Cash ?? "N/A";
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#131c31"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" rx="24" fill="url(#bg)"/>
+  <rect x="28" y="28" width="1144" height="574" rx="18" fill="none" stroke="#24324d" stroke-width="2"/>
+  <text x="64" y="92" fill="#38bdf8" font-family="system-ui, sans-serif" font-size="22" font-weight="700">BUSINESS VALIDATOR · 50-BOOK DUE DILIGENCE SCORECARD</text>
+  <text x="64" y="152" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="44" font-weight="800">${idea}</text>
+  <text x="64" y="196" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="24">Target Market: ${loc} · Evidence Confidence: ${Number(res?.evidenceReport?.evidenceConfidencePct ?? 25)}%</text>
+  <rect x="860" y="64" width="276" height="72" rx="36" fill="${color}" fill-opacity="0.18" stroke="${color}" stroke-width="2.5"/>
+  <text x="998" y="110" text-anchor="middle" fill="${color}" font-family="system-ui, sans-serif" font-size="28" font-weight="800">${escapeHtml(verdict)}</text>
+
+  <g font-family="system-ui, sans-serif">
+    <rect x="64" y="248" width="250" height="150" rx="14" fill="#0f172a" stroke="#24324d"/>
+    <text x="86" y="288" fill="#94a3b8" font-size="18">Contribution Margin</text>
+    <text x="86" y="346" fill="#38bdf8" font-size="38" font-weight="800">${escapeHtml(String(m.contributionMarginPct ?? 0))}%</text>
+    <text x="86" y="378" fill="#cbd5e1" font-size="16">Kept / sale: ${escapeHtml(String(m.contributionMargin ?? 0))}</text>
+
+    <rect x="336" y="248" width="250" height="150" rx="14" fill="#0f172a" stroke="#24324d"/>
+    <text x="358" y="288" fill="#94a3b8" font-size="18">5-Yr Survival (Base / Stress)</text>
+    <text x="358" y="346" fill="${color}" font-size="36" font-weight="800">${escapeHtml(String(baseYrs))}y / ${escapeHtml(String(stressYrs))}y</text>
+    <text x="358" y="378" fill="#cbd5e1" font-size="16">Break-even: ${escapeHtml(String(m.breakEvenUnitsPerMonth ?? "N/A"))} / mo</text>
+
+    <rect x="608" y="248" width="250" height="150" rx="14" fill="#0f172a" stroke="#24324d"/>
+    <text x="630" y="288" fill="#94a3b8" font-size="18">Council Vote &amp; Burn Multiple</text>
+    <text x="630" y="346" fill="#f8fafc" font-size="36" font-weight="800">${council.councilScore}/100 · ${escapeHtml(String(burnMult))}x</text>
+    <text x="630" y="378" fill="#cbd5e1" font-size="16">Consensus: ${escapeHtml(council.consensusVerdict)}</text>
+
+    <rect x="880" y="248" width="256" height="150" rx="14" fill="#0f172a" stroke="#24324d"/>
+    <text x="902" y="288" fill="#94a3b8" font-size="18">EV Year-5 Cash</text>
+    <text x="902" y="346" fill="#22c55e" font-size="34" font-weight="800">${escapeHtml(String(evCash))}</text>
+    <text x="902" y="378" fill="#cbd5e1" font-size="16">Success odds: ${escapeHtml(String(res?.referenceClassAndEv?.combinedSuccessProbPct ?? 0))}%</text>
+  </g>
+
+  <rect x="64" y="432" width="1072" height="106" rx="14" fill="#0f172a" stroke="#24324d"/>
+  <text x="88" y="472" fill="#f59e0b" font-family="system-ui, sans-serif" font-size="19" font-weight="700">STOP-LOSS &amp; TOP FIX:</text>
+  <text x="88" y="508" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="19">${escapeHtml(String(res?.recommendations?.stopLossRule?.summary || "Validate paying demand in 7-14 days before signing leases.").slice(0, 96))}</text>
+  <text x="64" y="576" fill="#64748b" font-family="system-ui, sans-serif" font-size="18">github.com/agravattanishkumar-sys/tanishkumars-business-skill · Open MIT Agent Skill &amp; MCP Server</text>
+</svg>
+`;
+}
+
 export function generateBundleStartHereHtml({ meta = {}, res = {} } = {}) {
   const safeIdea = escapeHtml(meta.idea || "Business Validation Bundle");
   const verdict = escapeHtml(res?.guardrails?.recommendedDirectiveCap || "PIVOT");
   const conf = Number(res?.evidenceReport?.evidenceConfidencePct ?? 25);
   const files = [
     ["investor-dashboard.html", "Interactive Investor Dashboard", "Live sliders, 3 SVG charts, 4-persona council vote, turnaround bridge, and Print-to-PDF boardroom view."],
+    ["verdict-card.svg", "Shareable Verdict Scorecard (SVG)", "Social/boardroom 1200x630 verdict card showing margin, 5-year survival, burn multiple & EV cash."],
     ["validation-report.md", "Executive Due-Diligence Report", "Full Markdown report with In Simple Words box, Council votes, benchmarks, Tornado matrix, and Clean-Reader audit."],
     ["financial-model-5tabs.xlsx", "5-Tab Live-Formula Excel Workbook", "Assumptions, 60-month cashflow, Profit First 10th/25th transfers, Tornado shocks, and DCF/SAFE/Actuals tracker."],
     ["cashflow-60mo.csv", "60-Month Cashflow CSV", "Month-by-month revenue, costs, tax, EMI, and ending cash ready for Google Sheets or accounting import."],
@@ -904,6 +963,7 @@ export function generateBundleStartHereHtml({ meta = {}, res = {} } = {}) {
 export function buildFullBundlePayloads({ meta, input, res, stratOut, regionalData }) {
   return {
     "00-START-HERE.html": generateBundleStartHereHtml({ meta, res }),
+    "verdict-card.svg": generateVerdictCardSvg({ meta, res, stratOut }),
     "validation-report.md": generateExecutiveReportMarkdown(meta, res, stratOut, regionalData),
     "investor-dashboard.html": generateInteractiveInvestorHtml({ meta, input, res, stratOut, regionalData }),
     "cashflow-60mo.csv": generate60MonthCsv(input),

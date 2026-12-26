@@ -7,6 +7,7 @@ import {
   generateInteractiveInvestorHtml,
   generatePitchOutlineMarkdown,
   generateSmokeTestLandingHtml,
+  generateVerdictCardSvg,
 } from "../scripts/export_deliverables.mjs";
 import { generateFinancialWorkbookXlsx } from "../scripts/xlsx_builder.mjs";
 
@@ -367,9 +368,15 @@ function renderCashChart(res) {
 }
 
 function renderStrategyBacktest(input) {
-  const strat = backtestStrategies(input);
+  const focusCategory = el("bookTrackFocus")?.value || "auto";
+  const strat = backtestStrategies({ ...input, focusCategory });
   const arch = strat.strategyArchitecture;
   const ad = strat.advertisingPlan;
+  const fb = strat.fiftyBooksInsights;
+
+  if (el("fiftyBooksTrackBox") && fb) {
+    el("fiftyBooksTrackBox").innerHTML = `<strong>50-Book Canon (${escapeHtml(fb.selectedCategory.toUpperCase())} Track${focusCategory === "auto" ? " — Auto-Detected Bottleneck" : ""}):</strong> ${fb.recommended3BookTrack.map((b) => escapeHtml(b)).join(" &rarr; ")} | <em>Margin of Safety: ${escapeHtml(fb.diagnosticHighlights.marginOfSafetyGraham)}</em> | <em>Outside View: ${escapeHtml(fb.diagnosticHighlights.outsideViewKahneman)}</em>`;
+  }
 
   el("strategyArchBox").innerHTML = `
     <div class="insight-box">
@@ -923,6 +930,19 @@ el("exportInvestorHtmlBtn").addEventListener("click", () => {
   downloadTextFile(html, `investor-dashboard-${input.archetype}.html`, "text/html");
 });
 
+el("exportVerdictCardBtn").addEventListener("click", () => {
+  if (!lastResult) return;
+  const { input, res } = lastResult;
+  const region = el("region").value;
+  const stratOut = backtestStrategies({ ...input, focusCategory: el("bookTrackFocus")?.value || "auto" });
+  const svg = generateVerdictCardSvg({
+    meta: { idea: `${input.archetype.toUpperCase()} Venture`, location: region },
+    res,
+    stratOut,
+  });
+  downloadTextFile(svg, `verdict-card-${input.archetype}.svg`, "image/svg+xml");
+});
+
 el("exportPitchBtn").addEventListener("click", () => {
   if (!lastResult) return;
   const { input, res } = lastResult;
@@ -984,6 +1004,7 @@ for (const field of [
   "t2Price",
   "t2Cost",
   "t2Share",
+  "bookTrackFocus",
 ]) {
   el(field).addEventListener("input", recalculate);
   el(field).addEventListener("change", recalculate);

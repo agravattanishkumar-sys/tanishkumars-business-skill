@@ -18,7 +18,7 @@ A **zero-dependency**, cross-agent business due-diligence suite built on the ope
    npx skills add agravattanishkumar-sys/tanishkumars-business-skill
    ```
    Then ask: *"Test my business idea in [City]: I want to sell X for ₹/$Y using [this strategy]."*
-2. **Export the Full 8-File Diligence Bundle in One Command (`00-START-HERE.html`, 5-Tab `.xlsx`, Interactive HTML + SVG Charts, CSV, Pitch, Report):**
+2. **Export the Full 9-File Diligence Bundle in One Command (`00-START-HERE.html`, `verdict-card.svg`, 5-Tab `.xlsx`, Interactive HTML + SVG Charts, CSV, Pitch, Report):**
    ```bash
    node bin/business-validator.mjs --demo --bundle ./my-validation-bundle
    ```
@@ -162,14 +162,14 @@ node bin/business-validator.mjs --web
 
 Includes 9 archetype presets, 6 regional permit/benchmark profiles, 2-tier combo pricing mixer, receivable-lag & seasonality modeling, **"Fix My Business" Auto-Solver**, **Scenario A vs. B** comparison, **shareable URL hash links**, and Markdown report export.
 
-### 2. Interactive CLI Wizard, Council, CSV Importer & Turnkey 8-File Bundle
-Run a guided terminal interview, import real Stripe/Shopify/Razorpay/UPI CSVs locally (PII-stripped), run the 4-persona council, calibrate post-launch actuals, or generate the complete 8-file diligence pack (`00-START-HERE.html`, `validation-report.md`, `investor-dashboard.html`, `financial-model-5tabs.xlsx`, `cashflow-60mo.csv`, `pitch-memo-10slides.md`, `smoke-test-pilot.html`, `founder-state.json`):
+### 2. Interactive CLI Wizard, Council, CSV Importer & Turnkey 9-File Bundle
+Run a guided terminal interview, import real Stripe/Shopify/Razorpay/UPI CSVs locally (PII-stripped), run the 4-persona council, calibrate post-launch actuals, or generate the complete 9-file diligence pack (`00-START-HERE.html`, `verdict-card.svg`, `validation-report.md`, `investor-dashboard.html`, `financial-model-5tabs.xlsx`, `cashflow-60mo.csv`, `pitch-memo-10slides.md`, `smoke-test-pilot.html`, `founder-state.json`):
 
 ```bash
 # Guided interview + exports
-node bin/business-validator.mjs --out my-report.md --xlsx model-5tabs.xlsx --investor-html investor.html --csv cashflow-60mo.csv
+node bin/business-validator.mjs --out my-report.md --xlsx model-5tabs.xlsx --investor-html investor.html --verdict-card card.svg --csv cashflow-60mo.csv
 
-# One-command 8-file turnkey bundle
+# One-command 9-file turnkey bundle
 node bin/business-validator.mjs --demo --bundle ./my-validation-bundle
 
 # Multi-Agent Council Runner, Offline CSV Ledger Importer & Post-Launch Calibration
@@ -214,7 +214,8 @@ node scripts/marketing_audit.mjs --archetype saas --max-cac 120 --headline "Cut 
 node scripts/market_pulse.mjs --offline-sample
 python scripts/corporate_finance_dcf.py --self-test
 node scripts/eval_harness.mjs          # Automated benchmark verification
-node scripts/benchmark_accuracy.mjs    # 8-case historical failure vs. survivor calibration accuracy
+node scripts/benchmark_accuracy.mjs    # 20-case historical failure vs. survivor calibration accuracy
+node scripts/refresh_benchmarks.mjs --dry-run # Preview annual inflation/FX calibration adjustments
 ```
 
 See [CHANGELOG.md](./CHANGELOG.md) for release history and [LAUNCH_KIT.md](./LAUNCH_KIT.md) for Official MCP Registry submission (`mcp-publisher`), Anthropic Plugin Portal steps, and Awesome-list entries.

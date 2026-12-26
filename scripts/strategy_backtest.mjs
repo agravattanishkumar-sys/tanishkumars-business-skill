@@ -484,7 +484,7 @@ export function backtestStrategies(baseInput) {
   });
 
   const strategyArchitecture = evaluateStrategyArchitecture(baseInput, baseline);
-  const fiftyBooksInsights = evaluateFiftyBooksInsights(baseInput, baseline);
+  const fiftyBooksInsights = evaluateFiftyBooksInsights(baseInput, baseline, baseInput.focusCategory || "auto");
 
   return {
     baselineDirective: baseline.guardrails.recommendedDirectiveCap,
@@ -498,7 +498,7 @@ export function backtestStrategies(baseInput) {
   };
 }
 
-export function evaluateFiftyBooksInsights(baseInput, baseline) {
+export function evaluateFiftyBooksInsights(baseInput, baseline, focusCategory = "auto") {
   const m = baseline?.metrics || {};
   const vc = baseline?.vcEfficiencyMetrics || {};
   const ref = baseline?.referenceClassAndEv || {};
@@ -522,10 +522,16 @@ export function evaluateFiftyBooksInsights(baseInput, baseline) {
     startups: ["The Lean Startup (Ries)", "The E-Myth Revisited (Gerber)", "Thinking, Fast and Slow (Kahneman)"],
   };
 
+  const selectedTrackKey =
+    focusCategory && focusCategory !== "auto" && Object.hasOwn(tracks, focusCategory)
+      ? focusCategory
+      : bottleneck;
+
   return {
     totalCanonicalBooksApplied: 50,
     detectedBottleneck: bottleneck,
-    recommended3BookTrack: tracks[bottleneck],
+    selectedCategory: selectedTrackKey,
+    recommended3BookTrack: tracks[selectedTrackKey],
     diagnosticHighlights: {
       marginOfSafetyGraham: (baseline?.scenarios?.stressCase?.monthlyNetAtTarget ?? 0) >= 0 ? "PASS" : "THIN_SAFETY_MARGIN",
       outsideViewKahneman: ref.insideViewOptimismGap ? "INSIDE_VIEW_BIAS_FLAGGED" : "ALIGNED_WITH_BASE_RATE",
@@ -588,6 +594,7 @@ if (isMain) {
     "--receivable-days": "receivableDays",
     "--proof-level": "proofLevel",
     "--strategy-pitch": "strategyPitch",
+    "--focus-category": "focusCategory",
   };
 
   if (args.includes("--help") || args.includes("-h")) {
@@ -619,7 +626,7 @@ Options:
     const key = map[flag];
     if (key) {
       input[key] =
-        key === "archetype" || key === "proofLevel" || key === "strategyPitch"
+        key === "archetype" || key === "proofLevel" || key === "strategyPitch" || key === "focusCategory"
           ? val
           : Number(val);
     }

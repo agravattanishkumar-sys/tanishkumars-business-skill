@@ -15,8 +15,10 @@ import {
   generateInteractiveInvestorHtml,
   generatePitchOutlineMarkdown,
   generateSmokeTestLandingHtml,
+  generateVerdictCardSvg,
   lintReportForBlindSpots,
 } from "../scripts/export_deliverables.mjs";
+import { computeBenchmarkCalibration } from "../scripts/refresh_benchmarks.mjs";
 import { generateFinancialWorkbookXlsx } from "../scripts/xlsx_builder.mjs";
 import { runCouncilEvaluation } from "../scripts/council_runner.mjs";
 import { deriveValidatorInputsFromLedger } from "../scripts/import_ledger.mjs";
@@ -1657,6 +1659,7 @@ test("Institutional report upgrades (Tornado, Concentration, Cohort, +3% APR, DP
     );
     for (const f of [
       "00-START-HERE.html",
+      "verdict-card.svg",
       "validation-report.md",
       "investor-dashboard.html",
       "cashflow-60mo.csv",
@@ -2081,10 +2084,86 @@ test("VC triad, Reference Class EV tree, Leaky-Bucket waterfall, Contradictions,
   assert.ok(repMd.includes('12-Month "Leaky-Bucket" Customer Waterfall'));
   assert.ok(repMd.includes("50-Book Bottleneck Diagnostic"));
 
-  // Historical Post-Mortem Calibration Harness (8 real archetypes)
+  // Historical Post-Mortem Calibration Harness (20 real archetypes)
   const calBench = runCalibrationBenchmark();
-  assert.equal(calBench.totalCases, 8);
+  assert.equal(calBench.totalCases, 20);
   assert.equal(calBench.overallAccuracyPct, 100);
+});
+
+// 30. Verdict Card SVG, Live Benchmark Refresher & 50-Book Reading Track Selector
+test("Verdict Card SVG, Benchmark Refresher & 50-Book Reading Track Selector pass", () => {
+  const sampleRes = evaluateViability({
+    archetype: "saas",
+    region: "us_canada",
+    price: 79,
+    directCost: 6,
+    fixedMonthly: 1800,
+    cac: 150,
+    organicShare: 0.35,
+    monthlyChurn: 0.05,
+    capital: 25000,
+    targetMonthlyUnits: 60,
+    proofLevel: "paying",
+  });
+  const svgCard = generateVerdictCardSvg({
+    meta: { idea: "<script>alert(1)</script>ComplianceSaaS", location: "Austin, TX" },
+    res: sampleRes,
+  });
+  assert.ok(svgCard.includes('width="1200"') && svgCard.includes('height="630"'));
+  assert.ok(!svgCard.includes("<script>alert"));
+  assert.ok(svgCard.includes("&lt;script&gt;alert"));
+
+  // CLI --demo --verdict-card
+  const svgTmp = path.join(REPO_ROOT, `.tmp-card-${Date.now()}.svg`);
+  try {
+    execFileSync(
+      process.execPath,
+      [path.join(REPO_ROOT, "bin", "business-validator.mjs"), "--demo", "--verdict-card", svgTmp],
+      { encoding: "utf8" }
+    );
+    assert.ok(fs.readFileSync(svgTmp, "utf8").includes("BUSINESS VALIDATOR"));
+  } finally {
+    fs.rmSync(svgTmp, { force: true });
+  }
+
+  // Refresh benchmarks pure calibration check + CLI --dry-run
+  const db = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "data", "benchmarks.json"), "utf8"));
+  const cal = computeBenchmarkCalibration({ benchmarksDb: db, targetYear: 2028, region: "india", cpiPct: 6, adCpmPct: 12 });
+  assert.ok(cal.regionUpdates.india.fixedCostMultiplier > 1);
+  assert.ok(cal.regionUpdates.india.cacInflationMultiplier > 1);
+  const dryRunOut = JSON.parse(
+    execFileSync(process.execPath, [path.join(REPO_ROOT, "scripts", "refresh_benchmarks.mjs"), "--dry-run"], { encoding: "utf8" })
+  );
+  assert.equal(dryRunOut.applied, false);
+  assert.ok(dryRunOut.regionUpdates.us_canada);
+
+  // Interactive 50-Book Reading Track focusCategory selector
+  const salesStrat = backtestStrategies({
+    archetype: "saas",
+    price: 79,
+    directCost: 6,
+    fixedMonthly: 1800,
+    cac: 150,
+    monthlyChurn: 0.05,
+    capital: 25000,
+    targetMonthlyUnits: 60,
+    focusCategory: "sales",
+  });
+  assert.equal(salesStrat.fiftyBooksInsights.selectedCategory, "sales");
+  assert.ok(salesStrat.fiftyBooksInsights.recommended3BookTrack[0].includes("Mom Test"));
+
+  const mcpVerdictResp = handleJsonRpc({
+    jsonrpc: "2.0",
+    id: 501,
+    method: "tools/call",
+    params: { name: "generate_investor_deliverables", arguments: { price: 79, directCost: 6, fixedMonthly: 1800, capital: 25000, targetMonthlyUnits: 60 } },
+  });
+  assert.ok(JSON.parse(mcpVerdictResp.result.content[0].text).verdictCardSvg.includes("EV Year-5 Cash"));
+
+  const webHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
+  const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
+  assert.ok(webHtml.includes('id="exportVerdictCardBtn"') && webHtml.includes('id="bookTrackFocus"'));
+  assert.ok(webJs.includes("generateVerdictCardSvg") && webJs.includes("fiftyBooksTrackBox"));
 });
 
 console.log(`\nAll ${passed} test suites passed!`);

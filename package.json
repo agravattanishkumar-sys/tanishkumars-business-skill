@@ -17,6 +17,7 @@
     "review": "node scripts/forecast_ledger.mjs --demo",
     "eval": "node scripts/eval_harness.mjs",
     "accuracy": "node scripts/benchmark_accuracy.mjs",
+    "refresh-benchmarks": "node scripts/refresh_benchmarks.mjs --dry-run",
     "demo": "node scripts/demo_showcase.mjs",
     "reddit": "node scripts/reddit_pain_miner.mjs",
     "pulse": "node scripts/market_pulse.mjs",

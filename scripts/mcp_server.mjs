@@ -25,6 +25,7 @@ import {
   generateBundleStartHereHtml,
   generateExecutiveReportMarkdown,
   generateInteractiveInvestorHtml,
+  generateVerdictCardSvg,
   lintReportForBlindSpots,
 } from "./export_deliverables.mjs";
 
@@ -184,6 +185,10 @@ const TOOLS = [
         upfrontCapex: { type: "number" },
         targetMonthlyUnits: { type: "number" },
         strategyPitch: { type: "string" },
+        focusCategory: {
+          type: "string",
+          enum: ["auto", "profit", "sales", "strategy", "startups"],
+        },
         moats: {
           type: "array",
           items: {
@@ -377,8 +382,9 @@ function handleToolCall(name, rawArgs = {}) {
     const blindSpotAudit = lintReportForBlindSpots(reportMarkdown, res);
     const interactiveInvestorHtml = generateInteractiveInvestorHtml({ meta, input: args, res, stratOut, regionalData });
     const bundleStartHereHtml = generateBundleStartHereHtml({ meta, res });
+    const verdictCardSvg = generateVerdictCardSvg({ meta, res, stratOut });
     const painSignals = Array.isArray(args.painPosts) ? analyzeRedditPosts(args.painPosts, args.query || meta.idea) : null;
-    return { councilMatrix, blindSpotAudit, reportMarkdown, interactiveInvestorHtml, bundleStartHereHtml, painSignals };
+    return { councilMatrix, blindSpotAudit, reportMarkdown, interactiveInvestorHtml, verdictCardSvg, bundleStartHereHtml, painSignals };
   }
   if (name === "get_industry_benchmarks") {
     const db = loadBenchmarks();

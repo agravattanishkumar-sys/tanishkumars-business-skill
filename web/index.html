@@ -39,6 +39,9 @@
         <button id="exportInvestorHtmlBtn" class="btn" type="button">
           Download Investor HTML
         </button>
+        <button id="exportVerdictCardBtn" class="btn" type="button">
+          Download Verdict Card (SVG)
+        </button>
         <button id="exportPitchBtn" class="btn" type="button">
           Download Pitch Memo
         </button>
@@ -476,7 +479,20 @@
         </div>
 
         <div class="panel">
-          <h2>Strategy Architecture (Rumelt, Playing to Win, 7 Powers, Blue Ocean ERRC &amp; 2029+)</h2>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.65rem;">
+            <h2 style="margin:0;">Strategy Architecture &amp; 50-Book Reading Track</h2>
+            <label style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.86rem;">
+              Book Track Focus:
+              <select id="bookTrackFocus">
+                <option value="auto">Auto-Detect Bottleneck</option>
+                <option value="profit">Profit &amp; Cashflow</option>
+                <option value="sales">Sales, Offers &amp; Leads</option>
+                <option value="strategy">Strategy &amp; Moats</option>
+                <option value="startups">Startups &amp; Scaling</option>
+              </select>
+            </label>
+          </div>
+          <div id="fiftyBooksTrackBox" class="simple-summary" style="margin-bottom:0.75rem;"></div>
           <div id="strategyArchBox" class="insights-grid" style="margin-bottom: 0.85rem;"></div>
         </div>
 

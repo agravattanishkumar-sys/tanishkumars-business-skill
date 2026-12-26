@@ -31,6 +31,7 @@ jobs:
           node --check scripts/import_ledger.mjs
           node --check scripts/forecast_ledger.mjs
           node --check scripts/benchmark_accuracy.mjs
+          node --check scripts/refresh_benchmarks.mjs
           node --check scripts/mcp_server.mjs
           node --check scripts/mcp_http_bridge.mjs
           node --check scripts/demo_showcase.mjs
@@ -65,6 +66,7 @@ jobs:
           node scripts/council_runner.mjs --demo --json > /dev/null
           node scripts/import_ledger.mjs --sample stripe --evaluate > /dev/null
           node scripts/forecast_ledger.mjs --demo > /dev/null
+          node scripts/refresh_benchmarks.mjs --dry-run > /dev/null
           node scripts/reddit_pain_miner.mjs --offline-sample > /dev/null
           node scripts/market_pulse.mjs --offline-sample > /dev/null
           node scripts/marketing_audit.mjs --archetype saas --max-cac 120 --headline "Cut Compliance Admin 80%" --guarantee "60-day refund" --cta "Start Trial" --has-schema > /dev/null
