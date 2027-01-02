@@ -1137,6 +1137,13 @@ for (const field of [
   el(field).addEventListener("change", recalculate);
 }
 
+function findPresetInput(archetype, labelRegex = null) {
+  const match = ARCHETYPE_BENCHMARKS.find(
+    (p) => p.input?.archetype === archetype && (!labelRegex || labelRegex.test(p.label))
+  );
+  return match?.input ?? ARCHETYPE_BENCHMARKS.find((p) => p.input?.archetype === archetype)?.input ?? null;
+}
+
 function initOnboardingWizard() {
   const wizardEl = el("onboardingWizard");
   if (!wizardEl) return;
@@ -1155,8 +1162,8 @@ function initOnboardingWizard() {
 
   el("wizRunBtn")?.addEventListener("click", () => {
     const arch = el("wizArchetype").value;
-    const preset = ARCHETYPE_BENCHMARKS[arch];
-    if (preset) applyPreset(preset);
+    const presetInput = findPresetInput(arch);
+    if (presetInput) applyPreset(presetInput);
     el("archetype").value = arch;
     el("region").value = el("wizRegion").value;
     el("price").value = el("wizPrice").value;
@@ -1166,7 +1173,7 @@ function initOnboardingWizard() {
   });
 
   el("wizFailDemoBtn")?.addEventListener("click", () => {
-    const d2c = ARCHETYPE_BENCHMARKS.d2c;
+    const d2c = findPresetInput("d2c", /Fragile/i);
     if (d2c) applyPreset(d2c);
     el("region").value = "us_canada";
     el("proofLevel").value = "guessed";
@@ -1175,7 +1182,7 @@ function initOnboardingWizard() {
   });
 
   el("wizGoDemoBtn")?.addEventListener("click", () => {
-    const saas = ARCHETYPE_BENCHMARKS.saas;
+    const saas = findPresetInput("saas", /Healthy/i);
     if (saas) applyPreset(saas);
     el("region").value = "us_canada";
     el("proofLevel").value = "paying";

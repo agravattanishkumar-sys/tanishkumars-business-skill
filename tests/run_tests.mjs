@@ -2412,6 +2412,7 @@ test("Saved Runs Side-by-Side Delta Comparator helper & Web UI controls pass", (
   const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
   assert.ok(webHtml.includes('id="compareSavedRunBtn"') && webHtml.includes('id="savedRunsComparePanel"'));
   assert.ok(webJs.includes("renderSavedRunComparison") && webJs.includes("buildRunComparisonRows"));
+  assert.ok(webJs.includes("function findPresetInput(") && !webJs.includes("ARCHETYPE_BENCHMARKS.d2c") && !webJs.includes("ARCHETYPE_BENCHMARKS[arch]"));
 });
 
 console.log(`\nAll ${passed} test suites passed!`);
