@@ -2298,7 +2298,7 @@ test("Native currency formatting, Custom Brand header, Humanized Reality Checks 
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "references", "humanized-reality-checks.md")));
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "FOR-NON-TECH-FOUNDERS.md")));
   const vCheck = verifyRepoManifests();
-  assert.equal(vCheck.version, "1.0.5");
+  assert.equal(vCheck.version, "1.0.6");
 });
 
 // 34. Multi-Language / Idiom Tone Switcher & Animated Hero Walkthrough GIF

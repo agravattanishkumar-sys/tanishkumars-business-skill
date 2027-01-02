@@ -2,6 +2,12 @@
 
 All notable changes to `tanishkumars-business-skill` (`business-validator`) are documented here.
 
+## [1.0.6] - 2027-01-02
+
+### Fixed
+- **Onboarding Wizard Quick Demo Buttons (`web/app.js`)**: Fixed array lookup via `findPresetInput()` so `Try Bad D2C Trap (KILL)` and `3. Stress-Test & View Verdict` switch cleanly across archetypes instead of retaining prior defaults.
+- **Asset Cache-Busting (`web/index.html`)**: Added explicit version query parameters to `styles.css` and `app.js` so returning visitors on GitHub Pages receive fixes immediately, and bundled those fixes into the Release ZIPs.
+
 ## [1.0.5] - 2027-01-02
 
 ### Added
