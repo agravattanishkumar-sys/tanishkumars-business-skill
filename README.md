@@ -63,7 +63,8 @@ flowchart LR
    - Models **Base Case**, **Stress Case** (`CAC +50%`, `direct cost +15%`, `retention -25%`), and **Severe Case**.
    - Computes **Loan EMI & Stress DSCR**, **Capital Allocation** across capex/ads/runway/permits/buffer, **12-Month Ramp Cashflow**, and **5-Year Sustainability (`yearsSurvived`)**.
    - Enforces deterministic `KILL` / `PIVOT` / `GO_ELIGIBLE` guardrails.
-5. **Adversarial Panel, Council Runner & Forecast Calibration (Phase 5)**: Challenges the business with a 4-persona council (`--council`), detects optimism drift against Month-N actuals (`--review`), outputs an 8-file diligence bundle (5-tab live-formula `.xlsx`, interactive SVG HTML investor report, plain-English `"In Simple Words"` executive memo, and Mom Test scripts).
+5. **Adversarial Panel, Council Runner & Forecast Calibration (Phase 5)**: Challenges the business with a 4-persona council (`--council`), detects optimism drift against Month-N actuals (`--review`), outputs a 9-file diligence bundle (5-tab live-formula `.xlsx`, interactive SVG HTML investor report, plain-English `"In Simple Words"` executive memo, and Mom Test scripts).
+6. **Humanized Reality Guardrails (What AI Skills Usually Miss)**: Flags soul-crushing daily work (*Tuesday Grind Test*), real founder hourly wage, zero-salary family pressure, unwritten street rules (*udhaar credit, +30% landlord renewal spikes, COD RTO*), robotic AI clichés, and plain Hinglish/Spanish/Simple-English outreach scripts ([`humanized-reality-checks.md`](./references/humanized-reality-checks.md)).
 
 ---
 

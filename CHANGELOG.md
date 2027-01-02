@@ -2,6 +2,12 @@
 
 All notable changes to `tanishkumars-business-skill` (`business-validator`) are documented here.
 
+## [1.0.4] - 2027-01-02
+
+### Added
+- **Live "Human Reality Check" Panel & Saved Runs History (`localStorage`) in Web Simulator**: Surfaces the Tuesday Grind test, Real Founder Hourly Wage, burnout/family-salary alerts, unwritten street catches, and tone-localized 3-line negotiation scripts directly inside `web/index.html`, alongside 1-click Save/Load Run History.
+- **Tone-Localized Pilot/Outreach Scripts & Anti-Slop Blind-Spot Gate**: Added `buildHumanLocalizedScripts()` (`simple`, `hinglish`, `spanish`, `boardroom`) in `scripts/export_deliverables.mjs`, `reportTone` support inside `scripts/marketing_audit.mjs`, and automatic `AI_SLOP_TONE` detection inside `lintReportForBlindSpots()`.
+
 ## [1.0.3] - 2027-01-02
 
 ### Added

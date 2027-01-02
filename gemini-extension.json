@@ -1,6 +1,6 @@
 {
   "name": "business-validator",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "19-book cross-agent business validator, 4-persona council runner, offline CSV ledger importer, post-launch forecast calibration ledger, and 9-tool MCP server.",
   "contextFileName": "SKILL.md",
   "mcpServers": {

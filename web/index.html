@@ -107,6 +107,13 @@
     <section class="presets-bar">
       <span class="presets-label">Load Archetype Preset:</span>
       <div id="presetButtons" class="preset-buttons"></div>
+      <div style="margin-left:auto;display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap;">
+        <button id="saveRunBtn" class="btn" type="button">Save Current Run</button>
+        <select id="savedRunsSelect" style="width:auto;min-width:170px;">
+          <option value="">Saved Runs (0)</option>
+        </select>
+        <button id="loadSavedRunBtn" class="btn" type="button">Load Saved</button>
+      </div>
     </section>
 
     <main class="layout">
@@ -549,6 +556,11 @@
         <div class="panel">
           <h2>Scenario Conditions (Market Boom, Recession, Weather &amp; No-Marketing) + Tax/DCF</h2>
           <div id="scenarioConditionsBox" class="insights-grid" style="margin-bottom: 0.85rem;"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Human Reality Check (What Spreadsheets &amp; AI Usually Miss)</h2>
+          <div id="humanRealityBox" class="insights-grid" style="margin-bottom: 0.85rem;"></div>
         </div>
 
         <div class="panel">

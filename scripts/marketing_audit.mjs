@@ -98,6 +98,7 @@ export function auditMarketingAndCopy({
   hasSchema = false,
   targetBuyer = "target customers",
   dreamOutcome = "measurable result fast",
+  reportTone = "simple",
 } = {}) {
   const fullText = `${headline} ${subheadline} ${cta} ${guarantee} ${proofText} ${mechanismText}`.trim();
   const hasNumberOrTimeframe = /\d+|%|day|week|hour|min|₹|\$/i.test(fullText);
@@ -213,13 +214,25 @@ export function auditMarketingAndCopy({
   };
 
   const brandVoiceProfile = calibrateBrandVoice(voiceSamples);
-  const calibratedOutreachTemplates = {
-    coldEmailOrLinkedInDm:
-      brandVoiceProfile.avgWordsPerSentence <= 14
-        ? `Quick question for ${targetBuyer}: are you still handling [old pain] manually?\n\nWe built ${mechanismText || "a faster 7-day setup"} so you get ${dreamOutcome}${guarantee ? ` (${guarantee})` : ""}. Worth a 5-min test?`
-        : `Hi — reaching out because many ${targetBuyer} lose hours every week on [old pain]. We put together ${mechanismText || "a repeatable workflow"} focused on ${dreamOutcome}, backed by ${guarantee || "a clear satisfaction policy"}. Happy to share a quick sample if helpful.`,
-    whatsappFollowUp: `Hey! Following up on ${headline || "our pilot"} — keeping it simple: ${dreamOutcome}${proofText ? ` (${proofText})` : ""}. Want me to hold 1 slot for you this week?`,
-  };
+  const tone = String(reportTone || "simple").toLowerCase();
+  const calibratedOutreachTemplates =
+    tone === "hinglish"
+      ? {
+          coldEmailOrLinkedInDm: `${targetBuyer} ke liye ek seedha sawaal: kya aap abhi bhi [purana jhanjhat] manually sambhal rahe hain?\n\nHumne ${mechanismText || "7-day quick setup"} banaya hai taaki aapko mile ${dreamOutcome}${guarantee ? ` (${guarantee})` : ""}. 5 minute ka trial dekhoge?`,
+          whatsappFollowUp: `Hey! ${headline || "hamare pilot"} ke baare mein follow-up — seedha matlab: ${dreamOutcome}${proofText ? ` (${proofText})` : ""}. Kya main aapke liye ek slot hold karoon?`,
+        }
+      : tone === "spanish"
+        ? {
+            coldEmailOrLinkedInDm: `Pregunta rápida para ${targetBuyer}: ¿sigues resolviendo [dolor actual] a mano?\n\nCreamos ${mechanismText || "un piloto de 7 días"} para darte ${dreamOutcome}${guarantee ? ` (${guarantee})` : ""}. ¿Probamos 5 minutos esta semana?`,
+            whatsappFollowUp: `Hola! Seguimiento corto sobre ${headline || "nuestro piloto"} — directo al grano: ${dreamOutcome}${proofText ? ` (${proofText})` : ""}. ¿Te reservo 1 lugar?`,
+          }
+        : {
+            coldEmailOrLinkedInDm:
+              brandVoiceProfile.avgWordsPerSentence <= 14
+                ? `Quick question for ${targetBuyer}: are you still handling [old pain] manually?\n\nWe built ${mechanismText || "a faster 7-day setup"} so you get ${dreamOutcome}${guarantee ? ` (${guarantee})` : ""}. Worth a 5-min test?`
+                : `Hi — reaching out because many ${targetBuyer} lose hours every week on [old pain]. We put together ${mechanismText || "a repeatable workflow"} focused on ${dreamOutcome}, backed by ${guarantee || "a clear satisfaction policy"}. Happy to share a quick sample if helpful.`,
+            whatsappFollowUp: `Hey! Following up on ${headline || "our pilot"} — keeping it simple: ${dreamOutcome}${proofText ? ` (${proofText})` : ""}. Want me to hold 1 slot for you this week?`,
+          };
 
   return {
     copyAuditScore: score,
@@ -292,6 +305,7 @@ if (isMain) {
     hasSchema: args.includes("--has-schema"),
     targetBuyer: get("--buyer", "target customers"),
     dreamOutcome: get("--outcome", "save time and protect cashflow"),
+    reportTone: get("--tone", "simple"),
   });
   console.log(JSON.stringify(out, null, 2));
 }

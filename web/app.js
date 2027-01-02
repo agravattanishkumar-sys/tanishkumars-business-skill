@@ -2,6 +2,7 @@ import { evaluateViability } from "../scripts/viability_math.mjs";
 import { ARCHETYPE_BENCHMARKS } from "../scripts/backtest_archetypes.mjs";
 import { backtestStrategies } from "../scripts/strategy_backtest.mjs";
 import {
+  buildHumanLocalizedScripts,
   buildInSimpleWordsLines,
   generate60MonthCsv,
   generateExecutiveReportMarkdown,
@@ -740,6 +741,43 @@ function renderScenarioConditions(res) {
   `;
 }
 
+function renderHumanReality(res) {
+  const box = el("humanRealityBox");
+  if (!box) return;
+  const rc = res.founderRealityCheck;
+  if (!rc) {
+    box.innerHTML = "";
+    return;
+  }
+  const tone = el("reportTone")?.value || "simple";
+  const scripts = buildHumanLocalizedScripts({
+    reportTone: tone,
+    priceLabel: fmtMoney(res.inputs?.price ?? 0),
+  });
+  box.innerHTML = `
+    <div class="insight-box">
+      <h4>A Real Rainy Tuesday (Daily Grind Check)</h4>
+      <p>${escapeHtml(rc.dailyTuesdayReality)}</p>
+      <p><strong>Real Hourly Yield:</strong> ${escapeHtml(fmtMoney(rc.realHourlyWage))}/hr across ~${escapeHtml(rc.hoursPerWeekAssumed)} hrs/wk</p>
+    </div>
+    <div class="insight-box">
+      <h4>Founder Stamina &amp; Family Salary Alerts</h4>
+      <ul>${(rc.lifestyleFrictionAlerts || []).map((a) => `<li>${escapeHtml(a)}</li>`).join("")}</ul>
+    </div>
+    <div class="insight-box">
+      <h4>Unwritten Street Rules (Off-Portal Catches)</h4>
+      <ul>${(rc.unwrittenStreetCatches || []).map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ul>
+    </div>
+    <div class="insight-box">
+      <h4>Human 3-Line Scripts (${escapeHtml(tone)})</h4>
+      <ul>
+        <li><strong>Customer Pilot:</strong> ${escapeHtml(scripts.pilotScript)}</li>
+        <li><strong>Landlord Cap:</strong> ${escapeHtml(scripts.landlordScript)}</li>
+      </ul>
+    </div>
+  `;
+}
+
 function recalculate() {
   const errBanner = el("errorBanner");
   try {
@@ -761,6 +799,7 @@ function recalculate() {
     el("year1Roi").textContent = s5 && s5.annualizedYear1RoiPct !== null ? `${s5.annualizedYear1RoiPct}%` : "N/A";
     el("survivalProb").textContent = prob ? `${prob.survive2YearsPct}% / ${prob.survive5YearsPct}%` : "Set units";
     el("simpleSummary").innerHTML = buildSimpleSummary(input, res);
+    renderHumanReality(res);
 
     const alerts = el("alertsList");
     alerts.innerHTML = [
@@ -1128,8 +1167,60 @@ function initOnboardingWizard() {
   });
 }
 
+function initSavedRunsHistory() {
+  const saveBtn = el("saveRunBtn");
+  const selectEl = el("savedRunsSelect");
+  const loadBtn = el("loadSavedRunBtn");
+  if (!saveBtn || !selectEl || !loadBtn) return;
+
+  const loadList = () => {
+    try {
+      return JSON.parse(localStorage.getItem("bv_saved_runs") || "[]");
+    } catch {
+      return [];
+    }
+  };
+  const renderSelect = () => {
+    const runs = loadList();
+    selectEl.innerHTML =
+      `<option value="">Saved Runs (${runs.length})</option>` +
+      runs
+        .map((r, idx) => `<option value="${idx}">${escapeHtml(r.label)}</option>`)
+        .join("");
+  };
+
+  saveBtn.addEventListener("click", () => {
+    if (!lastResult) return;
+    const runs = loadList();
+    const label = `${lastResult.input.archetype.toUpperCase()} · ${currencySymbol()}${lastResult.input.price} · ${lastResult.res.guardrails.recommendedDirectiveCap}`;
+    const snap = {};
+    for (const field of [...FIELDS, "region", "currencyOverride", "brandName", "reportTone"]) {
+      snap[field] = el(field)?.value ?? "";
+    }
+    runs.unshift({ label, savedAt: new Date().toISOString(), fields: snap });
+    try {
+      localStorage.setItem("bv_saved_runs", JSON.stringify(runs.slice(0, 15)));
+    } catch {}
+    renderSelect();
+  });
+
+  loadBtn.addEventListener("click", () => {
+    const idx = Number(selectEl.value);
+    const runs = loadList();
+    const chosen = Number.isInteger(idx) ? runs[idx] : null;
+    if (!chosen?.fields) return;
+    for (const [k, v] of Object.entries(chosen.fields)) {
+      if (el(k)) el(k).value = v;
+    }
+    recalculate();
+  });
+
+  renderSelect();
+}
+
 renderPresets();
 initOnboardingWizard();
+initSavedRunsHistory();
 hydrateFromHash();
 fetch("../data/benchmarks.json")
   .then((r) => r.json())

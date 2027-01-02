@@ -176,6 +176,9 @@ export function lintReportForBlindSpots(markdownText, res) {
   if (!/Mandatory Permit|GST|FSSAI|Tax Cliff/i.test(txt)) {
     blindSpots.push("MISSING_PERMIT_OR_TAX_SECTION: Include Day-1 permits and statutory tax threshold.");
   }
+  if (/\b(delve|synergy|tapestry|paradigm shift|game-changer)\b/i.test(txt)) {
+    blindSpots.push("AI_SLOP_TONE: Replace robotic buzzwords (delve, synergy, tapestry, game-changer) with plain everyday words.");
+  }
 
   const readerQualityScore = Math.max(0, 100 - blindSpots.length * 20);
   return {
@@ -360,6 +363,33 @@ export function fmtCurrency(val, res = {}, meta = {}) {
   return `${n < 0 ? "-" : ""}${sym}${abs}`;
 }
 
+export function buildHumanLocalizedScripts({ reportTone = "simple", priceLabel = "", dreamOutcome = "fix your #1 daily headache" } = {}) {
+  const tone = String(reportTone || "simple").toLowerCase();
+  const offerPrice = priceLabel || "this starter price";
+  if (tone === "hinglish") {
+    return {
+      pilotScript: `Bhai/Sir, ek seedhi baat — main bada kharcha karne se pehle 14-day pilot chala raha hoon (${offerPrice}). Agar kaam pasand na aaye toh 100% paisa wapas. Try karenge?`,
+      landlordScript: "Sir, pehle 6 mahine ka trial lock aur max 5% yearly rent increase likh dete hain. Agar kaam sahi chala toh 3 saal ka pakka agreement kar lenge — chalega?",
+    };
+  }
+  if (tone === "spanish") {
+    return {
+      pilotScript: `Hola — antes de firmar gastos fijos grandes estoy probando un piloto de 14 días por ${offerPrice} para ${dreamOutcome}. Si no te sirve, te devuelvo el 100%. ¿Lo probamos?`,
+      landlordScript: "Hola — busco un contrato inicial de 6 meses con tope de aumento anual del 5% antes de invertir en local. Si todo va bien al mes 6, firmamos 3 años fijos. ¿Te funciona?",
+    };
+  }
+  if (tone === "boardroom") {
+    return {
+      pilotScript: `We are running a capped 14-day validation cohort at ${offerPrice} backed by an unconditional refund SLA to verify willingness-to-pay prior to capex lock-in.`,
+      landlordScript: "We propose a 6-month break-clause pilot with a 5% annual escalation cap before committing to a 36-month commercial lease.",
+    };
+  }
+  return {
+    pilotScript: `Hey [Name], quick honest check — I'm testing a small batch before locking a full lease or big budget. Want a 14-day pilot at ${offerPrice} with 100% money back if it doesn't help?`,
+    landlordScript: "Hi [Name], before we spend on fit-out/signage, can we sign a 6-month trial option with a 5% annual rent cap? If demand passes Month 6, we lock a 3-year lease.",
+  };
+}
+
 export const REPORT_TONES = {
   simple: "Simple English (Explain Like I'm 18)",
   hinglish: "Hinglish / Indian Street Founder",
@@ -499,6 +529,10 @@ export function generateExecutiveReportMarkdown(meta = {}, res = {}, stratOut = 
     .join("\n");
   const contradictions = res.narrativeContradictions?.contradictions ?? [];
   const fiftyBookTrack = stratOut?.fiftyBooksInsights?.recommended3BookTrack ?? [];
+  const scripts = buildHumanLocalizedScripts({
+    reportTone: meta?.reportTone || "simple",
+    priceLabel: fmtCurrency(res?.inputs?.price ?? 0, res, meta),
+  });
 
   const draft = `# ${brandLabel}Business Viability & Institutional Due-Diligence Report: ${meta.idea || "Venture"}
 
@@ -514,7 +548,8 @@ ${reality ? `## Human Reality Check: A Real Tuesday, Street Rules & 3-Line Human
 - **Real Hourly Take-Home:** **${fmtCurrency(reality.realHourlyWage, res, meta)}/hr** (at ~${reality.hoursPerWeekAssumed} hrs/week)
 ${(reality.lifestyleFrictionAlerts || []).map((a) => `- **Founder Stamina Check:** ${a}`).join("\n")}
 ${(reality.unwrittenStreetCatches || []).map((s) => `- **Unwritten Street Catch:** ${s}`).join("\n")}
-- **Human 3-Line Pilot Ask (Zero AI Slop):** *"${reality.humanNegotiationScript}"*
+- **Human 3-Line Pilot Ask (${meta?.reportTone || "simple"}):** *"${scripts.pilotScript}"*
+- **Human Landlord / Supplier Script (${meta?.reportTone || "simple"}):** *"${scripts.landlordScript}"*
 ` : ""}
 
 ## VC Efficiency Triad, Reference Class Base Rate & Expected-Value (EV) Tree
@@ -701,7 +736,7 @@ export function generateInteractiveInvestorHtml({ meta = {}, input = {}, res = {
       <section class="card simple-box">
         <strong>In Simple Words:</strong> (${sym})
         ${buildInSimpleWordsLines(res, meta).map((l) => escapeHtml(l.replace(/\*\*/g, ""))).join(" · ")}
-        ${reality ? `<div style="margin-top:0.5rem;color:var(--muted);font-size:0.86rem;"><strong>Tuesday Grind Reality:</strong> ${escapeHtml(reality.dailyTuesdayReality)} · <strong>Street Watch-Outs:</strong> ${escapeHtml((reality.unwrittenStreetCatches || []).join(" | "))}</div>` : ""}
+        ${reality ? `<div style="margin-top:0.5rem;color:var(--muted);font-size:0.86rem;"><strong>Tuesday Grind Reality:</strong> ${escapeHtml(reality.dailyTuesdayReality)} · <strong>Street Watch-Outs:</strong> ${escapeHtml((reality.unwrittenStreetCatches || []).join(" | "))} · <strong>Human Pilot Ask:</strong> ${escapeHtml(buildHumanLocalizedScripts({ reportTone: meta?.reportTone || "simple", priceLabel: fmtCurrency(res?.inputs?.price ?? 0, res, meta) }).pilotScript)}</div>` : ""}
       </section>
 
       <section class="card">

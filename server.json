@@ -6,12 +6,12 @@
     "url": "https://github.com/agravattanishkumar-sys/tanishkumars-business-skill",
     "source": "github"
   },
-  "version": "1.0.3",
+  "version": "1.0.4",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "tanishkumars-business-skill",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "transport": {
         "type": "stdio"
       }

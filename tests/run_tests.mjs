@@ -8,6 +8,7 @@ import { evaluateViability } from "../scripts/viability_math.mjs";
 import { runBacktest } from "../scripts/backtest_archetypes.mjs";
 import { backtestStrategies, matchAdvertisingTactics } from "../scripts/strategy_backtest.mjs";
 import {
+  buildHumanLocalizedScripts,
   buildInSimpleWordsLines,
   csvCell,
   generate60MonthCsv,
@@ -2295,7 +2296,7 @@ test("Native currency formatting, Custom Brand header, Humanized Reality Checks 
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "references", "humanized-reality-checks.md")));
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "FOR-NON-TECH-FOUNDERS.md")));
   const vCheck = verifyRepoManifests();
-  assert.equal(vCheck.version, "1.0.3");
+  assert.equal(vCheck.version, "1.0.4");
 });
 
 // 34. Multi-Language / Idiom Tone Switcher & Animated Hero Walkthrough GIF
@@ -2337,6 +2338,35 @@ test("4-mode Plain Language & Regional Idiom Switcher + Animated Hero GIF pass",
   assert.ok(webHtml.includes('id="reportTone"') && webJs.includes("buildInSimpleWordsLines"));
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "assets", "demo-walkthrough.gif")));
   assert.ok(fs.statSync(path.join(REPO_ROOT, "assets", "demo-walkthrough.gif")).size > 5000);
+});
+
+// 35. Live Human Reality Web Panel, Localized 3-Line Scripts, Anti-Slop Check & Saved Runs History
+test("Live Human Reality panel, Localized 3-Line Scripts, Anti-Slop gate & Saved Runs History pass", () => {
+  const hingeScripts = buildHumanLocalizedScripts({ reportTone: "hinglish", priceLabel: "₹199" });
+  const espScripts = buildHumanLocalizedScripts({ reportTone: "spanish", priceLabel: "$49" });
+  assert.ok(hingeScripts.pilotScript.includes("14-day pilot") && hingeScripts.landlordScript.includes("5%"));
+  assert.ok(espScripts.pilotScript.includes("14 días") && espScripts.landlordScript.includes("5%"));
+
+  const sloppyLint = lintReportForBlindSpots("We will delve into synergy to build a tapestry.", {
+    inputs: { loanAmount: 0 },
+    evidenceReport: { evidenceConfidencePct: 80 },
+  });
+  assert.ok(sloppyLint.blindSpots.some((b) => b.startsWith("AI_SLOP_TONE")));
+
+  const mktHinglish = auditMarketingAndCopy({
+    archetype: "local",
+    headline: "Fresh Lunch Bowls Under 15 Mins",
+    guarantee: "100% refund if late",
+    targetBuyer: "office teams",
+    dreamOutcome: "hot lunch without 35% app fees",
+    reportTone: "hinglish",
+  });
+  assert.ok(mktHinglish.calibratedOutreachTemplates.whatsappFollowUp.includes("seedha matlab"));
+
+  const webHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
+  const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
+  assert.ok(webHtml.includes('id="humanRealityBox"') && webHtml.includes('id="saveRunBtn"') && webHtml.includes('id="savedRunsSelect"'));
+  assert.ok(webJs.includes("renderHumanReality") && webJs.includes("initSavedRunsHistory") && webJs.includes("bv_saved_runs"));
 });
 
 console.log(`\nAll ${passed} test suites passed!`);
