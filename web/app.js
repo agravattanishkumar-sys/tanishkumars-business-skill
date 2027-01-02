@@ -2,6 +2,7 @@ import { evaluateViability } from "../scripts/viability_math.mjs";
 import { ARCHETYPE_BENCHMARKS } from "../scripts/backtest_archetypes.mjs";
 import { backtestStrategies } from "../scripts/strategy_backtest.mjs";
 import {
+  buildInSimpleWordsLines,
   generate60MonthCsv,
   generateExecutiveReportMarkdown,
   generateInteractiveInvestorHtml,
@@ -279,7 +280,7 @@ function readInput() {
 
 function syncUrlHash() {
   const params = new URLSearchParams();
-  for (const field of [...FIELDS, "region"]) {
+  for (const field of [...FIELDS, "region", "currencyOverride", "brandName", "reportTone"]) {
     params.set(field, el(field).value);
   }
   for (const cb of ["pledgingProperty", "cofounderEqualSplit", "cofounderVesting", "useInflationYear3Stress"]) {
@@ -291,7 +292,7 @@ function syncUrlHash() {
 function hydrateFromHash() {
   if (!window.location.hash || window.location.hash.length <= 1) return;
   const params = new URLSearchParams(window.location.hash.slice(1));
-  for (const field of [...FIELDS, "region"]) {
+  for (const field of [...FIELDS, "region", "currencyOverride", "brandName", "reportTone"]) {
     if (params.has(field)) {
       el(field).value = params.get(field);
     }
@@ -540,7 +541,12 @@ function buildSimpleSummary(input, res) {
     cg && cg.cofounders > 1
       ? ` <strong>Co-Founders (${escapeHtml(cg.cofounders)}):</strong> ${escapeHtml(cg.summary)}`
       : "";
-  return `<strong>In Simple Words:</strong> ${verdictPlain} ${profitLine}${probLine}${stopRule}${proofLine}${personalLine}${partnerLine}`;
+  const tone = el("reportTone")?.value || "simple";
+  const localizedLines = buildInSimpleWordsLines(res, {
+    currencySymbol: currencySymbol(),
+    reportTone: tone,
+  }).map((l) => l.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>"));
+  return `<strong>In Simple Words (${escapeHtml(tone)}):</strong> ${verdictPlain} ${localizedLines.join(" ")} ${probLine}${stopRule}${proofLine}${personalLine}${partnerLine}`;
 }
 
 function renderProfitFirst(res) {
@@ -922,6 +928,7 @@ el("exportInvestorHtmlBtn").addEventListener("click", () => {
       idea: `${input.archetype.toUpperCase()} Venture`,
       brandName: el("brandName")?.value?.trim() || undefined,
       currencySymbol: currencySymbol(),
+      reportTone: el("reportTone")?.value || "simple",
       location: region,
       region,
       archetype: input.archetype,
@@ -1031,6 +1038,7 @@ el("exportBtn").addEventListener("click", () => {
       idea: `${input.archetype.toUpperCase()} Venture`,
       brandName: el("brandName")?.value?.trim() || undefined,
       currencySymbol: currencySymbol(),
+      reportTone: el("reportTone")?.value || "simple",
       location: region,
       region,
       archetype: input.archetype,
@@ -1049,6 +1057,7 @@ for (const field of [
   "region",
   "currencyOverride",
   "brandName",
+  "reportTone",
   "pledgingProperty",
   "cofounderEqualSplit",
   "cofounderVesting",

@@ -64,6 +64,7 @@ Options:
   --pitch-outline <file.md>   Export 10-slide investor/bank pitch memo
   --smoke-test <file.html>    Generate a ready-to-host HTML smoke-test waitlist page
   --bundle <dir>              One-command 9-file turnkey export (00-START-HERE + verdict-card + report + Interactive HTML + CSV + 5-Tab XLSX + pitch + smoke + state)
+  --tone <mode>               Output voice tone: simple | hinglish | spanish | boardroom (default simple)
   --council                   Run 4-persona Multi-Agent Council Runner (--demo or interactive flags)
   --ledger <file.csv>         Import real Stripe/Shopify/Razorpay/bank CSV locally (PII-stripped) & evaluate
   --record-forecast           Save Day-0 forecast snapshot into .business-validator-ledger.json
@@ -369,6 +370,9 @@ async function runInteractiveWizard(opts = {}) {
       region,
       archetype,
       buyer,
+      reportTone: opts.tone || "simple",
+      brandName: opts.brandName || undefined,
+      currencySymbol: opts.currency || res.currencyInfo?.symbol || "$",
       buyerWedges,
       bestLocationZones: db.bestLocationZones?.[archetype] ?? [],
     };
@@ -560,6 +564,7 @@ if (isMain) {
         idea: "B2B Compliance Tracker",
         brandName: getFlag("--brand-name") || undefined,
         currencySymbol: getFlag("--currency") || res.currencyInfo?.symbol || "$",
+        reportTone: getFlag("--tone") || "simple",
         location: "Texas, US",
         region: "us_canada",
         archetype: "saas",
@@ -651,6 +656,9 @@ if (isMain) {
       pitchOutline: pitchPath,
       smokeTest: smokePath,
       bundle: bundleDir,
+      tone: getFlag("--tone") || "simple",
+      brandName: getFlag("--brand-name") || undefined,
+      currency: getFlag("--currency") || undefined,
       recordForecast: argv.includes("--record-forecast"),
     }).catch((err) => {
       console.error(`Error: ${err.message}`);

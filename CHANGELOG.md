@@ -2,6 +2,12 @@
 
 All notable changes to `tanishkumars-business-skill` (`business-validator`) are documented here.
 
+## [1.0.3] - 2027-01-02
+
+### Added
+- **4-Mode Plain Language & Regional Idiom Switcher (`reportTone`: `simple`, `hinglish`, `spanish`, `boardroom`)**: Adapts the *In Simple Words* summary inside the Web Simulator, Markdown reports, Interactive Investor HTML, CLI (`--tone`), and MCP (`generate_investor_deliverables`).
+- **4-Frame Looping Animated Hero GIF (`assets/demo-walkthrough.gif`)**: Generated cleanly via `scripts/build_demo_gif.py` and featured in `README.md` alongside the interactive browser demo (`web/demo.html`).
+
 ## [1.0.2] - 2027-01-02
 
 ### Added

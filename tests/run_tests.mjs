@@ -8,6 +8,7 @@ import { evaluateViability } from "../scripts/viability_math.mjs";
 import { runBacktest } from "../scripts/backtest_archetypes.mjs";
 import { backtestStrategies, matchAdvertisingTactics } from "../scripts/strategy_backtest.mjs";
 import {
+  buildInSimpleWordsLines,
   csvCell,
   generate60MonthCsv,
   generateBundleStartHereHtml,
@@ -2294,7 +2295,48 @@ test("Native currency formatting, Custom Brand header, Humanized Reality Checks 
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "references", "humanized-reality-checks.md")));
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "FOR-NON-TECH-FOUNDERS.md")));
   const vCheck = verifyRepoManifests();
-  assert.equal(vCheck.version, "1.0.2");
+  assert.equal(vCheck.version, "1.0.3");
+});
+
+// 34. Multi-Language / Idiom Tone Switcher & Animated Hero Walkthrough GIF
+test("4-mode Plain Language & Regional Idiom Switcher + Animated Hero GIF pass", () => {
+  const res = evaluateViability({
+    archetype: "local",
+    region: "india",
+    price: 200,
+    directCost: 70,
+    fixedMonthly: 50000,
+    cac: 60,
+    repeat: 4,
+    capital: 400000,
+    targetMonthlyUnits: 800,
+    proofLevel: "paying",
+  });
+
+  const hinglish = buildInSimpleWordsLines(res, { reportTone: "hinglish", currencySymbol: "₹" }).join("\n");
+  const spanish = buildInSimpleWordsLines(res, { reportTone: "spanish", currencySymbol: "$" }).join("\n");
+  const boardroom = buildInSimpleWordsLines(res, { reportTone: "boardroom", currencySymbol: "$" }).join("\n");
+
+  assert.ok(hinglish.includes("Har sale par aapke haath mein bachta hai"));
+  assert.ok(spanish.includes("Ganancia neta por cada venta:"));
+  assert.ok(boardroom.includes("Operating Break-Even Volume:"));
+
+  const mdHinglish = generateExecutiveReportMarkdown({ idea: "Chai Hub", location: "Delhi", reportTone: "hinglish", currencySymbol: "₹" }, res, null, null);
+  assert.ok(mdHinglish.includes("Har sale par aapke haath mein bachta hai"));
+
+  const mcpHinglish = handleJsonRpc({
+    jsonrpc: "2.0",
+    id: 601,
+    method: "tools/call",
+    params: { name: "generate_investor_deliverables", arguments: { price: 200, directCost: 70, fixedMonthly: 50000, capital: 400000, targetMonthlyUnits: 800, region: "india", reportTone: "hinglish" } },
+  });
+  assert.ok(JSON.parse(mcpHinglish.result.content[0].text).reportMarkdown.includes("Mahine ka fixed kharcha"));
+
+  const webHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
+  const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
+  assert.ok(webHtml.includes('id="reportTone"') && webJs.includes("buildInSimpleWordsLines"));
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "assets", "demo-walkthrough.gif")));
+  assert.ok(fs.statSync(path.join(REPO_ROOT, "assets", "demo-walkthrough.gif")).size > 5000);
 });
 
 console.log(`\nAll ${passed} test suites passed!`);

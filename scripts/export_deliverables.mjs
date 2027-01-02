@@ -360,7 +360,14 @@ export function fmtCurrency(val, res = {}, meta = {}) {
   return `${n < 0 ? "-" : ""}${sym}${abs}`;
 }
 
-function buildInSimpleWordsLines(res, meta = {}) {
+export const REPORT_TONES = {
+  simple: "Simple English (Explain Like I'm 18)",
+  hinglish: "Hinglish / Indian Street Founder",
+  spanish: "Español Simple (Claro y Directo)",
+  boardroom: "Boardroom / Institutional VC",
+};
+
+export function buildInSimpleWordsLines(res, meta = {}) {
   const m = res?.metrics || {};
   const runway = m.runwayMonthsAtTarget ?? m.zeroRevenueRunwayMonths ?? "N/A";
   const personal = res?.personalSurvival?.lossAbsorptionVerdict || "NOT_PROVIDED";
@@ -369,11 +376,51 @@ function buildInSimpleWordsLines(res, meta = {}) {
       ? `${m.dscrAtTarget}x debt cushion (>=1.25x is safe)`
       : "Zero business debt";
   const reality = res?.founderRealityCheck;
-  const hourly = reality?.realHourlyWage !== undefined ? `${fmtCurrency(reality.realHourlyWage, res, meta)}/hr across ~${reality.hoursPerWeekAssumed} hrs/wk` : null;
+  const hourly =
+    reality?.realHourlyWage !== undefined
+      ? `${fmtCurrency(reality.realHourlyWage, res, meta)}/hr across ~${reality.hoursPerWeekAssumed} hrs/wk`
+      : null;
+
+  const tone = String(meta?.reportTone || "simple").toLowerCase();
+  const kept = fmtCurrency(m.contributionMargin ?? 0, res, meta);
+  const netBase = fmtCurrency(m.monthlyNetAtTarget, res, meta);
+  const netStress = fmtCurrency(res?.scenarios?.stressCase?.monthlyNetAtTarget, res, meta);
+  const beUnits = m.breakEvenUnitsPerMonth ?? "N/A";
+
+  if (tone === "hinglish") {
+    return [
+      `**Har sale par aapke haath mein bachta hai:** ${kept} (${m.contributionMarginPct ?? 0}% margin after costs & fees)`,
+      `**Mahine ka fixed kharcha aur bills nikalne ke liye chahiye:** Kam se kam **${beUnits} sales/month**`,
+      `**Target volume par mahine ki net kamai:** ${netBase} (Mushkil mahine / Stress case mein: ${netStress})`,
+      `**Agar sale ruk jaye toh cash kitne mahine chalega:** ${runway} months | **Loan Safety:** ${safety}`,
+      `**Agar business fail ho toh ghar aur family safety:** ${personal}${hourly ? ` | **Asli Ghante ki Kamai:** ${hourly}` : ""}`,
+    ];
+  }
+
+  if (tone === "spanish") {
+    return [
+      `**Ganancia neta por cada venta:** ${kept} (${m.contributionMarginPct ?? 0}% libre después de costos y comisiones)`,
+      `**Ventas mínimas al mes para pagar gastos fijos:** ${beUnits} ventas/mes`,
+      `**Ganancia mensual estimada con tu meta:** ${netBase} (En escenario difícil: ${netStress})`,
+      `**Meses de reserva si bajan las ventas:** ${runway} meses | **Seguridad de deuda:** ${safety}`,
+      `**Respaldo personal si el negocio falla:** ${personal}${hourly ? ` | **Pago real por hora:** ${hourly}` : ""}`,
+    ];
+  }
+
+  if (tone === "boardroom") {
+    return [
+      `**Unit Contribution Margin:** ${kept} (${m.contributionMarginPct ?? 0}% after fees & COGS)`,
+      `**Operating Break-Even Volume:** ${beUnits} units/month`,
+      `**Monthly Operating Net (Base vs. Stress):** ${netBase} vs. ${netStress}`,
+      `**Zero-Revenue Liquidity Runway & Covenant Cushion:** ${runway} months | ${safety}`,
+      `**Guarantor Solvency & Founder Hourly Yield:** ${personal}${hourly ? ` | ${hourly}` : ""}`,
+    ];
+  }
+
   return [
-    `**Profit kept per sale:** ${fmtCurrency(m.contributionMargin ?? 0, res, meta)} (${m.contributionMarginPct ?? 0}% of revenue kept after direct costs & fees)`,
-    `**Sales needed per month to pay bills:** ${m.breakEvenUnitsPerMonth ?? "N/A"} units/month`,
-    `**Monthly profit after bills at target sales:** ${fmtCurrency(m.monthlyNetAtTarget, res, meta)} (Worst-case Stress: ${fmtCurrency(res?.scenarios?.stressCase?.monthlyNetAtTarget, res, meta)})`,
+    `**Profit kept per sale:** ${kept} (${m.contributionMarginPct ?? 0}% of revenue kept after direct costs & fees)`,
+    `**Sales needed per month to pay bills:** ${beUnits} units/month`,
+    `**Monthly profit after bills at target sales:** ${netBase} (Worst-case Stress: ${netStress})`,
     `**Months before cash runs out if stalled:** ${runway} months | **Loan safety margin:** ${safety}`,
     `**Personal survival check if the business fails:** ${personal}${hourly ? ` | **Real Founder Hourly Wage:** ${hourly}` : ""}`,
   ];
