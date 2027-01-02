@@ -73,6 +73,8 @@ const CURRENCY_SYMBOLS = {
 };
 
 function currencySymbol() {
+  const override = el("currencyOverride")?.value;
+  if (override && override !== "auto") return override;
   return CURRENCY_SYMBOLS[el("region")?.value] ?? "$";
 }
 
@@ -268,6 +270,7 @@ function readInput() {
     topCustomerPct: Number(el("topCustomerPct").value),
     singleSupplierRisk: el("singleSupplierRisk").checked,
     useInflationYear3Stress: el("useInflationYear3Stress").checked,
+    currency: el("currencyOverride")?.value !== "auto" ? el("currencyOverride").value : undefined,
     strategyPitch: el("strategyPitch").value,
     seasonality: el("seasonality").value,
     tiers,
@@ -917,6 +920,8 @@ el("exportInvestorHtmlBtn").addEventListener("click", () => {
   const html = generateInteractiveInvestorHtml({
     meta: {
       idea: `${input.archetype.toUpperCase()} Venture`,
+      brandName: el("brandName")?.value?.trim() || undefined,
+      currencySymbol: currencySymbol(),
       location: region,
       region,
       archetype: input.archetype,
@@ -937,7 +942,12 @@ el("exportVerdictCardBtn").addEventListener("click", () => {
   const region = el("region").value;
   const stratOut = backtestStrategies({ ...input, focusCategory: el("bookTrackFocus")?.value || "auto" });
   const svg = generateVerdictCardSvg({
-    meta: { idea: `${input.archetype.toUpperCase()} Venture`, location: region },
+    meta: {
+      idea: `${input.archetype.toUpperCase()} Venture`,
+      brandName: el("brandName")?.value?.trim() || undefined,
+      currencySymbol: currencySymbol(),
+      location: region,
+    },
     res,
     baselineRes: pinnedScenarioA,
     stratOut,
@@ -951,7 +961,12 @@ el("exportVerdictPngBtn").addEventListener("click", () => {
   const region = el("region").value;
   const stratOut = backtestStrategies({ ...input, focusCategory: el("bookTrackFocus")?.value || "auto" });
   const svg = generateVerdictCardSvg({
-    meta: { idea: `${input.archetype.toUpperCase()} Venture`, location: region },
+    meta: {
+      idea: `${input.archetype.toUpperCase()} Venture`,
+      brandName: el("brandName")?.value?.trim() || undefined,
+      currencySymbol: currencySymbol(),
+      location: region,
+    },
     res,
     baselineRes: pinnedScenarioA,
     stratOut,
@@ -1014,6 +1029,8 @@ el("exportBtn").addEventListener("click", () => {
   const md = generateExecutiveReportMarkdown(
     {
       idea: `${input.archetype.toUpperCase()} Venture`,
+      brandName: el("brandName")?.value?.trim() || undefined,
+      currencySymbol: currencySymbol(),
       location: region,
       region,
       archetype: input.archetype,
@@ -1030,6 +1047,8 @@ el("exportBtn").addEventListener("click", () => {
 for (const field of [
   ...FIELDS,
   "region",
+  "currencyOverride",
+  "brandName",
   "pledgingProperty",
   "cofounderEqualSplit",
   "cofounderVesting",

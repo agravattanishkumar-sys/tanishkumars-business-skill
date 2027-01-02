@@ -352,7 +352,15 @@ export function computeCouncilMatrix(res, stratOut = null, regionalData = null, 
   };
 }
 
-function buildInSimpleWordsLines(res) {
+export function fmtCurrency(val, res = {}, meta = {}) {
+  if (val === null || val === undefined || !Number.isFinite(Number(val))) return "N/A";
+  const sym = meta?.currencySymbol || res?.currencyInfo?.symbol || "$";
+  const n = Number(val);
+  const abs = Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  return `${n < 0 ? "-" : ""}${sym}${abs}`;
+}
+
+function buildInSimpleWordsLines(res, meta = {}) {
   const m = res?.metrics || {};
   const runway = m.runwayMonthsAtTarget ?? m.zeroRevenueRunwayMonths ?? "N/A";
   const personal = res?.personalSurvival?.lossAbsorptionVerdict || "NOT_PROVIDED";
@@ -360,12 +368,14 @@ function buildInSimpleWordsLines(res) {
     m.dscrAtTarget !== null && m.dscrAtTarget !== undefined
       ? `${m.dscrAtTarget}x debt cushion (>=1.25x is safe)`
       : "Zero business debt";
+  const reality = res?.founderRealityCheck;
+  const hourly = reality?.realHourlyWage !== undefined ? `${fmtCurrency(reality.realHourlyWage, res, meta)}/hr across ~${reality.hoursPerWeekAssumed} hrs/wk` : null;
   return [
-    `**Profit kept per sale:** ${m.contributionMargin ?? 0} (${m.contributionMarginPct ?? 0}% of revenue kept after direct costs & fees)`,
+    `**Profit kept per sale:** ${fmtCurrency(m.contributionMargin ?? 0, res, meta)} (${m.contributionMarginPct ?? 0}% of revenue kept after direct costs & fees)`,
     `**Sales needed per month to pay bills:** ${m.breakEvenUnitsPerMonth ?? "N/A"} units/month`,
-    `**Monthly profit after bills at target sales:** ${m.monthlyNetAtTarget ?? "N/A"} (Worst-case Stress: ${res?.scenarios?.stressCase?.monthlyNetAtTarget ?? "N/A"})`,
+    `**Monthly profit after bills at target sales:** ${fmtCurrency(m.monthlyNetAtTarget, res, meta)} (Worst-case Stress: ${fmtCurrency(res?.scenarios?.stressCase?.monthlyNetAtTarget, res, meta)})`,
     `**Months before cash runs out if stalled:** ${runway} months | **Loan safety margin:** ${safety}`,
-    `**Personal survival check if the business fails:** ${personal}`,
+    `**Personal survival check if the business fails:** ${personal}${hourly ? ` | **Real Founder Hourly Wage:** ${hourly}` : ""}`,
   ];
 }
 
@@ -413,8 +423,10 @@ function buildBenchmarkComparisonRows(res, regionalData) {
 
 export function generateExecutiveReportMarkdown(meta = {}, res = {}, stratOut = null, regionalData = null) {
   const badge = resolveEvidenceBadge(res, meta);
-  const simpleWords = buildInSimpleWordsLines(res);
+  const simpleWords = buildInSimpleWordsLines(res, meta);
+  const brandLabel = meta?.brandName ? `${meta.brandName} — ` : "";
   const council = computeCouncilMatrix(res, stratOut, regionalData, meta);
+  const reality = res?.founderRealityCheck || null;
   const fix = res?.recommendations?.fixMyBusiness || {};
   const benchRows = buildBenchmarkComparisonRows(res, regionalData);
   const buyerWedges = meta?.buyerWedges ?? [];
@@ -441,14 +453,22 @@ export function generateExecutiveReportMarkdown(meta = {}, res = {}, stratOut = 
   const contradictions = res.narrativeContradictions?.contradictions ?? [];
   const fiftyBookTrack = stratOut?.fiftyBooksInsights?.recommended3BookTrack ?? [];
 
-  const draft = `# Business Viability & Institutional Due-Diligence Report: ${meta.idea || "Venture"}
+  const draft = `# ${brandLabel}Business Viability & Institutional Due-Diligence Report: ${meta.idea || "Venture"}
 
-- **Verdict Cap:** \`${res.guardrails.recommendedDirectiveCap}\` | **Evidence Confidence:** ${res.evidenceReport?.evidenceConfidencePct ?? 25}% \`${badge}\`
+- **Verdict Cap:** \`${res.guardrails.recommendedDirectiveCap}\` | **Evidence Confidence:** ${res.evidenceReport?.evidenceConfidencePct ?? 25}% \`${badge}\` | **Currency:** ${meta?.currencySymbol || res?.currencyInfo?.symbol || "$"}
 - **Year-3 Failure Pre-Mortem:** ${res.evidenceReport?.year3FailureObituary ?? "N/A"}
 - **Live Interactive Link:** ${res.simulatorShareUrl}
 
 ## In Simple Words (Plain-English Executive Summary)
 ${simpleWords.map((line) => `- ${line}`).join("\n")}
+
+${reality ? `## Human Reality Check: A Real Tuesday, Street Rules & 3-Line Human Script
+- **What a Rainy Tuesday Looks Like:** ${reality.dailyTuesdayReality}
+- **Real Hourly Take-Home:** **${fmtCurrency(reality.realHourlyWage, res, meta)}/hr** (at ~${reality.hoursPerWeekAssumed} hrs/week)
+${(reality.lifestyleFrictionAlerts || []).map((a) => `- **Founder Stamina Check:** ${a}`).join("\n")}
+${(reality.unwrittenStreetCatches || []).map((s) => `- **Unwritten Street Catch:** ${s}`).join("\n")}
+- **Human 3-Line Pilot Ask (Zero AI Slop):** *"${reality.humanNegotiationScript}"*
+` : ""}
 
 ## VC Efficiency Triad, Reference Class Base Rate & Expected-Value (EV) Tree
 | Institutional Metric | Modeled Value | Benchmark / Audit Signal |
@@ -516,12 +536,16 @@ ${generatePitchOutlineMarkdown(meta, res, stratOut, regionalData)}
 }
 
 export function generateInteractiveInvestorHtml({ meta = {}, input = {}, res = {}, stratOut = null, regionalData = null } = {}) {
-  const safeIdea = escapeHtml(meta.idea || `${(input.archetype || "Venture").toUpperCase()} Investor Report`);
+  const safeIdea = escapeHtml(
+    `${meta.brandName ? `${meta.brandName} · ` : ""}${meta.idea || `${(input.archetype || "Venture").toUpperCase()} Investor Report`}`
+  );
   const safeLoc = escapeHtml(meta.location || input.region || "Global");
   const safeBuyer = escapeHtml(meta.buyer || "Target Customer Wedge");
+  const sym = escapeHtml(meta?.currencySymbol || res?.currencyInfo?.symbol || "$");
   const badge = resolveEvidenceBadge(res, meta);
   const verdict = escapeHtml(res?.guardrails?.recommendedDirectiveCap || "PIVOT");
   const confidence = Number(res?.evidenceReport?.evidenceConfidencePct ?? 25);
+  const reality = res?.founderRealityCheck || null;
   const council = computeCouncilMatrix(res, stratOut, regionalData, meta);
   const fix = res?.recommendations?.fixMyBusiness || {};
   const benchRows = buildBenchmarkComparisonRows(res, regionalData);
@@ -628,8 +652,9 @@ export function generateInteractiveInvestorHtml({ meta = {}, input = {}, res = {
       </section>
 
       <section class="card simple-box">
-        <strong>In Simple Words:</strong>
-        ${buildInSimpleWordsLines(res).map((l) => escapeHtml(l.replace(/\*\*/g, ""))).join(" · ")}
+        <strong>In Simple Words:</strong> (${sym})
+        ${buildInSimpleWordsLines(res, meta).map((l) => escapeHtml(l.replace(/\*\*/g, ""))).join(" · ")}
+        ${reality ? `<div style="margin-top:0.5rem;color:var(--muted);font-size:0.86rem;"><strong>Tuesday Grind Reality:</strong> ${escapeHtml(reality.dailyTuesdayReality)} · <strong>Street Watch-Outs:</strong> ${escapeHtml((reality.unwrittenStreetCatches || []).join(" | "))}</div>` : ""}
       </section>
 
       <section class="card">
@@ -858,14 +883,16 @@ export function generateInteractiveInvestorHtml({ meta = {}, input = {}, res = {
 export function generateVerdictCardSvg({ meta = {}, res = {}, baselineRes = null, stratOut = null } = {}) {
   const verdict = String(res?.guardrails?.recommendedDirectiveCap || "PIVOT");
   const color = verdict === "GO_ELIGIBLE" ? "#22c55e" : verdict === "PIVOT" ? "#f59e0b" : "#ef4444";
-  const idea = escapeHtml(String(meta.idea || `${(res?.inputs?.archetype || "Venture").toUpperCase()} Stress Test`).slice(0, 52));
+  const ideaPrefix = meta?.brandName ? `${meta.brandName} · ` : "";
+  const idea = escapeHtml(`${ideaPrefix}${String(meta.idea || `${(res?.inputs?.archetype || "Venture").toUpperCase()} Stress Test`)}`.slice(0, 52));
   const loc = escapeHtml(String(meta.location || res?.inputs?.region || "Global").slice(0, 40));
   const m = res?.metrics || {};
   const baseYrs = res?.sustainability5Years?.baseCase?.yearsSurvived ?? "N/A";
   const stressYrs = res?.sustainability5Years?.stressCase?.yearsSurvived ?? "N/A";
   const council = computeCouncilMatrix(res, stratOut, null, meta);
   const burnMult = res?.vcEfficiencyMetrics?.burnMultiple ?? 0;
-  const evCash = res?.referenceClassAndEv?.expectedValueYear5Cash ?? "N/A";
+  const evCash = fmtCurrency(res?.referenceClassAndEv?.expectedValueYear5Cash, res, meta);
+  const keptFmt = fmtCurrency(m.contributionMargin ?? 0, res, meta);
 
   if (baselineRes?.metrics && baselineRes?.guardrails) {
     const aVerdict = String(baselineRes.guardrails.recommendedDirectiveCap || "PIVOT");
@@ -895,14 +922,14 @@ export function generateVerdictCardSvg({ meta = {}, res = {}, baselineRes = null
     <text x="92" y="268" fill="#94a3b8" font-size="20" font-weight="700">SCENARIO A (PINNED BASELINE)</text>
     <text x="92" y="318" fill="#f8fafc" font-size="30" font-weight="800">Directive: ${escapeHtml(aVerdict)}</text>
     <text x="92" y="366" fill="#cbd5e1" font-size="22">Contribution Margin: ${escapeHtml(String(aMargin))}%</text>
-    <text x="92" y="410" fill="#cbd5e1" font-size="22">Monthly Net: ${escapeHtml(String(aNet))}</text>
+    <text x="92" y="410" fill="#cbd5e1" font-size="22">Monthly Net: ${escapeHtml(fmtCurrency(aNet, res, meta))}</text>
     <text x="92" y="454" fill="#cbd5e1" font-size="22">Stress 5-Yr Survival: ${escapeHtml(String(aStressYrs))} yrs</text>
 
     <rect x="620" y="224" width="516" height="286" rx="16" fill="#0f172a" stroke="${color}" stroke-width="2.5"/>
     <text x="648" y="268" fill="${color}" font-size="20" font-weight="700">SCENARIO B (CURRENT / TURNAROUND)</text>
     <text x="648" y="318" fill="${color}" font-size="30" font-weight="800">Directive: ${escapeHtml(verdict)}</text>
     <text x="648" y="366" fill="#f8fafc" font-size="22">Contribution Margin: ${escapeHtml(String(bMargin))}%</text>
-    <text x="648" y="410" fill="#f8fafc" font-size="22">Monthly Net: ${escapeHtml(String(bNet))} (${netDelta >= 0 ? "+" : ""}${escapeHtml(String(netDelta))})</text>
+    <text x="648" y="410" fill="#f8fafc" font-size="22">Monthly Net: ${escapeHtml(fmtCurrency(bNet, res, meta))} (${netDelta >= 0 ? "+" : ""}${escapeHtml(fmtCurrency(netDelta, res, meta))})</text>
     <text x="648" y="454" fill="#f8fafc" font-size="22">Stress 5-Yr Survival: ${escapeHtml(String(bStressYrs))} yrs</text>
   </g>
 
@@ -931,7 +958,7 @@ export function generateVerdictCardSvg({ meta = {}, res = {}, baselineRes = null
     <rect x="64" y="248" width="250" height="150" rx="14" fill="#0f172a" stroke="#24324d"/>
     <text x="86" y="288" fill="#94a3b8" font-size="18">Contribution Margin</text>
     <text x="86" y="346" fill="#38bdf8" font-size="38" font-weight="800">${escapeHtml(String(m.contributionMarginPct ?? 0))}%</text>
-    <text x="86" y="378" fill="#cbd5e1" font-size="16">Kept / sale: ${escapeHtml(String(m.contributionMargin ?? 0))}</text>
+    <text x="86" y="378" fill="#cbd5e1" font-size="16">Kept / sale: ${escapeHtml(keptFmt)}</text>
 
     <rect x="336" y="248" width="250" height="150" rx="14" fill="#0f172a" stroke="#24324d"/>
     <text x="358" y="288" fill="#94a3b8" font-size="18">5-Yr Survival (Base / Stress)</text>
@@ -945,7 +972,7 @@ export function generateVerdictCardSvg({ meta = {}, res = {}, baselineRes = null
 
     <rect x="880" y="248" width="256" height="150" rx="14" fill="#0f172a" stroke="#24324d"/>
     <text x="902" y="288" fill="#94a3b8" font-size="18">EV Year-5 Cash</text>
-    <text x="902" y="346" fill="#22c55e" font-size="34" font-weight="800">${escapeHtml(String(evCash))}</text>
+    <text x="902" y="346" fill="#22c55e" font-size="34" font-weight="800">${escapeHtml(evCash)}</text>
     <text x="902" y="378" fill="#cbd5e1" font-size="16">Success odds: ${escapeHtml(String(res?.referenceClassAndEv?.combinedSuccessProbPct ?? 0))}%</text>
   </g>
 

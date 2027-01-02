@@ -295,6 +295,8 @@ const TOOLS = [
       required: ["price"],
       properties: {
         idea: { type: "string" },
+        brandName: { type: "string", description: "Optional custom company/studio header name on reports & verdict cards" },
+        currency: { type: "string", description: "Optional native currency override e.g. ₹, $, €, £" },
         location: { type: "string" },
         region: { type: "string", enum: ["india", "us_canada", "uk_eu", "sea", "latam", "mena"] },
         archetype: { type: "string", enum: ["saas", "d2c", "local", "agency", "marketplace", "content", "general"] },
@@ -372,6 +374,8 @@ function handleToolCall(name, rawArgs = {}) {
     const regionalData = args.region && args.archetype ? db?.regions?.[args.region]?.archetypes?.[args.archetype] ?? null : null;
     const meta = {
       idea: args.idea || "Venture",
+      brandName: args.brandName || undefined,
+      currencySymbol: args.currency || res?.currencyInfo?.symbol || "$",
       location: args.location || args.region || "Global",
       region: args.region,
       archetype: args.archetype,

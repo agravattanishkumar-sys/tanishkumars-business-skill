@@ -2247,4 +2247,54 @@ try {
   await new Promise((resolve) => srv32.close(resolve));
 }
 
+// 33. Native Currency Formatting, Custom Brand Headers, Humanized Reality Checks & Non-Tech Founder Guide
+test("Native currency formatting, Custom Brand header, Humanized Reality Checks & Non-Tech Guide pass", () => {
+  const indiaRes = evaluateViability({
+    archetype: "local",
+    region: "india",
+    price: 250,
+    directCost: 85,
+    fixedMonthly: 65000,
+    ownerDraw: 0,
+    householdExpenses: 35000,
+    founderHoursPerWeek: 64,
+    cac: 90,
+    repeat: 4,
+    capital: 600000,
+    targetMonthlyUnits: 900,
+    proofLevel: "interviewed",
+  });
+  assert.equal(indiaRes.currencyInfo.symbol, "₹");
+  assert.equal(indiaRes.currencyInfo.code, "INR");
+  assert.ok(indiaRes.founderRealityCheck.dailyTuesdayReality.length > 20);
+  assert.ok(indiaRes.founderRealityCheck.unwrittenStreetCatches.some((s) => /rent|udhaar/i.test(s)));
+  assert.ok(indiaRes.founderRealityCheck.lifestyleFrictionAlerts.some((a) => /burnout|salary/i.test(a)));
+
+  const meta = {
+    idea: "Corner Chai & Bowls",
+    brandName: "Agra Foods Studio",
+    currencySymbol: "₹",
+    location: "Jaipur, India",
+  };
+  const md = generateExecutiveReportMarkdown(meta, indiaRes, null, null);
+  assert.ok(md.includes("# Agra Foods Studio — Business Viability"));
+  assert.ok(md.includes("₹165") && md.includes("Human Reality Check: A Real Tuesday, Street Rules & 3-Line Human Script"));
+
+  const html = generateInteractiveInvestorHtml({ meta, input: indiaRes.inputs, res: indiaRes });
+  assert.ok(html.includes("Agra Foods Studio") && html.includes("Tuesday Grind Reality:"));
+
+  const card = generateVerdictCardSvg({ meta, res: indiaRes });
+  assert.ok(card.includes("Agra Foods Studio") && card.includes("₹"));
+
+  const webHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
+  const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
+  assert.ok(webHtml.includes('id="currencyOverride"') && webHtml.includes('id="brandName"'));
+  assert.ok(webJs.includes("currencyOverride") && webJs.includes("brandName"));
+
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "references", "humanized-reality-checks.md")));
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "FOR-NON-TECH-FOUNDERS.md")));
+  const vCheck = verifyRepoManifests();
+  assert.equal(vCheck.version, "1.0.2");
+});
+
 console.log(`\nAll ${passed} test suites passed!`);

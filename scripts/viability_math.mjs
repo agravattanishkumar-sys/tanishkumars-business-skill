@@ -67,6 +67,7 @@ const VALID_FLAGS = new Set([
   "single-supplier-risk",
   "use-inflation-year3-stress",
   "strategy-pitch",
+  "currency",
   "tiers",
   "self-test",
   "help",
@@ -125,6 +126,105 @@ const REGION_TAX_CLIFFS = {
     note: "UAE 5% VAT starts at AED 375k turnover; 9% Corporate Tax applies on taxable profits above AED 375k.",
   },
 };
+
+const REGION_CURRENCIES = {
+  india: { symbol: "₹", code: "INR" },
+  us_canada: { symbol: "$", code: "USD" },
+  uk_eu: { symbol: "€", code: "EUR" },
+  sea: { symbol: "$", code: "SGD" },
+  latam: { symbol: "$", code: "USD" },
+  mena: { symbol: "AED ", code: "AED" },
+};
+
+const ARCHETYPE_HUMAN_REALITY = {
+  saas: {
+    tuesdayReality: "Answering bug/support tickets, fixing onboarding drop-offs, and running live 1-on-1 sales demos until organic trust builds.",
+    streetCatches: [
+      "B2B buyers stall 30-90 days for internal approvals even when they verbally say 'we love it'.",
+      "A single silent onboarding friction point causes Month-2 churn to double.",
+    ],
+  },
+  d2c: {
+    tuesdayReality: "Dealing with courier delays, WhatsApp return requests, ad creatives burning out every 4-6 weeks, and packaging stock checks.",
+    streetCatches: [
+      "Cash-on-Delivery (COD) fake addresses and return-to-origin (RTO) charge two-way shipping for zero sales.",
+      "Rising Meta/Instagram CPMs punish single-item orders unless 2-pack bundles or refills exist.",
+    ],
+  },
+  local: {
+    tuesdayReality: "Opening on time 6-7 days/week, handling staff no-shows, checking fresh spoilage, and watching walk-in cash vs. aggregator payouts.",
+    streetCatches: [
+      "Landlords often hike rent 20-35% at lease renewal once they see steady crowds outside your door.",
+      "Regular neighborhood buyers frequently ask for 7-to-15-day credit ('udhaar'), draining your daily drawer.",
+    ],
+  },
+  agency: {
+    tuesdayReality: "Juggling client scope creep, rewriting deliverables late at night, and politely chasing overdue invoices while payroll is fixed.",
+    streetCatches: [
+      "Clients delay Net-30 invoices to Net-60 without warning, turning a profitable month cash-negative.",
+      "Custom one-off requests kill margins unless scope caps and paid change orders are signed upfront.",
+    ],
+  },
+  marketplace: {
+    tuesdayReality: "Manually recruiting supply vendors by phone, mediating buyer-seller disputes, and policing off-platform WhatsApp bypass.",
+    streetCatches: [
+      "Buyers and local providers trade phone numbers after booking #1 to skip your marketplace fee.",
+      "Subsidizing both sides burns cash fast if you launch city-wide instead of 1 dense neighborhood.",
+    ],
+  },
+  content: {
+    tuesdayReality: "Writing/recording consistently through zero-growth weeks, chasing sponsors, and avoiding algorithm single-platform dependency.",
+    streetCatches: [
+      "One social algorithm tweak can cut reach 50%+ overnight unless you move readers onto owned email/WhatsApp lists.",
+      "Pure ad/CPM revenue stays tiny until paired with paid templates, cohorts, or B2B sponsorships.",
+    ],
+  },
+  general: {
+    tuesdayReality: "Balancing daily fulfillment, customer follow-ups, cash collection, and cutting unessential bills before growth.",
+    streetCatches: [
+      "Verbal compliments from friends and family rarely turn into repeat paying customers.",
+      "Suppliers rarely give credit to brand-new businesses—expect 100% upfront cash outlay early.",
+    ],
+  },
+};
+
+function buildFounderRealityCheck({
+  archetype,
+  metrics,
+  ownerDraw,
+  founderHoursPerWeek,
+  householdExpenses,
+  loanAmount,
+  currencySymbol,
+}) {
+  const profile = ARCHETYPE_HUMAN_REALITY[archetype] || ARCHETYPE_HUMAN_REALITY.general;
+  const hrs = founderHoursPerWeek > 0 ? founderHoursPerWeek : 45;
+  const monthlyHours = hrs * 4.33;
+  const monthlyNetPlusDraw = (metrics.monthlyNetAtTarget ?? 0) + ownerDraw;
+  const realHourlyWage = round(monthlyNetPlusDraw / Math.max(1, monthlyHours), 2);
+  const alerts = [];
+  if (hrs > 55) {
+    alerts.push(`Founder burnout warning: ${hrs} hrs/week leaves zero margin for family health or strategic thinking.`);
+  }
+  if (ownerDraw === 0 && householdExpenses > 0) {
+    alerts.push(`Zero founder salary modeled while family bills are ${currencySymbol}${householdExpenses}/mo — creates personal resentment by Month 3.`);
+  }
+  if (loanAmount > 0 && metrics.dscrAtTarget !== null && metrics.dscrAtTarget < 1.35) {
+    alerts.push("Debt stress: monthly loan EMI leaves tiny room if 1-2 bad weeks happen back-to-back.");
+  }
+  if (alerts.length === 0) {
+    alerts.push("Founder workload and monthly draw balance reasonably at steady target volume.");
+  }
+  return {
+    dailyTuesdayReality: profile.tuesdayReality,
+    hoursPerWeekAssumed: hrs,
+    realHourlyWage,
+    lifestyleFrictionAlerts: alerts,
+    unwrittenStreetCatches: profile.streetCatches,
+    humanNegotiationScript:
+      "Hey [Name], quick honest check — I'm testing a small batch before locking a full lease/contract. Would you try a 14-day pilot with full money-back guarantee if it misses the goal?",
+  };
+}
 
 const REGION_MACRO_YEAR3 = {
   india: { annualCpiPct: 5.5, annualAdCpmPct: 12 },
@@ -2131,6 +2231,12 @@ export function evaluateViability(input) {
   const payableDays = toNum(input.payableDays, 0);
   const topCustomerPct = toNum(input.topCustomerPct, 0);
   const singleSupplierRisk = toBool(input.singleSupplierRisk, false);
+  const regionCurrency = REGION_CURRENCIES[region] || { symbol: "$", code: "USD" };
+  const currencySymbol = input.currency ? String(input.currency) : regionCurrency.symbol;
+  const currencyInfo = {
+    symbol: currencySymbol,
+    code: regionCurrency.code,
+  };
   const useInflationYear3Stress = toBool(input.useInflationYear3Stress, false);
   const macroRegion = REGION_MACRO_YEAR3[region] || { annualCpiPct: 4.0, annualAdCpmPct: 10.0 };
   const year3CpiMultiplier = useInflationYear3Stress
@@ -3009,6 +3115,16 @@ export function evaluateViability(input) {
     concentration: debtAndWorkingCapital,
   });
 
+  const founderRealityCheck = buildFounderRealityCheck({
+    archetype,
+    metrics,
+    ownerDraw,
+    founderHoursPerWeek,
+    householdExpenses,
+    loanAmount,
+    currencySymbol,
+  });
+
   const vcEfficiencyMetrics = buildVcEfficiencyMetrics({
     metrics,
     cac,
@@ -3252,6 +3368,8 @@ export function evaluateViability(input) {
     cohortRetentionGrid,
     debtAndWorkingCapital,
     evidenceReport,
+    currencyInfo,
+    founderRealityCheck,
     macroInflationStress: {
       enabled: useInflationYear3Stress,
       region,
@@ -3501,6 +3619,7 @@ if (isMain) {
       topCustomerPct: args["top-customer-pct"] ?? 0,
       singleSupplierRisk: args["single-supplier-risk"] ?? false,
       useInflationYear3Stress: args["year3-macro-stress"] ?? args["use-inflation-year3-stress"] ?? false,
+      currency: args.currency || undefined,
       strategyPitch: args["strategy-pitch"] ?? "",
       tiers: args.tiers ?? null,
     });

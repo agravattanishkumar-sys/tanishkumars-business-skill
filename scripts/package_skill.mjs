@@ -41,6 +41,8 @@ const PLUGIN_ITEMS = [
   "web",
   "SECURITY.md",
   "CONTRIBUTING.md",
+  "FOR-NON-TECH-FOUNDERS.md",
+  "LAUNCH_KIT.md",
 ];
 
 function copyFiltered(src, dest, excludedFiles = new Set()) {

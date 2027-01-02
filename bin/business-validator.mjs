@@ -558,6 +558,8 @@ if (isMain) {
       const regionalData = db.regions.us_canada.archetypes.saas;
       const demoMeta = {
         idea: "B2B Compliance Tracker",
+        brandName: getFlag("--brand-name") || undefined,
+        currencySymbol: getFlag("--currency") || res.currencyInfo?.symbol || "$",
         location: "Texas, US",
         region: "us_canada",
         archetype: "saas",

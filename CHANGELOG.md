@@ -2,6 +2,13 @@
 
 All notable changes to `tanishkumars-business-skill` (`business-validator`) are documented here.
 
+## [1.0.2] - 2027-01-02
+
+### Added
+- **Humanized Reality Checks (`references/humanized-reality-checks.md` & `founderRealityCheck`)**: Checks what AI spreadsheets normally miss—a realistic "Rainy Tuesday Grind" test, Real Hourly Take-Home (`founderHoursPerWeek`), family cash stress, unwritten street rules (credit/udhaar, landlord renewal hikes, COD RTO), and 3-line plain-human negotiation scripts with zero AI clichés.
+- **Native Currency Formatting & Custom Brand Headers (`fmtCurrency` / `currencyInfo`)**: Formats money natively (`₹`, `$`, `€`, `£`, `AED`) across Markdown reports, Investor HTML, and Verdict Card SVG/PNG, plus optional `#brandName` & `#currencyOverride` controls in the Web Simulator.
+- **Plain-English Guide for Non-Technical Founders (`FOR-NON-TECH-FOUNDERS.md`)**: Explains step-by-step how non-coders can edit on GitHub.com, push via GitHub Desktop, turn on GitHub Pages, and share Verdict Cards for organic stars.
+
 ## [1.0.1] - 2026-12-26
 
 ### Added

@@ -18,7 +18,7 @@
     <rect x="64" y="248" width="250" height="150" rx="14" fill="#0f172a" stroke="#24324d"/>
     <text x="86" y="288" fill="#94a3b8" font-size="18">Contribution Margin</text>
     <text x="86" y="346" fill="#38bdf8" font-size="38" font-weight="800">92.4%</text>
-    <text x="86" y="378" fill="#cbd5e1" font-size="16">Kept / sale: 73</text>
+    <text x="86" y="378" fill="#cbd5e1" font-size="16">Kept / sale: $73</text>
 
     <rect x="336" y="248" width="250" height="150" rx="14" fill="#0f172a" stroke="#24324d"/>
     <text x="358" y="288" fill="#94a3b8" font-size="18">5-Yr Survival (Base / Stress)</text>
@@ -32,7 +32,7 @@
 
     <rect x="880" y="248" width="256" height="150" rx="14" fill="#0f172a" stroke="#24324d"/>
     <text x="902" y="288" fill="#94a3b8" font-size="18">EV Year-5 Cash</text>
-    <text x="902" y="346" fill="#22c55e" font-size="34" font-weight="800">10383.6</text>
+    <text x="902" y="346" fill="#22c55e" font-size="34" font-weight="800">$10,383.6</text>
     <text x="902" y="378" fill="#cbd5e1" font-size="16">Success odds: 18.9%</text>
   </g>
 
