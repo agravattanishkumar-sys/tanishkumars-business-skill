@@ -113,6 +113,8 @@
           <option value="">Saved Runs (0)</option>
         </select>
         <button id="loadSavedRunBtn" class="btn" type="button">Load Saved</button>
+        <button id="compareSavedRunBtn" class="btn" type="button">Compare Saved</button>
+        <button id="clearSavedCompareBtn" class="btn" type="button" hidden>Clear Compare</button>
       </div>
     </section>
 
@@ -489,6 +491,11 @@
         <div id="scenarioComparePanel" class="panel" hidden>
           <h2>Scenario Comparison (Current vs. Pinned Scenario A)</h2>
           <div id="scenarioCompareGrid" class="kpi-grid"></div>
+        </div>
+
+        <div id="savedRunsComparePanel" class="panel" hidden>
+          <h2 id="savedRunsCompareTitle">Saved Run Comparison (Current vs. Saved Run)</h2>
+          <div id="savedRunsCompareGrid" class="kpi-grid"></div>
         </div>
 
         <div class="panel solver-panel">

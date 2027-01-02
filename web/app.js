@@ -4,12 +4,14 @@ import { backtestStrategies } from "../scripts/strategy_backtest.mjs";
 import {
   buildHumanLocalizedScripts,
   buildInSimpleWordsLines,
+  buildRunComparisonRows,
   generate60MonthCsv,
   generateExecutiveReportMarkdown,
   generateInteractiveInvestorHtml,
   generatePitchOutlineMarkdown,
   generateSmokeTestLandingHtml,
   generateVerdictCardSvg,
+  summarizeRunForComparison,
 } from "../scripts/export_deliverables.mjs";
 import { generateFinancialWorkbookXlsx } from "../scripts/xlsx_builder.mjs";
 
@@ -92,6 +94,7 @@ const BAR_COLORS = ["#38bdf8", "#22c55e", "#f59e0b", "#a855f7", "#ec4899"];
 let benchmarksDb = null;
 let lastResult = null;
 let pinnedScenarioA = null;
+let comparedSavedRun = null;
 
 function el(id) {
   return document.getElementById(id);
@@ -482,6 +485,23 @@ function renderInsights(archetype, region) {
   `;
 }
 
+function renderComparisonGrid(gridEl, currentRes, baselineSummaryOrRes) {
+  if (!gridEl || !currentRes || !baselineSummaryOrRes) return;
+  const rows = buildRunComparisonRows(currentRes, baselineSummaryOrRes, {
+    formatNumber: fmt,
+    formatMoney: fmtMoney,
+  });
+  gridEl.innerHTML = rows
+    .map(
+      (r) =>
+        `<div class="kpi-card ${r.direction === "better" ? "delta-better" : r.direction === "worse" ? "delta-worse" : ""}">
+          <div class="k">${escapeHtml(r.label)}</div>
+          <div class="v">${escapeHtml(r.value)}</div>
+        </div>`
+    )
+    .join("");
+}
+
 function renderComparison(res) {
   const panel = el("scenarioComparePanel");
   const clearBtn = el("clearScenarioBtn");
@@ -492,20 +512,22 @@ function renderComparison(res) {
   }
   panel.hidden = false;
   clearBtn.hidden = false;
+  renderComparisonGrid(el("scenarioCompareGrid"), res, pinnedScenarioA);
+}
 
-  const a = pinnedScenarioA;
-  const rows = [
-    ["Directive", `${res.guardrails.recommendedDirectiveCap} (vs ${a.guardrails.recommendedDirectiveCap})`],
-    ["Base Survival", fmtDelta(res.sustainability5Years?.baseCase.yearsSurvived, a.sustainability5Years?.baseCase.yearsSurvived, " yrs")],
-    ["Stress Survival", fmtDelta(res.sustainability5Years?.stressCase.yearsSurvived, a.sustainability5Years?.stressCase.yearsSurvived, " yrs")],
-    ["LTV : CAC", fmtDelta(res.metrics.ltvToCac, a.metrics.ltvToCac, "x")],
-    ["Monthly Net", fmtDelta(res.metrics.monthlyNetAtTarget, a.metrics.monthlyNetAtTarget)],
-    ["DSCR", fmtDelta(res.metrics.dscrAtTarget, a.metrics.dscrAtTarget, "x")],
-  ];
-
-  el("scenarioCompareGrid").innerHTML = rows
-    .map(([k, v]) => `<div class="kpi-card"><div class="k">${k}</div><div class="v">${v}</div></div>`)
-    .join("");
+function renderSavedRunComparison(res) {
+  const panel = el("savedRunsComparePanel");
+  const clearBtn = el("clearSavedCompareBtn");
+  const titleEl = el("savedRunsCompareTitle");
+  if (!panel || !comparedSavedRun) {
+    if (panel) panel.hidden = true;
+    if (clearBtn) clearBtn.hidden = true;
+    return;
+  }
+  panel.hidden = false;
+  if (clearBtn) clearBtn.hidden = false;
+  if (titleEl) titleEl.textContent = `Saved Run Comparison (Current vs. ${comparedSavedRun.label})`;
+  renderComparisonGrid(el("savedRunsCompareGrid"), res, comparedSavedRun.summary);
 }
 
 function buildSimpleSummary(input, res) {
@@ -843,6 +865,7 @@ function recalculate() {
       .join("");
 
     renderComparison(res);
+    renderSavedRunComparison(res);
     renderSimpleNumbersAndLevers(res);
     renderScenarioConditions(res);
     renderCashChart(res);
@@ -1171,6 +1194,8 @@ function initSavedRunsHistory() {
   const saveBtn = el("saveRunBtn");
   const selectEl = el("savedRunsSelect");
   const loadBtn = el("loadSavedRunBtn");
+  const compareBtn = el("compareSavedRunBtn");
+  const clearCompareBtn = el("clearSavedCompareBtn");
   if (!saveBtn || !selectEl || !loadBtn) return;
 
   const loadList = () => {
@@ -1197,7 +1222,8 @@ function initSavedRunsHistory() {
     for (const field of [...FIELDS, "region", "currencyOverride", "brandName", "reportTone"]) {
       snap[field] = el(field)?.value ?? "";
     }
-    runs.unshift({ label, savedAt: new Date().toISOString(), fields: snap });
+    const summary = summarizeRunForComparison(lastResult.res);
+    runs.unshift({ label, savedAt: new Date().toISOString(), fields: snap, summary });
     try {
       localStorage.setItem("bv_saved_runs", JSON.stringify(runs.slice(0, 15)));
     } catch {}
@@ -1214,6 +1240,46 @@ function initSavedRunsHistory() {
     }
     recalculate();
   });
+
+  if (compareBtn) {
+    compareBtn.addEventListener("click", () => {
+      if (!lastResult) return;
+      const idx = Number(selectEl.value);
+      const runs = loadList();
+      const chosen = Number.isInteger(idx) ? runs[idx] : null;
+      if (!chosen) return;
+      let summary = chosen.summary;
+      if (!summary && chosen.fields) {
+        const numericKeys = new Set([
+          "price", "discountRate", "takeRate", "platformFee", "refundRate", "directCost",
+          "fixedMonthly", "ownerDraw", "monthlyLabor", "annualFixedInflation", "cac",
+          "organicShare", "monthlyChurn", "repeat", "capital", "loanAmount", "loanApr",
+          "loanTermMonths", "upfrontCapex", "targetMonthlyUnits", "receivableDays",
+          "inventoryMonths", "prelaunchMonths", "taxRate", "maxMonthlyCapacity",
+          "founderHoursPerWeek", "gatewayFee", "badDebtRate", "staffStepUnits", "staffStepCost",
+          "householdExpenses", "personalEmi", "otherMonthlyIncome", "emergencySavings",
+          "cofounders", "raiseAmount", "valuationCap", "wacc", "viralK", "priceElasticity",
+          "payableDays", "topCustomerPct",
+        ]);
+        const normalized = {};
+        for (const [k, v] of Object.entries(chosen.fields)) {
+          normalized[k] = numericKeys.has(k) ? (v === "" ? 0 : Number(v)) : v;
+        }
+        summary = summarizeRunForComparison(evaluateViability(normalized));
+      }
+      if (!summary) return;
+      comparedSavedRun = { label: chosen.label, summary };
+      renderSavedRunComparison(lastResult.res);
+      el("savedRunsComparePanel")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  }
+
+  if (clearCompareBtn) {
+    clearCompareBtn.addEventListener("click", () => {
+      comparedSavedRun = null;
+      if (lastResult) renderSavedRunComparison(lastResult.res);
+    });
+  }
 
   renderSelect();
 }

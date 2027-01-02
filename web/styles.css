@@ -435,6 +435,16 @@ select {
   font-size: 0.84rem;
 }
 
+.kpi-card.delta-better {
+  border-color: rgba(34, 197, 94, 0.55);
+  background: rgba(34, 197, 94, 0.08);
+}
+
+.kpi-card.delta-worse {
+  border-color: rgba(239, 68, 68, 0.55);
+  background: rgba(239, 68, 68, 0.08);
+}
+
 @media print {
   body {
     background: #ffffff;

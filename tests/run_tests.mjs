@@ -10,6 +10,7 @@ import { backtestStrategies, matchAdvertisingTactics } from "../scripts/strategy
 import {
   buildHumanLocalizedScripts,
   buildInSimpleWordsLines,
+  buildRunComparisonRows,
   csvCell,
   generate60MonthCsv,
   generateBundleStartHereHtml,
@@ -19,6 +20,7 @@ import {
   generateSmokeTestLandingHtml,
   generateVerdictCardSvg,
   lintReportForBlindSpots,
+  summarizeRunForComparison,
 } from "../scripts/export_deliverables.mjs";
 import { computeBenchmarkCalibration } from "../scripts/refresh_benchmarks.mjs";
 import { generateFinancialWorkbookXlsx } from "../scripts/xlsx_builder.mjs";
@@ -2296,7 +2298,7 @@ test("Native currency formatting, Custom Brand header, Humanized Reality Checks 
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "references", "humanized-reality-checks.md")));
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "FOR-NON-TECH-FOUNDERS.md")));
   const vCheck = verifyRepoManifests();
-  assert.equal(vCheck.version, "1.0.4");
+  assert.equal(vCheck.version, "1.0.5");
 });
 
 // 34. Multi-Language / Idiom Tone Switcher & Animated Hero Walkthrough GIF
@@ -2367,6 +2369,49 @@ test("Live Human Reality panel, Localized 3-Line Scripts, Anti-Slop gate & Saved
   const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
   assert.ok(webHtml.includes('id="humanRealityBox"') && webHtml.includes('id="saveRunBtn"') && webHtml.includes('id="savedRunsSelect"'));
   assert.ok(webJs.includes("renderHumanReality") && webJs.includes("initSavedRunsHistory") && webJs.includes("bv_saved_runs"));
+});
+
+// 36. Saved Runs Side-by-Side Delta Comparator & Directional Delta Highlighting
+test("Saved Runs Side-by-Side Delta Comparator helper & Web UI controls pass", () => {
+  const weakRun = evaluateViability({
+    archetype: "d2c",
+    region: "us_canada",
+    price: 18,
+    directCost: 9,
+    platformFee: 0.15,
+    fixedMonthly: 4500,
+    cac: 22.5,
+    repeat: 1.5,
+    capital: 12000,
+    targetMonthlyUnits: 300,
+  });
+  const strongRun = evaluateViability({
+    archetype: "saas",
+    region: "us_canada",
+    price: 79,
+    directCost: 5,
+    fixedMonthly: 2200,
+    cac: 95,
+    monthlyChurn: 0.04,
+    capital: 45000,
+    targetMonthlyUnits: 120,
+    proofLevel: "paying",
+  });
+
+  const weakSummary = summarizeRunForComparison(weakRun);
+  const rows = buildRunComparisonRows(strongRun, weakSummary);
+  assert.equal(rows.length, 9);
+  const dirRow = rows.find((r) => r.label === "Directive");
+  const wageRow = rows.find((r) => r.label === "Real Hourly Wage");
+  const beRow = rows.find((r) => r.label === "Break-Even Sales");
+  assert.equal(dirRow?.direction, "better");
+  assert.ok(wageRow && wageRow.direction === "better");
+  assert.ok(beRow && beRow.direction === "better");
+
+  const webHtml = fs.readFileSync(path.join(REPO_ROOT, "web", "index.html"), "utf8");
+  const webJs = fs.readFileSync(path.join(REPO_ROOT, "web", "app.js"), "utf8");
+  assert.ok(webHtml.includes('id="compareSavedRunBtn"') && webHtml.includes('id="savedRunsComparePanel"'));
+  assert.ok(webJs.includes("renderSavedRunComparison") && webJs.includes("buildRunComparisonRows"));
 });
 
 console.log(`\nAll ${passed} test suites passed!`);

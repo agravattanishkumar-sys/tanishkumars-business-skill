@@ -2,6 +2,12 @@
 
 All notable changes to `tanishkumars-business-skill` (`business-validator`) are documented here.
 
+## [1.0.5] - 2027-01-02
+
+### Added
+- **Saved Runs Side-by-Side Delta Comparator (`web/index.html`, `web/app.js`, `scripts/export_deliverables.mjs`)**: Compares the live scenario against any Saved Run in `localStorage` (`bv_saved_runs`) via `Compare Saved` (`#compareSavedRunBtn`), highlighting Verdict, Survival Horizon, 2-Year Win %, LTV:CAC, Monthly Net, Real Founder Hourly Wage, Break-Even Sales, and DSCR with green/red directional delta badges.
+- **Community Discussions Link (`README.md`)**: Direct link to GitHub Discussions so founders can share their Verdict Card PNGs and feedback.
+
 ## [1.0.4] - 2027-01-02
 
 ### Added

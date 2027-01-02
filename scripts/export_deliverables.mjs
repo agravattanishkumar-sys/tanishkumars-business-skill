@@ -397,6 +397,79 @@ export const REPORT_TONES = {
   boardroom: "Boardroom / Institutional VC",
 };
 
+/**
+ * Normalizes a full viability evaluation (or pre-summarized snapshot) into compact comparison metrics.
+ */
+export function summarizeRunForComparison(resOrSummary) {
+  if (!resOrSummary) return null;
+  if ("directive" in resOrSummary && !("guardrails" in resOrSummary)) {
+    return resOrSummary;
+  }
+  return {
+    directive: resOrSummary?.guardrails?.recommendedDirectiveCap ?? "N/A",
+    baseYearsSurvived: resOrSummary?.sustainability5Years?.baseCase?.yearsSurvived ?? null,
+    stressYearsSurvived: resOrSummary?.sustainability5Years?.stressCase?.yearsSurvived ?? null,
+    ltvToCac: resOrSummary?.metrics?.ltvToCac ?? null,
+    monthlyNetAtTarget: resOrSummary?.metrics?.monthlyNetAtTarget ?? null,
+    dscrAtTarget: resOrSummary?.metrics?.dscrAtTarget ?? null,
+    realHourlyWage: resOrSummary?.founderRealityCheck?.realHourlyWage ?? null,
+    survive2YearsPct: resOrSummary?.survivalProbability?.survive2YearsPct ?? null,
+    breakEvenUnitsPerMonth: resOrSummary?.metrics?.breakEvenUnitsPerMonth ?? null,
+  };
+}
+
+/**
+ * Computes side-by-side metric comparison rows with directional improvement flags.
+ */
+export function buildRunComparisonRows(
+  currentResOrSummary,
+  baselineResOrSummary,
+  {
+    formatNumber = (n) => (n === null || n === undefined ? "N/A" : Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 })),
+    formatMoney = (n) => (n === null || n === undefined ? "N/A" : `${Number(n) < 0 ? "-" : ""}$${Math.abs(Number(n)).toLocaleString(undefined, { maximumFractionDigits: 2 })}`),
+  } = {}
+) {
+  const c = summarizeRunForComparison(currentResOrSummary);
+  const b = summarizeRunForComparison(baselineResOrSummary);
+  if (!c || !b) return [];
+
+  const rank = { KILL: 0, PIVOT: 1, GO_ELIGIBLE: 2 };
+  const dirDiff = (rank[c.directive] ?? -1) - (rank[b.directive] ?? -1);
+  const dirStatus = dirDiff > 0 ? "better" : dirDiff < 0 ? "worse" : "neutral";
+
+  const makeRow = (label, curr, prev, { suffix = "", isMoney = false, lowerIsBetter = false } = {}) => {
+    if (curr === null || curr === undefined || prev === null || prev === undefined) {
+      return { label, value: "N/A", diff: 0, direction: "neutral" };
+    }
+    const diff = Number(curr) - Number(prev);
+    const fmtVal = (v) => (isMoney ? formatMoney(v) : `${formatNumber(v)}${suffix}`);
+    const absFmt = isMoney ? formatMoney(diff) : `${diff > 0 ? "+" : ""}${formatNumber(diff)}${suffix}`;
+    const signedDiff = isMoney && diff > 0 ? `+${absFmt}` : absFmt;
+    let direction = "neutral";
+    if (Math.abs(diff) > 1e-6) {
+      direction = (lowerIsBetter ? diff < 0 : diff > 0) ? "better" : "worse";
+    }
+    return {
+      label,
+      value: `${fmtVal(curr)} (${signedDiff})`,
+      diff,
+      direction,
+    };
+  };
+
+  return [
+    { label: "Directive", value: `${c.directive} (vs ${b.directive})`, diff: dirDiff, direction: dirStatus },
+    makeRow("Base Survival", c.baseYearsSurvived, b.baseYearsSurvived, { suffix: " yrs" }),
+    makeRow("Stress Survival", c.stressYearsSurvived, b.stressYearsSurvived, { suffix: " yrs" }),
+    makeRow("2-Yr Win %", c.survive2YearsPct, b.survive2YearsPct, { suffix: "%" }),
+    makeRow("LTV : CAC", c.ltvToCac, b.ltvToCac, { suffix: "x" }),
+    makeRow("Monthly Net", c.monthlyNetAtTarget, b.monthlyNetAtTarget, { isMoney: true }),
+    makeRow("Real Hourly Wage", c.realHourlyWage, b.realHourlyWage, { isMoney: true }),
+    makeRow("Break-Even Sales", c.breakEvenUnitsPerMonth, b.breakEvenUnitsPerMonth, { suffix: "/mo", lowerIsBetter: true }),
+    makeRow("DSCR", c.dscrAtTarget, b.dscrAtTarget, { suffix: "x" }),
+  ];
+}
+
 export function buildInSimpleWordsLines(res, meta = {}) {
   const m = res?.metrics || {};
   const runway = m.runwayMonthsAtTarget ?? m.zeroRevenueRunwayMonths ?? "N/A";
